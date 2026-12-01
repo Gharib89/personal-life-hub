@@ -1,0 +1,128 @@
+# Personal Life Hub
+
+One application for the things a person checks every day (calendar, tasks, notes, weather, prayer times, rates), arranged on a configurable dashboard and synchronised with the person's own Microsoft or Google account.
+
+## People and accounts
+
+**User**:
+The one person a hub account belongs to. There is no sharing, delegation or family account.
+_Avoid_: Customer, member
+
+**Guest**:
+A person using the hub's mobile app on one device without signing up. Their data lives on that device only; they cannot connect an account or use AI features. Signing up carries everything they kept into the new account.
+_Avoid_: Anonymous user, local-only user
+
+**Connected Account**:
+A Microsoft or Google account the User has linked to the hub through the provider's own consent flow. A User may hold several, including two from the same provider.
+_Avoid_: Integration, linked login, external account
+
+**Disconnect**:
+Ending a Connected Account's link to the hub. If the User keeps its items, each of its Synced containers becomes a Local one with its Items intact; nothing is ever deleted in the account.
+_Avoid_: Unlink, remove account
+
+## Items and where they live
+
+**Item**:
+Any Event, Task or Note the User keeps in the hub.
+_Avoid_: Record, entry, object
+
+**Calendar**:
+A named container of Events. Every Event belongs to exactly one Calendar.
+
+**Task List**:
+A named container of Tasks. Every Task belongs to exactly one Task List.
+_Avoid_: List (alone), project
+
+**Source**:
+Where a Calendar or Task List is kept: in the hub only (a **Local** container), or in a Connected Account (a **Synced** container). An Item's Source is its container's Source; an Item never carries a Source of its own.
+_Avoid_: Origin, provider (for an Item)
+
+**Synced Calendar** / **Synced Task List**:
+A Calendar or Task List of a Connected Account that the User has selected for synchronisation. Containers the User did not select are not in the hub at all.
+_Avoid_: External calendar, mirror, imported calendar
+
+**Local Calendar** / **Local Task List**:
+A Calendar or Task List kept in the hub only. Every User starts with one of each.
+
+**Move**:
+Changing an Item's container. Between Sources, the account sees a new item in the target and a deletion in the source, while the hub keeps it as the same Item.
+
+## Time and recurrence
+
+**Event**:
+A commitment at a time on a Calendar, local or synced alike.
+_Avoid_: Appointment, meeting (as the general term)
+
+**Reminder**:
+An alert set to fire a chosen time before an Event starts. An Event can carry several, except in a Microsoft Synced Calendar, which keeps one.
+_Avoid_: Alarm, alert (as the stored thing)
+
+**Series**:
+A recurring Event: one recurrence rule from which its Occurrences follow.
+_Avoid_: Recurring event (as a noun), master
+
+**Occurrence**:
+One instance of a Series on one date, following from the rule rather than kept on its own.
+_Avoid_: Instance
+
+**Exception**:
+An Occurrence that was changed or cancelled on its own, kept as a departure from its Series.
+_Avoid_: Override, modified instance
+
+**Task**:
+A thing to do, on one Task List, with an optional due date. A completed Task stays a Task.
+_Avoid_: To-do, action item (for a stored Task)
+
+**Subtask**:
+A checklist step inside one Task.
+_Avoid_: Step, checklist item, child task
+
+**Recurring Task**:
+A Task with a recurrence rule. Completing it leaves it completed and creates a new Task for the next due date, with the same Subtasks uncompleted, so each occurrence is its own Task.
+
+## Notes
+
+**Note**:
+A rich-text page the User writes, kept only in the hub.
+
+**Folder**:
+A single-level, named group of Notes. Folders do not nest.
+_Avoid_: Notebook, directory
+
+**Attachment**:
+An image added to a Note. Notes hold no other kind of file.
+_Avoid_: File, upload
+
+**Tag**:
+A label on a Note that groups it across Folders.
+
+**Bin**:
+Where deleted Notes, Tasks, Folders and Task Lists wait for 30 days before permanent removal, unless the User purges them sooner. Events never enter the Bin. A synced Task in the Bin is already deleted in its account, and restoring it creates it there anew.
+_Avoid_: Trash, recycle bin, recoverable area
+
+## Dashboard
+
+**Preferences**:
+The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, and AI on or off.
+_Avoid_: Profile settings, user settings
+
+**Module settings**:
+Settings that belong to one Module only, such as the prayer calculation method.
+
+**Module**:
+One self-contained capability of the hub (Calendar, Tasks, Notes, Weather, Prayer Times and so on). A Module is **enabled** or **disabled** once for the whole account, and its settings are shared by every device.
+_Avoid_: Widget, app, card (for the capability)
+
+**Layout**:
+The arrangement of enabled Modules for one platform, web or mobile. A Layout shows or hides each enabled Module, at most once; hiding a Module on a Layout does not disable it.
+_Avoid_: Dashboard (for the arrangement), view
+
+**Saved Location**:
+A named place the User keeps once and every Module that needs a place reads. Exactly one is the **Default Location**. The device's live position is used when allowed and never kept as a Saved Location.
+_Avoid_: City, place, address
+
+## Synchronisation
+
+**Sync Conflict**:
+An Item changed both in the hub and in its Connected Account since the last successful synchronisation, held with both full versions and their times until the User resolves it as **Keep hub version**, **Keep account version** or **Keep both**. On a Series it covers only what both sides changed: one Exception, or the whole Series.
+_Avoid_: Merge conflict, collision
