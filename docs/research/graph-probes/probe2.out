@@ -1,0 +1,10 @@
+subscribe 201 {"id": "c8f3886c-eb79-4dce-8bc4-128bc23e80c3", "resource": "me/events", "expirationDateTime": "2026-12-01T14:33:31Z", "error": null}
+create 201
+patch 200
+delete 204
+-0.9 validation []
+2.4 notification [('created', 'probe-q2')]
+23.6 notification [('updated', 'probe-q2')]
+45.0 notification [('updated', 'probe-q2')]
+45.5 notification [('deleted', 'probe-q2')]
+{"subscription_id": "c8f3886c-eb79-4dce-8bc4-128bc23e80c3"}
