@@ -103,7 +103,7 @@ _Avoid_: Trash, recycle bin, recoverable area
 ## Dashboard
 
 **Preferences**:
-The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, and AI on or off.
+The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, hijri display with its **Hijri Adjustment**, and AI on or off.
 _Avoid_: Profile settings, user settings
 
 **Module settings**:
@@ -118,8 +118,28 @@ The arrangement of enabled Modules for one platform, web or mobile. A Layout sho
 _Avoid_: Dashboard (for the arrangement), view
 
 **Saved Location**:
-A named place the User keeps once and every Module that needs a place reads. Exactly one is the **Default Location**. The device's live position is used when allowed and never kept as a Saved Location.
+A named place the User keeps once and every Module that needs a place reads. Exactly one is the **Default Location**. No Module follows the device's live position; when allowed, it only fills in a new Saved Location.
 _Avoid_: City, place, address
+
+## Weather
+
+**Weather Notice**:
+A warning the hub derives from the forecast for a **Saved Location** when it crosses a fixed severity threshold. It is never presented as an official warning.
+_Avoid_: Weather alert, severe weather warning
+
+## Prayer Times
+
+**Calculation Method**:
+The named convention of sun angles and offsets from which prayer times follow, such as Umm al-Qura or Muslim World League. It is a **Module setting** of Prayer Times, defaulted from the **Default Location**'s country.
+_Avoid_: Prayer authority, calculation (alone)
+
+**Juristic School**:
+The convention, Shafi'i or Hanafi, that sets the time of Asr. Shown beside the **Calculation Method** wherever prayer times are.
+_Avoid_: Madhab, Asr method
+
+**Hijri Adjustment**:
+A shift of minus two to plus two days the User applies to every hijri date the hub shows, to match local announcement.
+_Avoid_: Moon-sighting offset, hijri correction
 
 ## Synchronisation
 
