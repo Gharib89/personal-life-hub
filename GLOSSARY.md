@@ -162,7 +162,7 @@ _Avoid_: AI log entry, prompt history
 ## Synchronisation
 
 **Sync Conflict**:
-An Item whose synchronised content changed both in the hub and in its Connected Account since the last successful synchronisation, whether or not the same fields changed, held with both full versions and their times until the User resolves it as **Keep hub version**, **Keep account version** or **Keep both**. A deletion on one side against an edit on the other is a Sync Conflict too, without Keep both. On a Series it covers only what both sides changed: one Exception when both changed the same Occurrence, or the whole Series when either side changed its rule. Changes to different Occurrences are not a Sync Conflict.
+An Item changed both in the hub and in its Connected Account since the last successful synchronisation (an edit on each side, even to different fields, or an edit against a deletion), held with each side's version and its time until the User resolves it as **Keep hub version**, **Keep account version** or, between two edits, **Keep both**. On a **Series** it covers one **Exception** when both sides changed the same **Occurrence**, or the whole Series when either side changed its rule.
 _Avoid_: Merge conflict, collision
 
 **Sync Window**:
@@ -174,5 +174,5 @@ An Event in a Synced Calendar that someone else organises. The hub shows it, wit
 _Avoid_: Meeting request, invite (as a noun)
 
 **Read-only Connected Account**:
-A Connected Account whose owner granted the hub permission to read but not to change. Its Synced Calendars show in the hub and cannot be edited there.
+A **Connected Account** whose **User** granted the hub permission to read but not to change. Its Synced containers show in the hub and cannot be edited there.
 _Avoid_: Partial account, view-only integration
