@@ -7,7 +7,11 @@ A reader will see the hub show fewer fields on a synced Task than on a local one
 ## Considered Options
 
 - **Keep the missing fields hub-side beside the synced Task**: rejected for the reason above; two homes for one Task's data, with the account unaware of half of it.
+
 ## Consequences
 
-- Moving or Capturing a Recurring Task into a Google list asks the User to drop the rule.
+- Moving or Capturing a Recurring Task into a Google list asks the User to drop the rule; cancelling keeps the rule and does not file the Task in that list.
+- Subtasks map to To Do's checklist items and to Google's child tasks. The hub writes only a Subtask's title and completion, so a Google child task's own notes and due date stay in Google, untouched and unseen in the hub.
+- Google Tasks has no push and no sync token, so the hub finds changes in a Google list only by pulling, on the 15-minute schedule and on Sync now, reading deleted and hidden Tasks too: Tasks completed in Google's own apps come back hidden.
+- Task Sync Conflicts on To Do lists are detected as for Events: a conditional edit (a stale etag gets 412) and a read-and-compare before a delete, since To Do ignores the etag on delete (measured by the 2026-12-02 To Do probe, #29).
 - Due dates on both providers are dates only. Microsoft To Do stores a due date as midnight in the zone it was written in, so the hub writes and reads To Do due dates in the User's time zone and keeps only the date; a date the To Do app wrote in another zone can still read a day off.
