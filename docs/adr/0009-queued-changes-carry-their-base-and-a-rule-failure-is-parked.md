@@ -1,0 +1,18 @@
+# A queued change carries the version it was made against, and a rule failure is parked on the device
+
+Every change a device uploads through PowerSync carries the version of the Item it was made against. When the hub has moved on since because the Connected Account changed the Item, the write API records a Sync Conflict instead of applying the change. When the change breaks a business rule (its container was deleted on another device, a Microsoft Calendar keeps only one Reminder), the write API answers with a distinct rejection, and the device completes that upload transaction and keeps the change as a Rejected Change, with its reason, for the User to fix and resend or discard. Transient errors (no network, a backend fault) are thrown back to PowerSync, which retries in order.
+
+We chose this because BR-10 forbids discarding a change and BR-12 forbids dropping one silently, while PowerSync uploads one transaction at a time: retrying a change that can never succeed would hold every later change behind it. Parking it keeps it visible and lets the rest through. The version is needed because the backend often pulls an account's edit before an offline phone reconnects; without it the write API cannot tell an offline edit from a fresh one and would overwrite the account's edit, which the provider's own `412` cannot catch, since the hub already holds the newest version.
+
+## Considered Options
+
+- **Retry a rejected change until accepted**: rejected, since one bad change freezes the device's queue.
+- **Accept every change and park failures in a server table synced to every device**: rejected, since one device's broken change would appear everywhere and blur which writes really landed.
+- **Last write wins in the hub**: rejected, since it silently loses the account's edit.
+
+## Consequences
+
+- The write API distinguishes three answers: applied, Sync Conflict, and rejected with a reason. A rejection is never used for a transient fault.
+- A stale base caused by another of the User's devices is a Sync Conflict too, on Local and Synced Items alike, resolved on the same screen; nothing is last-write-wins.
+- Later changes to an Item with a Rejected Change join it rather than being uploaded, since they rest on a change the hub does not have.
+- Rejected Changes are device-local, so signing out lists them before the device's store is cleared.
