@@ -4,8 +4,9 @@ The standards every change in this repo is reviewed against. The `code-review` s
 
 ## Enforced by tooling
 
-- prettier 3.10.1 on every Markdown file, per `.pre-commit-config.yaml` (no `.prettierrc`: prettier defaults).
-- markdownlint-cli2 0.24.2 on every Markdown file, per `.pre-commit-config.yaml` and the rules in `.markdownlint.jsonc` and `.markdownlint-cli2.jsonc`.
+- prettier on every Markdown file outside `.claude/skills/`, per `.pre-commit-config.yaml` (no `.prettierrc`: prettier defaults).
+- markdownlint-cli2 on every Markdown file outside `.claude/skills/`, per `.pre-commit-config.yaml` and the rules in `.markdownlint.jsonc` and `.markdownlint-cli2.jsonc`.
+- The tool versions are pinned in `.claude/hooks/cloud-setup.sh`.
 - Both run through `scripts/check.sh` (the harness): `edit` after every Edit or Write, `full` in the local gate.
 
 ## Written standards
@@ -28,3 +29,5 @@ The standards every change in this repo is reviewed against. The `code-review` s
 - **A diff that lowers the bar says so.** Five moves lower it: a test skipped or deleted; assertions removed from a test that stays; a new suppression (a `shellcheck disable`, an `eslint-disable`, a `noqa`, a `nosemgrep` or a `gitleaks:allow`); a stub or an empty catch standing in for behaviour; and a gate threshold or config loosened. Each is a finding unless the PR names it and says why, because the diff shows the change and not the coverage it gave up.
 - **A contract the change alters has its callers found first.** Every caller, test, fixture, config entry, export and string or dynamic reference that a changed signature, return value or behaviour breaks is updated in the same diff, its test, validation and error handling kept, and a fix lands once in the shared code, not per caller. Grep the changed symbol across the tree before the first edit, because a caller left unchecked breaks where the diff does not show it.
 - **A dependency the change adds says why the standard library and the repo's installed dependencies do not serve.** Prefer what the language ships or the repo already installs; a new dependency names, under the PR body's `## Special things to note`, the concrete requirement neither meets, because every one is a supply-chain and upgrade cost the repo carries for good.
+
+This repo's own conventions: None recorded yet.

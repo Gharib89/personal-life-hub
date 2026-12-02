@@ -13,15 +13,13 @@ Host: github
 Carry: None.
 Bootstrap: None.
 
-The gitignored paths (`.claude/worktrees/`, `.playwright-mcp/`, `raw/`) are scratch and research material, not config a worktree needs.
-
 ## Local gate
 
 Location: scripts/local-gate.sh
 Small node: there are no tests; the small lane takes the path of the changed document, run through `prek run --files <path>` (prettier and markdownlint), e.g. `docs/adr/0012-the-backend-reads-time-through-a-clock-port.md`
 Tripwires: None.
 
-The gate runs `scripts/check.sh full` (the harness) plus the `secrets` gate (gitleaks over base..HEAD).
+The gate runs `scripts/check.sh full` (the harness), plus the `deps` gate (`scripts/check.sh deps`) and the `secrets` gate (gitleaks over base..HEAD).
 
 ## CI
 

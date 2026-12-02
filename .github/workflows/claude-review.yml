@@ -20,18 +20,17 @@ jobs:
   review:
     # An issue_comment fires on issues too, so the PR test comes first. A run
     # that starts and finds nothing to review still costs minutes and still
-    # shows up in the Actions tab as a review that happened. A commenter test:
+    # shows up in the Actions tab as a review that happened. No commenter test
     # the identity a run requests a round under has to pass whatever this `if:`
     # says, and an `if:` that declines it costs the round. Ship grades that
     # `never-queued`, whether the host records no run or one concluded
     # `skipped`, so the loss is named rather than silent; naming it is not
     # reviewing the PR, which is what this reviewer is for. The checklist's
     # "Decide who may spend the token" step is where that is narrowed on
-    # purpose: this repo is public, so the commenter line below is that
-    # narrowing, and ship's runs post under the owner's account. The PR author
-    # is tested too: the round runs on the Claude
-    # app's installation token, which `permissions:` does not narrow, so an
-    # outsider's PR text must not reach it. The on-push shape's fork skip,
+    # purpose. This repo is public, so it takes that step: the last line of
+    # the `if:` is the commenter test. The PR author is tested as well: the
+    # round runs on the Claude app's installation token, which `permissions:`
+    # does not narrow, so an outsider's PR text must not reach it. The on-push shape's fork skip,
     # there for the secret, has the same effect. The author test stays on
     # `author_association`, which does not imply push (see the `issue` step),
     # for three reasons: an `if:` cannot call the API; the action itself
