@@ -103,7 +103,7 @@ _Avoid_: Trash, recycle bin, recoverable area
 ## Dashboard
 
 **Preferences**:
-The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, hijri display with its **Hijri Adjustment**, and AI on or off.
+The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, the **Default Calendar** and **Default Task List** that **Capture** files into, hijri display with its **Hijri Adjustment**, and AI on or off.
 _Avoid_: Profile settings, user settings
 
 **Module settings**:
@@ -140,6 +140,24 @@ _Avoid_: Madhab, Asr method
 **Hijri Adjustment**:
 A shift of minus two to plus two days the User applies to every hijri date the hub shows, to match local announcement.
 _Avoid_: Moon-sighting offset, hijri correction
+
+## AI assistance
+
+**Daily Briefing**:
+A written summary of one day, drawn from today's **Events**, the **Tasks** due or overdue, the weather and any **Weather Notice** for the **Default Location**, and the next prayer, from enabled **Modules** only. Every statement in it links to what it rests on. With AI off it is still shown, written from a fixed template.
+_Avoid_: Digest, daily summary, morning report
+
+**Capture**:
+Turning one sentence the User types into one proposed **Event**, **Task** or **Note**, shown on a confirmation screen with every field editable. Nothing is saved until the User confirms.
+_Avoid_: Smart input, AI entry, natural-language input
+
+**Clarifying Question**:
+The one question **Capture** asks when a sentence has more than one plausible reading, before the confirmation screen. **Capture** never asks a second.
+_Avoid_: Follow-up, disambiguation prompt
+
+**AI Interaction**:
+The record of one request to the AI service: the feature, what was sent, what came back, the **Items** it referred to, and whether the User confirmed it. The User can see their own, and each lapses after 90 days.
+_Avoid_: AI log entry, prompt history
 
 ## Synchronisation
 
