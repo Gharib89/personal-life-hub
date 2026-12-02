@@ -54,7 +54,7 @@ Where a Calendar or Task List is kept: in the hub only (a **Local** container), 
 _Avoid_: Origin, provider (for an Item)
 
 **Synced Calendar** / **Synced Task List**:
-A Calendar or Task List of a Connected Account that the User has selected for synchronisation. Containers the User did not select are not in the hub at all.
+A Calendar or Task List of a Connected Account that the User has selected for synchronisation. Containers the User did not select are not in the hub at all. A **Synced Task List** offers only the **Task** fields its account can hold; a field the account cannot hold is not available on its Tasks.
 _Avoid_: External calendar, mirror, imported calendar
 
 **Local Calendar** / **Local Task List**:
@@ -89,6 +89,10 @@ _Avoid_: Override, modified instance
 A thing to do, on one Task List, with an optional due date. A completed Task stays a Task.
 _Avoid_: To-do, action item (for a stored Task)
 
+**Effort**:
+A **Task**'s optional size, small, medium or large, set by the **User**. It is one of the things a **Suggested Order** weighs.
+_Avoid_: Estimate, size, points
+
 **Subtask**:
 A checklist step inside one Task.
 _Avoid_: Step, checklist item, child task
@@ -119,8 +123,16 @@ _Avoid_: Trash, recycle bin, recoverable area
 ## Dashboard
 
 **Preferences**:
-The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, the **Default Calendar** and **Default Task List** that **Capture** files into, hijri display with its **Hijri Adjustment**, AI on or off, **Quiet Hours**, and for each kind of **Notification** whether it is pushed and whether it is **Critical**, plus the time of day a **Task**'s due Notification is sent.
+The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, the **Default Calendar** and **Default Task List** that **Capture** files into, hijri display with its **Hijri Adjustment**, AI on or off, **Quiet Hours**, and for each kind of **Notification** whether it is pushed and whether it is **Critical**, plus the time of day a **Task**'s due Notification is sent, **Working Hours** and the **Travel Allowance**.
 _Avoid_: Profile settings, user settings
+
+**Working Hours**:
+The hours on each weekday within which the User wants new commitments placed. **Slot Suggestions** fall inside them.
+_Avoid_: Office hours, availability
+
+**Travel Allowance**:
+A fixed span the User sets (30 minutes to begin with) that **Slot Suggestions** leave free between two **Events** at different places.
+_Avoid_: Travel time, buffer
 
 **Module settings**:
 Settings that belong to one Module only, such as the prayer calculation method.
@@ -175,6 +187,18 @@ _Avoid_: Follow-up, disambiguation prompt
 The record of one request to the AI service: the feature, what was sent, what came back, the **Items** it referred to, and whether the User confirmed it. The User can see their own, and each lapses after 90 days.
 _Avoid_: AI log entry, prompt history
 
+**Slot Suggestion**:
+A free span of time the hub proposes for a commitment the User describes in a sentence, inside **Working Hours**, outside existing **Events** and **Quiet Hours**, and with the **Travel Allowance** applied, each with the reason it fits. Choosing one opens the normal new **Event** screen; it never creates the Event.
+_Avoid_: Free slot, time suggestion, smart scheduling
+
+**Suggested Order**:
+An order for today's **Tasks** the hub proposes, with a reason for each place, weighing due time, priority and **Effort**. The User may reorder it for the day; it never changes any field of a Task.
+_Avoid_: Triage, priority list, ranking
+
+**Note Answer**:
+An answer to a question the User asks across their **Notes**, made only of statements that each cite the Note they rest on. When the Notes do not hold the answer, it says so.
+_Avoid_: Notes chat, AI search, knowledge answer
+
 ## Synchronisation
 
 **Sync Conflict**:
@@ -196,7 +220,7 @@ _Avoid_: Partial account, view-only integration
 ## Notifications
 
 **Notification**:
-A message the hub sends the **User** about an **Item**, a **Module** or a **Connected Account**, such as a **Reminder** firing, a **Task** falling due, a prayer, a **Weather Notice**, the **Daily Briefing** or an account that needs reconnecting. Every Notification lands in the **Notification Centre**; it is also pushed to the User's phones unless **Quiet Hours** hold it back or the User switched push off for that kind.
+A message the hub sends the **User** about an **Item**, a **Module** or a **Connected Account**, such as a **Reminder** firing, a **Task** falling due, a prayer, a **Weather Notice**, a **Rate Alert**, a **Habit** reminder, the **Daily Briefing** or an account that needs reconnecting. Every Notification lands in the **Notification Centre**; it is also pushed to the User's phones unless **Quiet Hours** hold it back or the User switched push off for that kind.
 _Avoid_: Alert, message (as the stored thing)
 
 **Notification Centre**:
@@ -210,3 +234,29 @@ _Avoid_: Do not disturb, silent mode
 **Critical**:
 A flag the **User** sets on a kind of **Notification** so that it is pushed during **Quiet Hours**. **Reminders** and prayer Notifications start out Critical.
 _Avoid_: Urgent, priority
+
+## Rates and metals
+
+**Watchlist**:
+The currency pairs and metals the **User** follows in the Exchange Rates and Metal Prices **Modules**, each shown with its value, its change since the previous day and when it was retrieved. It shows market data only, never advice or a forecast.
+_Avoid_: Portfolio, favourites, tracker
+
+**Rate Alert**:
+A threshold the **User** sets on one **Watchlist** entry. It sends one **Notification** when the value crosses the threshold, and can fire again only after the value crosses back.
+_Avoid_: Price alert, rate trigger
+
+## Habits
+
+**Habit**:
+Something the **User** means to do repeatedly, kept in the hub only: daily, on chosen weekdays, or a number of times a week, with an optional reminder time. Each day it is checked off or not.
+_Avoid_: Routine, goal, recurring task
+
+**Streak**:
+The number of consecutive periods, days or weeks by the **Habit**'s frequency, in which a Habit was done as often as it asks. A missed period ends the current Streak; the best Streak and the history stay.
+_Avoid_: Chain, run
+
+## Contacts
+
+**Quick Contact**:
+A contact the **User** picked from a **Connected Account** to call, message or email in one tap through the device. The hub only reads it and never changes it in the account. A **Guest** has none.
+_Avoid_: Favourite, speed dial, contact (alone)
