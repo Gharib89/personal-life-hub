@@ -5,7 +5,7 @@ The standards every change in this repo is reviewed against. The `code-review` s
 ## Enforced by tooling
 
 - prettier on every Markdown file outside `.claude/skills/`, per `.pre-commit-config.yaml` (no `.prettierrc`: prettier defaults).
-- markdownlint-cli2 on every Markdown file outside `.claude/skills/`, per `.pre-commit-config.yaml` and the rules in `.markdownlint.jsonc` and `.markdownlint-cli2.jsonc`.
+- markdownlint-cli2 on every Markdown file outside `.claude/skills/` except `.github/pull_request_template.md`, per `.pre-commit-config.yaml` and the rules in `.markdownlint.jsonc` and `.markdownlint-cli2.jsonc`.
 - The tool versions are pinned in `.claude/hooks/cloud-setup.sh`.
 - Both run through `scripts/check.sh` (the harness): `edit` after every Edit or Write, `full` in the local gate.
 

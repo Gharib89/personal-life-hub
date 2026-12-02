@@ -59,7 +59,7 @@ Fallback-for: Claude Code
 Quota-check: None.
 Instructions: None.
 
-Claude Code is the primary reviewer. Codex stands in for it only when Claude exits not reviewed, is capped with findings, or stops not landed.
+Claude Code is the primary reviewer; Codex is its fallback (see `Fallback-for:`).
 
 ## Coding standards
 
