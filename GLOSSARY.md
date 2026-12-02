@@ -176,3 +176,21 @@ _Avoid_: Meeting request, invite (as a noun)
 **Read-only Connected Account**:
 A **Connected Account** whose **User** granted the hub permission to read but not to change. Its Synced containers show in the hub and cannot be edited there.
 _Avoid_: Partial account, view-only integration
+
+## Notifications
+
+**Notification**:
+A message the hub sends the **User** about one **Item** or **Module** at a set time, such as a **Reminder** firing, a Task falling due, a prayer, a **Weather Notice** or the **Daily Briefing**. Every Notification lands in the **Notification Centre**; it is also pushed to the User's phones unless **Quiet Hours** hold it back or the User switched that channel off.
+_Avoid_: Alert, message (as the stored thing)
+
+**Notification Centre**:
+The one list of the User's **Notifications** from the last 30 days, read or unread, the same on every device.
+_Avoid_: Inbox, activity feed
+
+**Quiet Hours**:
+One window of the day, on chosen weekdays and in the User's time zone, during which only **Critical** **Notifications** are pushed; the rest land in the **Notification Centre** unread and are never pushed later.
+_Avoid_: Do not disturb, silent mode
+
+**Critical**:
+A flag the **User** sets on a kind of **Notification** so that it is pushed during **Quiet Hours**. **Reminders** and prayer Notifications start out Critical.
+_Avoid_: Urgent, priority
