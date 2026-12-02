@@ -19,8 +19,6 @@ Location: scripts/local-gate.sh
 Small node: there are no tests; the small lane takes the path of the changed document, run through `prek run --files <path>` (prettier and markdownlint), e.g. `docs/adr/0012-the-backend-reads-time-through-a-clock-port.md`
 Tripwires: None.
 
-The gate runs `scripts/check.sh full` (the harness), plus the `deps` gate (`scripts/check.sh deps`) and the `secrets` gate (gitleaks over base..HEAD).
-
 ## CI
 
 Legs: None.

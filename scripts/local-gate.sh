@@ -64,9 +64,9 @@ else
   echo 'secrets: gitleaks not on PATH; scripts/cloud-ship-bootstrap.sh --local installs it' >&2
 fi
 
-run deps  scripts/check.sh deps                       # every lane: a fresh worktree has no dependencies yet
+run deps  scripts/check.sh deps        # every lane: a fresh worktree has no dependencies yet
 if [ "$lane" = small ]; then
-  run tests prek run --files "$small"          # the one node, run directly: check.sh has no rung for it
+  run tests prek run --files "$small"  # the one node, run directly: check.sh has no rung for it
 else
   # No CHECK_DEADLINE: `full` is measured only, and a deadline would have
   # check.sh skip whatever it had not reached.
