@@ -7,6 +7,33 @@ released version. See
 
 <!-- version list -->
 
+## v0.78.2 (2026-12-02)
+
+### Bug Fixes
+
+- **ship-run**: Azure DevOps PR writes go through a file and report their HTTP status
+  ([#1498](https://github.com/Gharib89/skills/pull/1498),
+  [`e64765b`](https://github.com/Gharib89/skills/commit/e64765ba7a0c2dfae250327641d3587bbc7c83cb))
+
+
+## v0.78.1 (2026-12-02)
+
+### Documentation
+
+- **ship-run**: Read a failing file from the full rung's last lines and rerun only it
+  ([#1495](https://github.com/Gharib89/skills/pull/1495),
+  [`abdbe27`](https://github.com/Gharib89/skills/commit/abdbe275ae018b05f2b394683787d396c291ddf2))
+
+
+## v0.78.0 (2026-12-01)
+
+### Features
+
+- **ship-run**: Read every section through one helper, refuse a git without merge-tree --write-tree
+  ([#1491](https://github.com/Gharib89/skills/pull/1491),
+  [`d327517`](https://github.com/Gharib89/skills/commit/d32751707bbb301877f43d3390fe1a81300e4d90))
+
+
 ## v0.77.0 (2026-11-29)
 
 ### Features
