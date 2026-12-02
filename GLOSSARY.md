@@ -54,7 +54,7 @@ Where a Calendar or Task List is kept: in the hub only (a **Local** container), 
 _Avoid_: Origin, provider (for an Item)
 
 **Synced Calendar** / **Synced Task List**:
-A Calendar or Task List of a Connected Account that the User has selected for synchronisation. Containers the User did not select are not in the hub at all.
+A Calendar or Task List of a Connected Account that the User has selected for synchronisation. Containers the User did not select are not in the hub at all. A Synced Task List offers only the **Task** fields its account can hold.
 _Avoid_: External calendar, mirror, imported calendar
 
 **Local Calendar** / **Local Task List**:
@@ -88,6 +88,10 @@ _Avoid_: Override, modified instance
 **Task**:
 A thing to do, on one Task List, with an optional due date. A completed Task stays a Task.
 _Avoid_: To-do, action item (for a stored Task)
+
+**Effort**:
+An optional rough size on a **Task**: small, medium or large.
+_Avoid_: Estimate, size, story points
 
 **Subtask**:
 A checklist step inside one Task.
@@ -174,6 +178,52 @@ _Avoid_: Follow-up, disambiguation prompt
 **AI Interaction**:
 The record of one request to the AI service: the feature, what was sent, what came back, the **Items** it referred to, and whether the User confirmed it. The User can see their own, and each lapses after 90 days.
 _Avoid_: AI log entry, prompt history
+
+**Note Answer**:
+An answer to a question the **User** asks about their **Notes**, written only from the Notes it cites, with every statement linked to one. When no Note matches, the hub says so instead of answering.
+_Avoid_: AI search, chat with notes
+
+**Suggested Order**:
+A proposed order for today's **Tasks**, each with a reason. Taking or rearranging it holds for that day and changes no field of any Task. With AI off, a fixed sort stands in.
+_Avoid_: Smart prioritisation, AI ranking
+
+## Scheduling
+
+**Slot Suggestion**:
+A free time the hub proposes for a new **Event** the **User** described in a sentence, with the reason it fits. It lies within **Working Hours**, outside **Quiet Hours**, and keeps a **Travel Allowance** clear around neighbouring Events. Choosing one opens a new Event; nothing is saved until the User confirms.
+_Avoid_: Smart scheduling, free slot, time suggestion
+
+**Working Hours**:
+The days and hours of the week within which the **User** wants **Slot Suggestions**.
+_Avoid_: Availability, office hours
+
+**Travel Allowance**:
+The gap a **Slot Suggestion** keeps clear before and after a neighbouring **Event**, the same for every Event (30 minutes unless the **User** changes it). It is never worked out from a route.
+_Avoid_: Buffer, travel time
+
+## Rates
+
+**Watchlist**:
+The currencies and metals the **User** follows, each shown in the User's base currency with the time it was retrieved.
+_Avoid_: Portfolio, favourites
+
+**Rate Alert**:
+A threshold the **User** sets on one **Watchlist** entry. Crossing it sends one **Notification**, worded as data and never as advice; crossing back re-arms it. A Rate Alert is never **Critical**.
+_Avoid_: Price alert, trigger
+
+## Habits and contacts
+
+**Habit**:
+Something the **User** means to do regularly, daily, on chosen weekdays or a number of times a week, and marks done day by day. It is kept in the hub only and never synced. Unlike a **Recurring Task**, it has no due date and is never completed for good.
+_Avoid_: Routine, goal
+
+**Streak**:
+The number of consecutive periods in which a **Habit**'s schedule was met. A missed period ends it; the best Streak and the Habit's history remain.
+_Avoid_: Chain, run
+
+**Quick Contact**:
+A person the **User** picked from a **Connected Account**'s contacts to keep at hand in the hub, shown read-only. A **Guest** has none.
+_Avoid_: Favourite, contact (alone)
 
 ## Synchronisation
 
