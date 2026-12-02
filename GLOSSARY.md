@@ -20,6 +20,22 @@ _Avoid_: Integration, linked login, external account
 Ending a Connected Account's link to the hub. Synchronisation stops and the hub stops holding any way to reach the account. If the User keeps its items, each of its Synced containers becomes a Local one with its Items intact; nothing is ever deleted in the account.
 _Avoid_: Unlink, remove account
 
+**Privacy View**:
+The one screen that shows the User what the hub holds and shares: each kind of data and where it is kept (the device, the hub's servers, a Connected Account, an AI service), each Connected Account with its permissions in plain words, and which Saved Location each Module reads.
+_Avoid_: Privacy settings, data dashboard
+
+**Export**:
+A single downloadable copy of everything the hub holds for a User, Synced Items included. It never contains a Connected Account's credentials.
+_Avoid_: Backup, download, data dump
+
+**Account Deletion**:
+Ending a User's hub account and removing everything the hub holds for them, at once and irreversibly. Every Connected Account is Disconnected first, and nothing is ever changed in any of them.
+_Avoid_: Close account, deactivate
+
+**Erase**:
+A Guest clearing all of their data from their device. It is the Guest's counterpart to Account Deletion; a Guest has no Export.
+_Avoid_: Reset, wipe
+
 ## Items and where they live
 
 **Item**:
