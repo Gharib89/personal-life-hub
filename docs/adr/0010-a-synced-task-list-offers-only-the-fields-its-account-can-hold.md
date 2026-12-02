@@ -7,9 +7,7 @@ A reader will see the hub show fewer fields on a synced Task than on a local one
 ## Considered Options
 
 - **Keep the missing fields hub-side beside the synced Task**: rejected for the reason above; two homes for one Task's data, with the account unaware of half of it.
-- **Encode the missing fields in the provider's notes field**: rejected, since it writes hub markup into text the User reads and edits in the provider's app.
-
 ## Consequences
 
 - Moving or Capturing a Recurring Task into a Google list asks the User to drop the rule.
-- Due dates on both providers are dates only. The account stores a date as midnight in the zone it was written in, so the hub writes and reads due dates in the User's time zone and keeps only the date; reading in another zone can shift a date by a day.
+- Due dates on both providers are dates only. Microsoft To Do stores a due date as midnight in the zone it was written in, so the hub writes and reads To Do due dates in the User's time zone and keeps only the date; a date the To Do app wrote in another zone can still read a day off.

@@ -90,7 +90,7 @@ A thing to do, on one Task List, with an optional due date. A completed Task sta
 _Avoid_: To-do, action item (for a stored Task)
 
 **Effort**:
-An optional rough size on a **Task**: small, medium or large.
+An optional rough measure of the work a **Task** takes: small, medium or large.
 _Avoid_: Estimate, size, story points
 
 **Subtask**:
@@ -190,7 +190,7 @@ _Avoid_: Smart prioritisation, AI ranking
 ## Scheduling
 
 **Slot Suggestion**:
-A free time the hub proposes for a new **Event** the **User** described in a sentence, with the reason it fits. It lies within **Working Hours**, outside **Quiet Hours**, and keeps a **Travel Allowance** clear around neighbouring Events. Choosing one opens a new Event; nothing is saved until the User confirms.
+A free time the hub proposes for a new **Event** the **User** described in a sentence, with the reason it fits. It lies within **Working Hours**, outside **Quiet Hours**, and keeps a **Travel Allowance** clear around neighbouring Events. Choosing one opens the new-Event screen at that time; nothing is saved until the User confirms.
 _Avoid_: Smart scheduling, free slot, time suggestion
 
 **Working Hours**:
@@ -208,13 +208,13 @@ The currencies and metals the **User** follows, each shown in the User's base cu
 _Avoid_: Portfolio, favourites
 
 **Rate Alert**:
-A threshold the **User** sets on one **Watchlist** entry. Crossing it sends one **Notification**, worded as data and never as advice; crossing back re-arms it. A Rate Alert is never **Critical**.
+A threshold the **User** sets on one **Watchlist** entry. Crossing it sends one **Notification**, worded as data and never as advice; crossing back re-arms it. Its Notification is never **Critical**.
 _Avoid_: Price alert, trigger
 
 ## Habits and contacts
 
 **Habit**:
-Something the **User** means to do regularly, daily, on chosen weekdays or a number of times a week, and marks done day by day. It is kept in the hub only and never synced. Unlike a **Recurring Task**, it has no due date and is never completed for good.
+Something the **User** means to do regularly, daily, on chosen weekdays or a number of times a week, and marks done day by day. It is kept in the hub only and never synchronised with a **Connected Account**. Unlike a **Recurring Task**, it has no due date and is never completed for good.
 _Avoid_: Routine, goal
 
 **Streak**:
