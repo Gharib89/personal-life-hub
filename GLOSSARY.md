@@ -202,7 +202,7 @@ _Avoid_: Notes chat, AI search, knowledge answer
 ## Synchronisation
 
 **Sync Conflict**:
-An Item changed both in the hub and in its Connected Account since the last successful synchronisation (an edit on each side, even to different fields, or an edit against a deletion), held with each side's version and its time until the User resolves it as **Keep hub version**, **Keep account version** or, between two edits, **Keep both**. On a **Series** it covers one **Exception** when both sides changed the same **Occurrence**, or the whole Series when either side changed its rule.
+An Item changed on two sides since the version either change was made against: the hub and its **Connected Account**, or two of the **User**'s devices, one of them offline (an edit on each side, even to different fields, or an edit against a deletion). It is held with each side's version and its time until the User resolves it as keep one side's version or, between two edits, **Keep both**. On a **Series** it covers one **Exception** when both sides changed the same **Occurrence**, or the whole Series when either side changed its rule.
 _Avoid_: Merge conflict, collision
 
 **Sync Window**:
@@ -212,6 +212,10 @@ _Avoid_: Sync range, horizon
 **Invitation**:
 An Event in a Synced Calendar that someone else organises. The hub shows it, with its attendees, but never changes it or answers it.
 _Avoid_: Meeting request, invite (as a noun)
+
+**Rejected Change**:
+A change made on a device that the hub refused because it breaks a rule, such as an edit to an **Item** whose container was deleted meanwhile. It stays on that device, with the reason, until the **User** fixes and resends it or discards it. Later changes to the same Item join it, so there is one per Item.
+_Avoid_: Failed sync, dropped change, error item
 
 **Read-only Connected Account**:
 A **Connected Account** whose **User** granted the hub permission to read but not to change. Its Synced containers show in the hub and cannot be edited there.
