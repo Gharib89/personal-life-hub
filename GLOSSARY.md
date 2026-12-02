@@ -103,7 +103,7 @@ _Avoid_: Trash, recycle bin, recoverable area
 ## Dashboard
 
 **Preferences**:
-The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, the **Default Calendar** and **Default Task List** that **Capture** files into, hijri display with its **Hijri Adjustment**, and AI on or off.
+The User's own settings that hold across every Module and device: language, time zone, first day of week, units, base currency, Default Location, the **Default Calendar** and **Default Task List** that **Capture** files into, hijri display with its **Hijri Adjustment**, AI on or off, **Quiet Hours**, and for each kind of **Notification** whether it is pushed and whether it is **Critical**, plus the time of day a **Task**'s due Notification is sent.
 _Avoid_: Profile settings, user settings
 
 **Module settings**:
@@ -180,7 +180,7 @@ _Avoid_: Partial account, view-only integration
 ## Notifications
 
 **Notification**:
-A message the hub sends the **User** about one **Item** or **Module** at a set time, such as a **Reminder** firing, a Task falling due, a prayer, a **Weather Notice** or the **Daily Briefing**. Every Notification lands in the **Notification Centre**; it is also pushed to the User's phones unless **Quiet Hours** hold it back or the User switched that channel off.
+A message the hub sends the **User** about an **Item**, a **Module** or a **Connected Account**, such as a **Reminder** firing, a **Task** falling due, a prayer, a **Weather Notice**, the **Daily Briefing** or an account that needs reconnecting. Every Notification lands in the **Notification Centre**; it is also pushed to the User's phones unless **Quiet Hours** hold it back or the User switched push off for that kind.
 _Avoid_: Alert, message (as the stored thing)
 
 **Notification Centre**:
@@ -188,7 +188,7 @@ The one list of the User's **Notifications** from the last 30 days, read or unre
 _Avoid_: Inbox, activity feed
 
 **Quiet Hours**:
-One window of the day, on chosen weekdays and in the User's time zone, during which only **Critical** **Notifications** are pushed; the rest land in the **Notification Centre** unread and are never pushed later.
+One window, which may cross midnight, on chosen weekdays (a window counts under the day it starts) and in the User's time zone, during which only **Critical** **Notifications** are pushed; the rest land in the **Notification Centre** unread and are never pushed later.
 _Avoid_: Do not disturb, silent mode
 
 **Critical**:

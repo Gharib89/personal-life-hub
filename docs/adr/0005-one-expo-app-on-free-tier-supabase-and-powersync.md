@@ -6,7 +6,7 @@ Postgres and hub sign-in run on Supabase's free plan, PowerSync Cloud's free pla
 
 We chose this because the brief requires the same capabilities on web and mobile at every phase end, and only a single-codebase client builds them once. It keeps the team in one language, TypeScript, from screen to job, and the owner asked for the lowest running cost: every service here is $0 until the hub outgrows a free plan (free-plan terms read on the vendors' pricing pages on 2026-12-02).
 
-The costs are known up front. A free Supabase project pauses, and a free PowerSync Cloud instance is deactivated, after about a week without activity, so a phase-end demo needs the app used the day before, or a paid month. On native, switching between Arabic and English reloads the app after a confirmation, because React Native applies RTL at start-up. Web push needs its own path beside `expo-notifications`.
+The costs are known up front. A free Supabase project pauses, and a free PowerSync Cloud instance is deactivated, after about a week without activity, so a phase-end demo needs the app used the day before, or a paid month. On native, switching between Arabic and English reloads the app after a confirmation, because React Native applies RTL at start-up. Web push would need its own path beside `expo-notifications`; ADR 0009 leaves it out of the MVP.
 
 ## Considered Options
 
