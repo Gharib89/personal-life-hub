@@ -1,16 +1,19 @@
-# The backend reads the time only through a Clock port
+# The backend reads domain time through a Clock port
 
-Every backend step that depends on the current time asks one injected Clock for it, never the system time directly. That covers the morning Daily Briefing build, each Notification's send job and its Quiet Hours check, the daily Sync Window re-anchor, the 3-hourly Weather Notice check, the 30-day Bin purge and the 24-hour Export link. pg-boss still schedules the jobs in real time; a job reads "now" from the Clock when it runs. In production the Clock is the system time. In tests, the seed and the web E2E set it to one fixed Cairo date and move it forward on purpose.
+The backend has one Clock port, and every backend rule that depends on the User's date or time of day asks it for "now" instead of reading the system time. That is domain time: the Daily Briefing built each morning, each Notification's send time, Quiet Hours and the Task due time of day, the Sync Window re-anchor, the Weather Notice check and its once-a-day limit, the Bin's 30-day removal, the 30-day Notification Centre, the 90-day lapse of an AI Interaction, and in later phases the daily rate fetch, Rate Alerts and Habit days. Anything an outside service or the infrastructure enforces stays on real time: token expiry, Microsoft subscription and Google watch channel renewal, signed download URLs such as an Export's link, pg-boss's own scheduling and the keep-alive.
 
-We chose this because the test strategy (#22) runs the demo script on main with the clock frozen at one Cairo date, so recurrence, DST and screenshots come out the same every run. Freezing only the browser would leave the backend on real time: the Briefing, the Notifications and the Sync Window would then depend on the day the test ran, and the demo would not repeat. Putting the seam in before build 1 costs one interface; adding it later means changing every job.
+In production the Clock is the system time. CI and local runs start the backend with the Clock fixed at one Cairo date, the seed computes its run-relative dates from the Clock, and the web E2E freezes the browser to the same date. A job tied to a domain time is queued with a delay computed from the Clock. In those runs a test-only control advances the Clock and runs every job due by the new time, so a test can step to 09:00 and see that Reminder sent.
+
+We chose this because the test strategy (#22) runs the demo script on main with the clock frozen at one Cairo date, so recurrence, DST and screenshots come out the same every run. Freezing only the browser would leave the backend on real time: the Daily Briefing, the Notifications and the Sync Window would then depend on the day the test ran, and the demo would not repeat. Putting the seam in before build 1 costs one interface; adding it later means changing every job.
 
 ## Considered Options
 
 - **Freeze the browser clock only** (Playwright's clock): rejected. It does not reach backend jobs, which hold most of the time rules.
-- **Fake the system time for the whole backend process** (a library such as libfaketime): rejected. It also moves the time used for TLS, token expiry and pg-boss's own scheduling, so provider calls and jobs fail in ways the app never sees in production.
+- **Fake the system time for the whole backend process** (a library such as libfaketime): rejected. It would also move real time, which outside services enforce, so token refresh, renewals and pg-boss would fail in ways production never sees.
 
 ## Consequences
 
-- No backend code calls `Date.now()` or `new Date()` without an argument outside the Clock adapter. A lint rule enforces this.
-- The demo environment always runs on the system Clock. The fixed date is for CI and local runs only, so the deployed demo has no time switch, which matches #22's rule of no fake switch in the deployed app.
-- The web and mobile clients use their own device time. The E2E freezes the browser to the same date as the backend, so both agree.
+- Backend code reads domain time only from the Clock: no `Date.now()`, `new Date()` or `Date()` with no argument outside its adapters, and SQL takes the time as a parameter instead of using `now()` or `CURRENT_DATE`.
+- The deployed demo environment always runs on the system Clock and has no advance control, which matches #22's rule of no fake switch in the deployed app. A `seed:reset` there computes its dates from the real day.
+- The backend's Open-Meteo fetch for Weather Notices goes through the same fixtures in CI as the clients' fetch, since a frozen Clock alone would not make a live forecast repeat.
+- The web and mobile clients use their own device time.
