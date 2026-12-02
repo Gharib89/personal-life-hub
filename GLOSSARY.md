@@ -17,7 +17,7 @@ A Microsoft or Google account the User has linked to the hub through the provide
 _Avoid_: Integration, linked login, external account
 
 **Disconnect**:
-Ending a Connected Account's link to the hub. If the User keeps its items, each of its Synced containers becomes a Local one with its Items intact; nothing is ever deleted in the account.
+Ending a Connected Account's link to the hub. Synchronisation stops and the hub stops holding any way to reach the account. If the User keeps its items, each of its Synced containers becomes a Local one with its Items intact; nothing is ever deleted in the account.
 _Avoid_: Unlink, remove account
 
 ## Items and where they live
@@ -58,7 +58,7 @@ An alert set to fire a chosen time before an Event starts. An Event can carry se
 _Avoid_: Alarm, alert (as the stored thing)
 
 **Series**:
-A recurring Event: one recurrence rule from which its Occurrences follow.
+A recurring Event: one recurrence rule from which its Occurrences follow. A Synced Series whose rule the hub cannot express is kept exactly as its account wrote it: its Occurrences can still be changed one by one, but its rule cannot be changed in the hub.
 _Avoid_: Recurring event (as a noun), master
 
 **Occurrence**:
@@ -162,5 +162,17 @@ _Avoid_: AI log entry, prompt history
 ## Synchronisation
 
 **Sync Conflict**:
-An Item changed both in the hub and in its Connected Account since the last successful synchronisation, held with both full versions and their times until the User resolves it as **Keep hub version**, **Keep account version** or **Keep both**. On a Series it covers only what both sides changed: one Exception, or the whole Series.
+An Item whose synchronised content changed both in the hub and in its Connected Account since the last successful synchronisation, whether or not the same fields changed, held with both full versions and their times until the User resolves it as **Keep hub version**, **Keep account version** or **Keep both**. A deletion on one side against an edit on the other is a Sync Conflict too, without Keep both. On a Series it covers only what both sides changed: one Exception when both changed the same Occurrence, or the whole Series when either side changed its rule. Changes to different Occurrences are not a Sync Conflict.
 _Avoid_: Merge conflict, collision
+
+**Sync Window**:
+The span of time, from 90 days back to 365 days ahead of today, within which the hub holds a Synced Calendar's Events. Older and later Events stay in the account only. A Series is held whole when any of its Occurrences falls inside.
+_Avoid_: Sync range, horizon
+
+**Invitation**:
+An Event in a Synced Calendar that someone else organises. The hub shows it, with its attendees, but never changes it or answers it.
+_Avoid_: Meeting request, invite (as a noun)
+
+**Read-only Connected Account**:
+A Connected Account whose owner granted the hub permission to read but not to change. Its Synced Calendars show in the hub and cannot be edited there.
+_Avoid_: Partial account, view-only integration
