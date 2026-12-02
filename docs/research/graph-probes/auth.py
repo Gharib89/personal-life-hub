@@ -1,7 +1,7 @@
-import json, sys, time, urllib.request, urllib.parse
+import json, os, sys, time, urllib.request, urllib.parse
 CID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
 AUTH = "https://login.microsoftonline.com/consumers/oauth2/v2.0"
-SCOPE = "Calendars.ReadWrite User.Read offline_access"
+SCOPE = os.environ.get("PROBE_SCOPE", "Calendars.ReadWrite User.Read offline_access")
 def post(url, data):
     req = urllib.request.Request(url, urllib.parse.urlencode(data).encode())
     try:

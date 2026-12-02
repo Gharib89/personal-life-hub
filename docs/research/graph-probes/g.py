@@ -1,11 +1,11 @@
 # Minimal Graph client: token refresh plus a raw request that returns status, headers, body.
-import json, time, urllib.request, urllib.parse
+import json, os, time, urllib.request, urllib.parse
 CID = "14d82eec-204b-4c2f-b7e8-296a70dab67e"
 TOK = "tokens.json"
 def token():
     t = json.load(open(TOK))
     if time.time() > t["obtained"] + t["expires_in"] - 120:
-        d = urllib.parse.urlencode({"client_id": CID, "grant_type": "refresh_token", "refresh_token": t["refresh_token"], "scope": "Calendars.ReadWrite User.Read offline_access"}).encode()
+        d = urllib.parse.urlencode({"client_id": CID, "grant_type": "refresh_token", "refresh_token": t["refresh_token"], "scope": os.environ.get("PROBE_SCOPE", "Calendars.ReadWrite User.Read offline_access")}).encode()
         n = json.load(urllib.request.urlopen("https://login.microsoftonline.com/consumers/oauth2/v2.0/token", d))
         n["obtained"] = time.time(); json.dump(n, open(TOK, "w")); t = n
     return t["access_token"]
