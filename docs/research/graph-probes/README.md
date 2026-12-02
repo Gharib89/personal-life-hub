@@ -20,4 +20,16 @@ A `me/events` subscription (`created,updated,deleted`) was accepted (201) on the
 
 ## 3. Delta link lifetime (`probe3.py`)
 
-Six independent `calendarView` delta links were taken at once, one per planned age (1 h, 1 d, 3 d, 7 d, 14 d, 30 d). Each is used exactly once, at its age, so no earlier check refreshes it. Results are appended below as checks run.
+Six independent `calendarView` delta links were taken at once, each to be used exactly once so no earlier check refreshes another. The plan was ages of 1 h to 30 d. The project has 3 weeks in total, so the measurement was cut short on 2026-12-02 and the documentation was used instead.
+
+| Link | Idle time when used | Status |
+| --- | --- | --- |
+| 1 | 1.45 h | 200, 0 changes |
+| 2 to 6 | 23.36 h | 200, 0 changes each |
+| a link with its `$deltatoken` replaced by junk | n/a | 400 `BadRequest` "Badly formed token." |
+
+Measured: an idle link survives at least 23 hours. The junk-token row shows the error for a malformed token, not for an expired one.
+
+Documented ([Use delta query to track changes](https://learn.microsoft.com/graph/delta-query-overview#limitations), "Token duration" and "Synchronization reset"): Outlook entities, events included, have no fixed token lifetime. Tokens live in an internal per-mailbox cache, and the oldest are evicted once it is full. An evicted token returns "a 40X-series error with error codes such as `syncStateNotFound`". Separately, any delta call can return `410 Gone` with a `Location` header holding a fresh initial query, which means a full resync is required.
+
+Not measured: a real expired-token response. A cache eviction can't be forced from outside.
