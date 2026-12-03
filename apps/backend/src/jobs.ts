@@ -29,7 +29,12 @@ export function createJobs(deps: {
   let workersOn = false;
 
   const send = async (kind: string, envelope: Envelope) => {
-    const wait = Math.max(0, Math.ceil((new Date(envelope.dueAt).getTime() - clock.now().getTime()) / 1000));
+    const wait = Math.max(
+      0,
+      Math.ceil(
+        (new Date(envelope.dueAt).getTime() - clock.now().getTime()) / 1000,
+      ),
+    );
     await boss.send(kind, envelope, deps.deferred ? { startAfter: wait } : {});
   };
 
@@ -74,13 +79,16 @@ export function createJobs(deps: {
             await boss.complete(kind, job.id);
           } catch (err) {
             // Fail only this job and carry on, so the rest of the fetched batch is not stranded.
-            await boss.fail(kind, job.id, { message: err instanceof Error ? err.message : String(err) });
+            await boss.fail(kind, job.id, {
+              message: err instanceof Error ? err.message : String(err),
+            });
             errors.push(err);
           }
         }
       }
       if (errors.length === 1) throw errors[0];
-      if (errors.length > 1) throw new AggregateError(errors, `${errors.length} jobs failed`);
+      if (errors.length > 1)
+        throw new AggregateError(errors, `${errors.length} jobs failed`);
       return ran;
     },
 

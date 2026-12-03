@@ -20,21 +20,39 @@ export type Stack = {
   clock: FixedClock;
   jobs: Jobs;
   db: TestDatabase;
-  token: (sub: string, overrides?: { issuer?: string; audience?: string }) => Promise<string>;
+  token: (
+    sub: string,
+    overrides?: { issuer?: string; audience?: string },
+  ) => Promise<string>;
   tokenSignedByStranger: (sub: string) => Promise<string>;
-  call: (method: string, path: string, body?: unknown, token?: string) => Promise<Response>;
+  call: (
+    method: string,
+    path: string,
+    body?: unknown,
+    token?: string,
+  ) => Promise<Response>;
   close: () => Promise<void>;
 };
 
 // A real throwaway Postgres, a local JWKS in place of Supabase's, and a fixed Clock.
-export async function createStack(opts: { corsOrigins?: string[] } = {}): Promise<Stack> {
+export async function createStack(
+  opts: { corsOrigins?: string[] } = {},
+): Promise<Stack> {
   const db = await createTestDatabase();
   const pool = new pg.Pool({ connectionString: db.url });
   const clock = new FixedClock(new Date(START));
 
   const { publicKey, privateKey } = await generateKeyPair('ES256');
-  const jwk: JWK = { ...(await exportJWK(publicKey)), kid: 'test-key', alg: 'ES256', use: 'sig' };
-  const verifier = createJwtVerifier({ keys: createLocalJWKSet({ keys: [jwk] }), issuer: ISSUER });
+  const jwk: JWK = {
+    ...(await exportJWK(publicKey)),
+    kid: 'test-key',
+    alg: 'ES256',
+    use: 'sig',
+  };
+  const verifier = createJwtVerifier({
+    keys: createLocalJWKSet({ keys: [jwk] }),
+    issuer: ISSUER,
+  });
 
   const boss = new PgBoss({ connectionString: db.url });
   boss.on('error', (err) => console.error('pg-boss', err));
@@ -50,15 +68,17 @@ export async function createStack(opts: { corsOrigins?: string[] } = {}): Promis
     corsOrigins: opts.corsOrigins ?? loadConfig({}).corsOrigins,
   });
 
-  const sign = (key: CryptoKey) => async (sub: string, o: { issuer?: string; audience?: string } = {}) =>
-    new SignJWT({})
-      .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
-      .setSubject(sub)
-      .setIssuer(o.issuer ?? ISSUER)
-      .setAudience(o.audience ?? 'authenticated')
-      .setIssuedAt()
-      .setExpirationTime('1h')
-      .sign(key);
+  const sign =
+    (key: CryptoKey) =>
+    async (sub: string, o: { issuer?: string; audience?: string } = {}) =>
+      new SignJWT({})
+        .setProtectedHeader({ alg: 'ES256', kid: 'test-key' })
+        .setSubject(sub)
+        .setIssuer(o.issuer ?? ISSUER)
+        .setAudience(o.audience ?? 'authenticated')
+        .setIssuedAt()
+        .setExpirationTime('1h')
+        .sign(key);
 
   const stranger = await generateKeyPair('ES256');
 

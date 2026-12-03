@@ -108,7 +108,10 @@ const sqlRules: [string, RegExp][] = [
   // is flagged, a plain text value included: strict on purpose, a rename costs less than a miss.
   // The quotes may be backslash-escaped, as SQL inside a single-quoted TS string is.
   ["'now' literal", /\\?'(?:now|today|tomorrow|yesterday)\\?'/i],
-  ['clock_timestamp()', /(?<![\w$])(clock|statement|transaction)_timestamp\s*\(/i],
+  [
+    'clock_timestamp()',
+    /(?<![\w$])(clock|statement|transaction)_timestamp\s*\(/i,
+  ],
 ];
 
 function lineOf(text: string, index: number): number {

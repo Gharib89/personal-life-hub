@@ -66,7 +66,13 @@ fi
 
 run deps  scripts/check.sh deps        # every lane: a fresh worktree has no dependencies yet
 if [ "$lane" = small ]; then
-  run tests prek run --files "$small"  # the one node, run directly: check.sh has no rung for it
+  # The one node, run directly: check.sh has no rung for it. A backend test
+  # file runs under Vitest in its member; any other node is a changed document.
+  # shellcheck disable=SC2016 # "$1" expands in the child sh, not here
+  case $small in
+    apps/backend/test/*) run tests sh -c 'cd apps/backend && exec pnpm exec vitest run "$1"' _ "${small#apps/backend/}" ;;
+    *) run tests prek run --files "$small" ;;
+  esac
 else
   # No CHECK_DEADLINE: `full` is measured only, and a deadline would have
   # check.sh skip whatever it had not reached.

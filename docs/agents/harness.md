@@ -25,7 +25,7 @@ Cloud setup: default
 Verdict: cloud-first
 Setup: .claude/hooks/cloud-setup.sh
 Allowlist: None.
-Proof: c3f41ee14813fb1647def9018475f48ec8c74dde
+Proof: b6404789d0e74de8850fbccafe0dafc7346ec48d
 
 ## Excluded
 
@@ -41,4 +41,5 @@ Local-only: None.
 
 ## Declined
 
-Declined: None.
+Declined: ESLint: typescript-eslint requires typescript <6.1.0 and apps/backend pins 7.0.2
+Declined: shfmt: every tracked shell script is written by setup-harness or setup-skills; shfmt would rewrite all 5 (859 lines) and the next skills refresh would undo it

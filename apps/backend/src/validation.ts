@@ -4,10 +4,12 @@
 // An IANA zone name the runtime knows. Returns the canonical name, or null.
 // Offsets such as "+01:00" parse in Intl but are not zone names, so they are refused.
 export function validTimeZone(value: unknown): string | null {
-  if (typeof value !== 'string' || value.length === 0 || value.length > 64) return null;
+  if (typeof value !== 'string' || value.length === 0 || value.length > 64)
+    return null;
   if (!/^[A-Za-z][A-Za-z0-9_+\-/]*$/.test(value)) return null;
   try {
-    return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions().timeZone;
+    return new Intl.DateTimeFormat('en', { timeZone: value }).resolvedOptions()
+      .timeZone;
   } catch {
     return null;
   }
@@ -24,10 +26,17 @@ export function validBaseCurrency(value: unknown): string | null {
 
 // 0 = Sunday ... 6 = Saturday.
 export function validFirstDayOfWeek(value: unknown): number | null {
-  return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 6 ? value : null;
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 0 &&
+    value <= 6
+    ? value
+    : null;
 }
 
-export function validTemperatureUnit(value: unknown): 'celsius' | 'fahrenheit' | null {
+export function validTemperatureUnit(
+  value: unknown,
+): 'celsius' | 'fahrenheit' | null {
   return value === 'celsius' || value === 'fahrenheit' ? value : null;
 }
 

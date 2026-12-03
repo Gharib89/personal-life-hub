@@ -12,11 +12,12 @@ Host: github
 
 Carry: None.
 Bootstrap: None.
+Disposable: node_modules/, public/
 
 ## Local gate
 
 Location: scripts/local-gate.sh
-Small node: there are no tests; the small lane takes the path of the changed document, run through `prek run --files <path>` (prettier and markdownlint), e.g. `docs/adr/0012-the-backend-reads-time-through-a-clock-port.md`
+Small node: a Vitest test file under `apps/backend/test/`, repo-relative, run with `vitest run` in `apps/backend`, e.g. `apps/backend/test/clock.test.ts` (it needs Postgres on 127.0.0.1:54322, `pnpm db:start` locally); a docs-class node is the path of the changed document, run through `prek run --files <path>`, e.g. `docs/adr/0012-the-backend-reads-time-through-a-clock-port.md`
 Tripwires: None.
 
 ## CI
@@ -67,7 +68,7 @@ docs/contributing/coding-standards.md
 
 None.
 
-Nothing in the repo talks to a real system yet: it holds the glossary and ADRs. Re-run `/setup-skills` when app code lands.
+The backend's tests run against a throwaway local Postgres through the harness; nothing calls a live external system (Supabase, PowerSync) yet. Re-run `/setup-skills` when one does.
 
 ## Versioning and changelog
 
@@ -91,13 +92,13 @@ File as an issue labelled `needs-triage`.
 
 ## Docs sync
 
-Targets: GLOSSARY.md, docs/adr/
+Targets: README.md, GLOSSARY.md, docs/adr/
 Agent-facing: docs/agents/, .claude/skills/, CLAUDE.md
 
 ## Current docs
 
 Sources: context7
-Pinned: None.
+Pinned: expo@58, react-native@0.88, typescript@7, vitest@5, pg-boss@12
 
 ## Cloud lane
 

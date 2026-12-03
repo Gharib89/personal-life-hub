@@ -25,7 +25,9 @@ describe('POST /v1/account', () => {
     const [user] = await rows('select * from users where id = $1', [sub]);
     expect(user.created_at.toISOString()).toBe(START);
 
-    const [prefs] = await rows('select * from preferences where id = $1', [sub]);
+    const [prefs] = await rows('select * from preferences where id = $1', [
+      sub,
+    ]);
     expect(prefs).toMatchObject({
       display_name: '',
       time_zone: 'UTC',
@@ -36,26 +38,46 @@ describe('POST /v1/account', () => {
     });
     expect(prefs.updated_at.toISOString()).toBe(START);
 
-    const calendars = await rows('select * from calendars where user_id = $1', [sub]);
+    const calendars = await rows('select * from calendars where user_id = $1', [
+      sub,
+    ]);
     expect(calendars).toHaveLength(1);
     expect(calendars[0]).toMatchObject({ source: 'local', version: 1 });
-    const lists = await rows('select * from task_lists where user_id = $1', [sub]);
+    const lists = await rows('select * from task_lists where user_id = $1', [
+      sub,
+    ]);
     expect(lists).toHaveLength(1);
     expect(lists[0]).toMatchObject({ source: 'local', version: 1 });
   });
 
   it('uses the device time zone from the body when it is a real zone', async () => {
     const sub = randomUUID();
-    await s.call('POST', '/v1/account', { timeZone: 'Africa/Cairo' }, await s.token(sub));
-    const [prefs] = await rows('select time_zone from preferences where id = $1', [sub]);
+    await s.call(
+      'POST',
+      '/v1/account',
+      { timeZone: 'Africa/Cairo' },
+      await s.token(sub),
+    );
+    const [prefs] = await rows(
+      'select time_zone from preferences where id = $1',
+      [sub],
+    );
     expect(prefs.time_zone).toBe('Africa/Cairo');
   });
 
   it('falls back to UTC when the device time zone is not a real zone', async () => {
     const sub = randomUUID();
-    const res = await s.call('POST', '/v1/account', { timeZone: 'Mars/Olympus' }, await s.token(sub));
+    const res = await s.call(
+      'POST',
+      '/v1/account',
+      { timeZone: 'Mars/Olympus' },
+      await s.token(sub),
+    );
     expect(res.status).toBe(201);
-    const [prefs] = await rows('select time_zone from preferences where id = $1', [sub]);
+    const [prefs] = await rows(
+      'select time_zone from preferences where id = $1',
+      [sub],
+    );
     expect(prefs.time_zone).toBe('UTC');
   });
 
@@ -64,14 +86,25 @@ describe('POST /v1/account', () => {
     const token = await s.token(sub);
     await s.call('POST', '/v1/account', { timeZone: 'Africa/Cairo' }, token);
     s.clock.set(new Date('2026-12-04T07:00:00Z'));
-    const again = await s.call('POST', '/v1/account', { timeZone: 'Asia/Tokyo' }, token);
+    const again = await s.call(
+      'POST',
+      '/v1/account',
+      { timeZone: 'Asia/Tokyo' },
+      token,
+    );
     s.clock.set(new Date(START));
 
     expect(again.status).toBe(200);
     expect(await again.json()).toEqual({ userId: sub, created: false });
-    expect(await rows('select * from calendars where user_id = $1', [sub])).toHaveLength(1);
-    expect(await rows('select * from task_lists where user_id = $1', [sub])).toHaveLength(1);
-    const [prefs] = await rows('select * from preferences where id = $1', [sub]);
+    expect(
+      await rows('select * from calendars where user_id = $1', [sub]),
+    ).toHaveLength(1);
+    expect(
+      await rows('select * from task_lists where user_id = $1', [sub]),
+    ).toHaveLength(1);
+    const [prefs] = await rows('select * from preferences where id = $1', [
+      sub,
+    ]);
     expect(prefs.time_zone).toBe('Africa/Cairo');
     expect(prefs.updated_at.toISOString()).toBe(START);
   });
@@ -84,7 +117,9 @@ describe('POST /v1/account', () => {
       s.call('POST', '/v1/account', {}, token),
     ]);
     expect([a.status, b.status].sort()).toEqual([200, 201]);
-    expect(await rows('select * from calendars where user_id = $1', [sub])).toHaveLength(1);
+    expect(
+      await rows('select * from calendars where user_id = $1', [sub]),
+    ).toHaveLength(1);
   });
 
   it('accepts a call with no body', async () => {
@@ -102,7 +137,9 @@ describe('authentication', () => {
   });
 
   it('answers 401 for a token that is not a JWT', async () => {
-    expect((await s.call('POST', '/v1/account', {}, 'not-a-jwt')).status).toBe(401);
+    expect((await s.call('POST', '/v1/account', {}, 'not-a-jwt')).status).toBe(
+      401,
+    );
   });
 
   it('answers 401 for a token signed by a key the JWKS does not list', async () => {
@@ -111,7 +148,9 @@ describe('authentication', () => {
   });
 
   it('answers 401 for a token from another issuer', async () => {
-    const token = await s.token(randomUUID(), { issuer: 'http://evil.example/auth/v1' });
+    const token = await s.token(randomUUID(), {
+      issuer: 'http://evil.example/auth/v1',
+    });
     expect((await s.call('POST', '/v1/account', {}, token)).status).toBe(401);
     expect(ISSUER).not.toBe('http://evil.example/auth/v1');
   });

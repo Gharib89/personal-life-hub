@@ -12,12 +12,17 @@ type SessionState = {
   syncError: string | null;
 };
 
-const SessionContext = createContext<SessionState>({ session: undefined, syncError: null });
+const SessionContext = createContext<SessionState>({
+  session: undefined,
+  syncError: null,
+});
 export const useSessionState = () => useContext(SessionContext);
 
-const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+const deviceTimeZone = () =>
+  Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-export const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+export const message = (err: unknown) =>
+  err instanceof Error ? err.message : String(err);
 
 // The local database holds one User's rows. Connecting and clearing it run one step at a time, so a
 // clear never interleaves with a connect still in flight (an auth event may wait out a connect attempt).
@@ -76,7 +81,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             // A sign-out queued ahead of this step has already cleared Supabase's session: connecting now
             // would download this User's rows again after the clear.
             const { data: current } = await supabase.auth.getSession();
-            if (!cancelled && current.session?.user.id === userId) await powersync.connect(new Connector());
+            if (!cancelled && current.session?.user.id === userId)
+              await powersync.connect(new Connector());
           });
           if (!cancelled) setSyncError(null);
           return;
@@ -91,7 +97,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, [userId]);
 
-  return <SessionContext.Provider value={{ session, syncError }}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={{ session, syncError }}>
+      {children}
+    </SessionContext.Provider>
+  );
 }
 
 // The SIGNED_OUT event this emits clears local data, the same path every other sign-out takes.

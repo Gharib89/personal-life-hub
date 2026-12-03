@@ -1,4 +1,7 @@
-import type { AbstractPowerSyncDatabase, PowerSyncBackendConnector } from '@powersync/common';
+import type {
+  AbstractPowerSyncDatabase,
+  PowerSyncBackendConnector,
+} from '@powersync/common';
 import { sendChange } from '../api/backend';
 import { config } from '../config';
 import { supabase } from '../lib/supabase';
@@ -36,8 +39,10 @@ export class Connector implements PowerSyncBackendConnector {
         data,
         baseVersion: typeof baseVersion === 'number' ? baseVersion : undefined,
       });
-      if (!answer) throw new Error(`backend unavailable for ${entry.table}/${entry.id}`);
-      if (answer.outcome !== 'applied') console.warn('change not applied', entry.table, entry.id, answer);
+      if (!answer)
+        throw new Error(`backend unavailable for ${entry.table}/${entry.id}`);
+      if (answer.outcome !== 'applied')
+        console.warn('change not applied', entry.table, entry.id, answer);
     }
     await tx.complete();
   }

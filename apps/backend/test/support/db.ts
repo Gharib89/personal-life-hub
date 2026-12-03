@@ -4,10 +4,13 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 
-const migrationsDir = fileURLToPath(new URL('../../../../supabase/migrations', import.meta.url));
+const migrationsDir = fileURLToPath(
+  new URL('../../../../supabase/migrations', import.meta.url),
+);
 
 export const adminUrl =
-  process.env.TEST_DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
+  process.env.TEST_DATABASE_URL ??
+  'postgresql://postgres:postgres@127.0.0.1:54322/postgres';
 
 export type TestDatabase = { url: string; drop: () => Promise<void> };
 
@@ -31,7 +34,8 @@ export async function createTestDatabase(): Promise<TestDatabase> {
     const files = readdirSync(migrationsDir)
       .filter((f) => f.endsWith('.sql'))
       .sort();
-    for (const f of files) await client.query(readFileSync(join(migrationsDir, f), 'utf8'));
+    for (const f of files)
+      await client.query(readFileSync(join(migrationsDir, f), 'utf8'));
   } finally {
     await client.end();
   }

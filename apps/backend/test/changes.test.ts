@@ -20,24 +20,41 @@ async function newUser() {
   return { sub, token };
 }
 
-function patch(u: { sub: string; token: string }, data: unknown, baseVersion: unknown = 1, extra: object = {}) {
+function patch(
+  u: { sub: string; token: string },
+  data: unknown,
+  baseVersion: unknown = 1,
+  extra: object = {},
+) {
   return s.call(
     'POST',
     '/v1/changes',
-    { table: 'preferences', op: 'PATCH', id: u.sub, data, baseVersion, ...extra },
+    {
+      table: 'preferences',
+      op: 'PATCH',
+      id: u.sub,
+      data,
+      baseVersion,
+      ...extra,
+    },
     u.token,
   );
 }
 
 async function prefs(sub: string) {
-  return (await s.pool.query('select * from preferences where id = $1', [sub])).rows[0];
+  return (await s.pool.query('select * from preferences where id = $1', [sub]))
+    .rows[0];
 }
 
 describe('POST /v1/changes applied', () => {
   it('applies a Preferences change, bumps the version and stamps the Clock time', async () => {
     const u = await newUser();
     s.clock.set(new Date('2026-12-05T10:00:00Z'));
-    const res = await patch(u, { display_name: '  Karim  ', time_zone: 'Africa/Cairo', first_day_of_week: 6 });
+    const res = await patch(u, {
+      display_name: '  Karim  ',
+      time_zone: 'Africa/Cairo',
+      first_day_of_week: 6,
+    });
     s.clock.set(new Date('2026-12-03T07:00:00Z'));
 
     expect(res.status).toBe(200);
@@ -54,9 +71,15 @@ describe('POST /v1/changes applied', () => {
 
   it('applies each of the remaining Preferences fields', async () => {
     const u = await newUser();
-    const res = await patch(u, { temperature_unit: 'fahrenheit', base_currency: 'EGP' });
+    const res = await patch(u, {
+      temperature_unit: 'fahrenheit',
+      base_currency: 'EGP',
+    });
     expect(res.status).toBe(200);
-    expect(await prefs(u.sub)).toMatchObject({ temperature_unit: 'fahrenheit', base_currency: 'EGP' });
+    expect(await prefs(u.sub)).toMatchObject({
+      temperature_unit: 'fahrenheit',
+      base_currency: 'EGP',
+    });
   });
 
   it('keeps bumping: a second change against the new version applies too', async () => {
@@ -73,7 +96,10 @@ describe('POST /v1/changes Sync Conflict', () => {
     await patch(u, { display_name: 'first' }, 1);
     const res = await patch(u, { display_name: 'second' }, 1);
     expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ outcome: 'sync_conflict', currentVersion: 2 });
+    expect(await res.json()).toEqual({
+      outcome: 'sync_conflict',
+      currentVersion: 2,
+    });
     expect((await prefs(u.sub)).display_name).toBe('first');
   });
 
@@ -81,12 +107,18 @@ describe('POST /v1/changes Sync Conflict', () => {
     const u = await newUser();
     const res = await patch(u, { display_name: 'x' }, 7);
     expect(res.status).toBe(409);
-    expect(await res.json()).toEqual({ outcome: 'sync_conflict', currentVersion: 1 });
+    expect(await res.json()).toEqual({
+      outcome: 'sync_conflict',
+      currentVersion: 1,
+    });
   });
 
   it('lets exactly one of two racing changes with the same base apply', async () => {
     const u = await newUser();
-    const [a, b] = await Promise.all([patch(u, { display_name: 'a' }, 1), patch(u, { display_name: 'b' }, 1)]);
+    const [a, b] = await Promise.all([
+      patch(u, { display_name: 'a' }, 1),
+      patch(u, { display_name: 'b' }, 1),
+    ]);
     expect([a.status, b.status].sort()).toEqual([200, 409]);
   });
 });
@@ -113,11 +145,18 @@ describe('POST /v1/changes rejected', () => {
     ['unknown_field', { version: 99 }],
     ['unknown_field', { id: randomUUID() }],
     ['no_changes', {}],
-  ])('rejects with %s for %j and leaves the row alone', async (reason, data) => {
-    const u = await newUser();
-    await rejected(await patch(u, data), reason);
-    expect(await prefs(u.sub)).toMatchObject({ version: 1, display_name: '', time_zone: 'UTC' });
-  });
+  ])(
+    'rejects with %s for %j and leaves the row alone',
+    async (reason, data) => {
+      const u = await newUser();
+      await rejected(await patch(u, data), reason);
+      expect(await prefs(u.sub)).toMatchObject({
+        version: 1,
+        display_name: '',
+        time_zone: 'UTC',
+      });
+    },
+  );
 
   it('accepts a display name of exactly 80 characters after trimming', async () => {
     const u = await newUser();
@@ -127,8 +166,14 @@ describe('POST /v1/changes rejected', () => {
 
   it('rejects a change with no base version', async () => {
     const u = await newUser();
-    await rejected(await patch(u, { display_name: 'x' }, null), 'missing_base_version');
-    await rejected(await patch(u, { display_name: 'x' }, 'one'), 'missing_base_version');
+    await rejected(
+      await patch(u, { display_name: 'x' }, null),
+      'missing_base_version',
+    );
+    await rejected(
+      await patch(u, { display_name: 'x' }, 'one'),
+      'missing_base_version',
+    );
   });
 
   it("rejects a change to another User's row and does not touch it", async () => {
@@ -137,7 +182,13 @@ describe('POST /v1/changes rejected', () => {
     const res = await s.call(
       'POST',
       '/v1/changes',
-      { table: 'preferences', op: 'PATCH', id: victim.sub, data: { display_name: 'pwned' }, baseVersion: 1 },
+      {
+        table: 'preferences',
+        op: 'PATCH',
+        id: victim.sub,
+        data: { display_name: 'pwned' },
+        baseVersion: 1,
+      },
       mallory.token,
     );
     await rejected(res, 'not_your_row');
@@ -150,7 +201,13 @@ describe('POST /v1/changes rejected', () => {
     const res = await s.call(
       'POST',
       '/v1/changes',
-      { table: 'preferences', op: 'PATCH', id: sub, data: { display_name: 'x' }, baseVersion: 1 },
+      {
+        table: 'preferences',
+        op: 'PATCH',
+        id: sub,
+        data: { display_name: 'x' },
+        baseVersion: 1,
+      },
       token,
     );
     await rejected(res, 'not_found');
@@ -199,7 +256,9 @@ describe('POST /v1/changes rejected', () => {
 describe('POST /v1/changes when the database is unreachable', () => {
   it('answers a 5xx, never a rejection, so the device retries', async () => {
     const u = await newUser();
-    const deadPool = new pg.Pool({ connectionString: 'postgresql://postgres:postgres@127.0.0.1:1/none' });
+    const deadPool = new pg.Pool({
+      connectionString: 'postgresql://postgres:postgres@127.0.0.1:1/none',
+    });
     deadPool.on('error', () => {});
     const app = createApp({
       clock: s.clock,
@@ -210,8 +269,17 @@ describe('POST /v1/changes when the database is unreachable', () => {
     });
     const res = await app.request('/v1/changes', {
       method: 'POST',
-      headers: { authorization: 'Bearer anything', 'content-type': 'application/json' },
-      body: JSON.stringify({ table: 'preferences', op: 'PATCH', id: u.sub, data: { display_name: 'x' }, baseVersion: 1 }),
+      headers: {
+        authorization: 'Bearer anything',
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({
+        table: 'preferences',
+        op: 'PATCH',
+        id: u.sub,
+        data: { display_name: 'x' },
+        baseVersion: 1,
+      }),
     });
     await deadPool.end();
     expect(res.status).toBeGreaterThanOrEqual(500);
@@ -220,7 +288,9 @@ describe('POST /v1/changes when the database is unreachable', () => {
   });
 
   it('answers a 5xx for account provisioning too', async () => {
-    const deadPool = new pg.Pool({ connectionString: 'postgresql://postgres:postgres@127.0.0.1:1/none' });
+    const deadPool = new pg.Pool({
+      connectionString: 'postgresql://postgres:postgres@127.0.0.1:1/none',
+    });
     deadPool.on('error', () => {});
     const app = createApp({
       clock: s.clock,
@@ -229,7 +299,10 @@ describe('POST /v1/changes when the database is unreachable', () => {
       jobs: s.jobs,
       corsOrigins: [],
     });
-    const res = await app.request('/v1/account', { method: 'POST', headers: { authorization: 'Bearer x' } });
+    const res = await app.request('/v1/account', {
+      method: 'POST',
+      headers: { authorization: 'Bearer x' },
+    });
     await deadPool.end();
     expect(res.status).toBe(500);
   });

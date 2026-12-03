@@ -25,8 +25,12 @@ const preflight = (origin: string) =>
 describe('CORS on /v1', () => {
   it('answers a preflight from an allowed origin with the allow headers', async () => {
     const res = await preflight('http://localhost:8081');
-    expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:8081');
-    expect(res.headers.get('access-control-allow-headers')?.toLowerCase()).toContain('authorization');
+    expect(res.headers.get('access-control-allow-origin')).toBe(
+      'http://localhost:8081',
+    );
+    expect(
+      res.headers.get('access-control-allow-headers')?.toLowerCase(),
+    ).toContain('authorization');
   });
 
   it('does not allow a foreign origin', async () => {
@@ -40,6 +44,8 @@ describe('CORS on /v1', () => {
       headers: { origin: 'http://localhost:8081' },
     });
     expect(res.status).toBe(401);
-    expect(res.headers.get('access-control-allow-origin')).toBe('http://localhost:8081');
+    expect(res.headers.get('access-control-allow-origin')).toBe(
+      'http://localhost:8081',
+    );
   });
 });
