@@ -114,7 +114,24 @@ export async function ensurePersonaSignIn(
   });
   if (res.ok) return 'created';
   const body = await res.text();
-  if (res.status === 422 && body.includes('email_exists')) return 'exists';
+  if (res.status === 422 && body.includes('email_exists')) {
+    // The email is taken; it is the persona's only if it belongs to the persona's id,
+    // or the persona would sign in as another User and see none of its seed.
+    const mine = await fetcher(
+      `${opts.supabaseUrl}/auth/v1/admin/users/${PERSONA.id}`,
+      {
+        method: 'GET',
+        headers: {
+          apikey: opts.secretKey,
+          authorization: `Bearer ${opts.secretKey}`,
+        },
+      },
+    );
+    if (mine.ok) return 'exists';
+    throw new Error(
+      `${PERSONA.email} belongs to another Supabase Auth user: delete it, then seed again`,
+    );
+  }
   throw new Error(
     `creating the persona's sign-in failed: ${res.status} ${body}`,
   );

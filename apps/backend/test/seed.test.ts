@@ -192,10 +192,20 @@ describe('ensurePersonaSignIn', () => {
     });
   });
 
-  it('accepts a sign-in that already exists', async () => {
-    const fetcher = async () =>
-      new Response('{"error_code":"email_exists"}', { status: 422 });
-    expect(await ensurePersonaSignIn(opts, fetcher)).toBe('exists');
+  // The admin API answers a taken email with 422, then the lookup by the persona's id.
+  const taken = (lookupStatus: number) => async (url: string) =>
+    url.endsWith(`/admin/users/${PERSONA.id}`)
+      ? new Response('{}', { status: lookupStatus })
+      : new Response('{"error_code":"email_exists"}', { status: 422 });
+
+  it("accepts a sign-in that already exists with the persona's id", async () => {
+    expect(await ensurePersonaSignIn(opts, taken(200))).toBe('exists');
+  });
+
+  it('fails when the email belongs to another Auth user', async () => {
+    await expect(ensurePersonaSignIn(opts, taken(404))).rejects.toThrow(
+      'another Supabase Auth user',
+    );
   });
 
   it('fails on any other answer', async () => {
