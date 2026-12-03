@@ -1,0 +1,7 @@
+.expo/
+dist/
+android/
+ios/
+expo-env.d.ts
+# PowerSync web worker assets, copied by `pnpm powersync:assets` (postinstall)
+public/@powersync/

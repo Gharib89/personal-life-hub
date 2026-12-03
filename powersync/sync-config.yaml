@@ -1,0 +1,13 @@
+# PowerSync sync config: what each signed-in device downloads.
+# A User sees only their own rows; auth.user_id() is the JWT `sub`, which is
+# the hub's user id (users.id).
+config:
+  edition: 3
+
+streams:
+  own_data:
+    auto_subscribe: true
+    queries:
+      - SELECT * FROM preferences WHERE id = auth.user_id()
+      - SELECT * FROM calendars WHERE user_id = auth.user_id()
+      - SELECT * FROM task_lists WHERE user_id = auth.user_id()

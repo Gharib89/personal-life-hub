@@ -1,0 +1,19 @@
+{
+  "name": "personal-life-hub",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "test": "pnpm --filter @hub/backend test",
+    "typecheck": "pnpm --filter @hub/backend --filter @hub/app typecheck",
+    "dev:backend": "pnpm --filter @hub/backend dev",
+    "web": "pnpm --filter @hub/app web",
+    "android": "pnpm --filter @hub/app android",
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "sync:start": "docker compose -f powersync/compose.dev.yaml up -d --quiet-pull",
+    "sync:stop": "docker compose -f powersync/compose.dev.yaml down"
+  },
+  "devDependencies": {
+    "supabase": "3.5.0"
+  }
+}

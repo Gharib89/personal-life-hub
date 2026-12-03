@@ -1,0 +1,25 @@
+# Local PowerSync Open Edition, run by powersync/compose.dev.yaml next to the
+# local Supabase stack (`pnpm db:start`). Production uses PowerSync Cloud with
+# the same sync config (ADR 0005), so nothing here is deployed.
+replication:
+  connections:
+    - type: postgresql
+      # The Supabase CLI's database container, on its Docker network.
+      uri: postgresql://powersync_role:powersync_dev_password@supabase_db_personal-life-hub:5432/postgres
+      sslmode: disable
+
+storage:
+  type: postgresql
+  uri: postgresql://postgres:powersync_storage_dev@powersync-storage:5432/powersync_storage
+  sslmode: disable
+
+port: 8080
+
+sync_config:
+  path: sync-config.yaml
+
+client_auth:
+  # Local Supabase Auth signs access tokens with ES256 and publishes the key here.
+  jwks_uri: http://supabase_kong_personal-life-hub:8000/auth/v1/.well-known/jwks.json
+  audience:
+    - authenticated

@@ -1,0 +1,38 @@
+# Local PowerSync service for development and CI. Start the Supabase stack
+# first (`pnpm db:start`), since this joins its Docker network.
+name: personal-life-hub-powersync
+
+services:
+  powersync-storage:
+    image: postgres:18
+    environment:
+      POSTGRES_PASSWORD: powersync_storage_dev
+      POSTGRES_DB: powersync_storage
+    volumes:
+      - powersync-storage:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "powersync_storage"]
+      interval: 2s
+      retries: 30
+
+  powersync:
+    image: journeyapps/powersync-service:1.29.1
+    command: ["start", "-r", "unified"]
+    depends_on:
+      powersync-storage:
+        condition: service_healthy
+    environment:
+      POWERSYNC_CONFIG_PATH: /config/service.dev.yaml
+    volumes:
+      - ./service.dev.yaml:/config/service.dev.yaml:ro
+      - ./sync-config.yaml:/config/sync-config.yaml:ro
+    ports:
+      - "8080:8080"
+
+volumes:
+  powersync-storage:
+
+networks:
+  default:
+    name: supabase_network_personal-life-hub
+    external: true

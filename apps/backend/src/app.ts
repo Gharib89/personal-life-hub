@@ -1,0 +1,92 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+import type pg from 'pg';
+import { provisionAccount } from './account.ts';
+import { applyChange } from './changes.ts';
+import type { TokenVerifier } from './auth.ts';
+import type { Clock } from './clock/clock.ts';
+import type { FixedClock } from './clock/adapters/fixed-clock.ts';
+import type { Jobs } from './jobs.ts';
+
+export type AppDeps = {
+  clock: Clock;
+  pool: pg.Pool;
+  verifier: TokenVerifier;
+  jobs: Jobs;
+  // Present only when the backend runs on a fixed Clock: turns on the /test routes.
+  fixedClock?: FixedClock;
+  // Origins allowed to call /v1 from a browser.
+  corsOrigins: string[];
+};
+
+type Env = { Variables: { userId: string } };
+
+export function createApp(deps: AppDeps) {
+  const app = new Hono<Env>();
+
+  app.onError((err, c) => {
+    console.error(err);
+    return c.json({ error: 'internal' }, 500);
+  });
+
+  // The web app runs on another origin; the cors middleware answers preflights before auth.
+  app.use('/v1/*', cors({ origin: deps.corsOrigins }));
+
+  const v1 = new Hono<Env>();
+  v1.use('*', async (c, next) => {
+    const header = c.req.header('authorization') ?? '';
+    const match = /^Bearer\s+(\S+)$/i.exec(header);
+    if (!match?.[1]) return c.json({ error: 'unauthorized' }, 401);
+    try {
+      const { sub } = await deps.verifier(match[1]);
+      c.set('userId', sub);
+    } catch {
+      return c.json({ error: 'unauthorized' }, 401);
+    }
+    await next();
+  });
+
+  v1.post('/account', async (c) => {
+    const body: unknown = await c.req.json().catch(() => ({}));
+    const timeZone = typeof body === 'object' && body !== null ? (body as { timeZone?: unknown }).timeZone : undefined;
+    const userId = c.get('userId');
+    const { created } = await provisionAccount(deps.pool, deps.clock, userId, timeZone);
+    return c.json({ userId, created }, created ? 201 : 200);
+  });
+
+  v1.post('/changes', async (c) => {
+    const body: unknown = await c.req.json().catch(() => undefined);
+    const result = await applyChange(deps.pool, deps.clock, c.get('userId'), body);
+    return c.json(result.body, result.status);
+  });
+
+  app.route('/v1', v1);
+
+  // Test control: only when the backend runs on a fixed Clock (local, CI), never deployed.
+  const fixed = deps.fixedClock;
+  if (fixed) {
+    // The instant under `field` of a JSON object body; null for any other body or a bad instant.
+    const readInstant = (body: unknown, field: string): Date | null => {
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+      const value = (body as Record<string, unknown>)[field];
+      if (typeof value !== 'string' || value === '') return null;
+      const at = new Date(value);
+      return Number.isNaN(at.getTime()) ? null : at;
+    };
+    app.post('/test/clock', async (c) => {
+      const at = readInstant(await c.req.json().catch(() => undefined), 'at');
+      if (!at) return c.json({ error: 'at must be an ISO instant' }, 400);
+      fixed.set(at);
+      return c.json({ now: fixed.now().toISOString() });
+    });
+    app.post('/test/clock/advance', async (c) => {
+      const to = readInstant(await c.req.json().catch(() => undefined), 'to');
+      if (!to) return c.json({ error: 'to must be an ISO instant' }, 400);
+      if (to.getTime() < fixed.now().getTime()) return c.json({ error: 'the Clock only advances' }, 400);
+      fixed.advanceTo(to);
+      const ran = await deps.jobs.runDue();
+      return c.json({ now: fixed.now().toISOString(), ran });
+    });
+  }
+  return app;
+}
