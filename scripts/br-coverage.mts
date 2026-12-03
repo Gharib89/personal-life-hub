@@ -28,29 +28,59 @@ const notRun =
   /(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\.(?:skip|todo|fixme|skipIf|runIf)\b/g;
 const ruleId = /(?<![\w-])BR-\d{2}(?![\w-])/g;
 
-// `source` with each comment turned to spaces, and with `strings`, each string
-// and template literal's contents too; every offset stays where it was.
+// The end of a regex literal opening at `i`, past its closing `/`, or -1 where
+// the line ends first. A `/` inside a `[...]` class closes nothing.
+function regexEnd(source: string, i: number): number {
+  let inClass = false;
+  for (let j = i + 1; j < source.length && source[j] !== '\n'; j++) {
+    const c = source[j];
+    if (c === '\\') j++;
+    else if (c === '[') inClass = true;
+    else if (c === ']') inClass = false;
+    else if (c === '/' && !inClass) return j + 1;
+  }
+  return -1;
+}
+
+// `source` with each comment turned to spaces, and with `strings`, each string,
+// template and regex literal's contents too; every offset stays where it was.
+// Not a parser: a quote it misreads (JSX text such as `Don't`) opens a string
+// that ends with its line, so the misread never reaches the next line's test.
 function blank(source: string, strings: boolean): string {
   const spaces = (s: string) => s.replace(/[^\n]/g, ' ');
   let out = '';
+  let prev = ''; // the last code character that is not whitespace
   let i = 0;
   while (i < source.length) {
     const c = source[i] ?? '';
     const two = source.slice(i, i + 2);
+    const regex =
+      c === '/' && /^$|[(,=:[!&|?{};]/.test(prev) ? regexEnd(source, i) : -1;
     if (two === '//' || two === '/*') {
       const end = source.indexOf(two === '//' ? '\n' : '*/', i + 2);
       const stop = end === -1 ? source.length : two === '//' ? end : end + 2;
       out += spaces(source.slice(i, stop));
       i = stop;
+    } else if (regex !== -1) {
+      const body = source.slice(i + 1, regex - 1);
+      out += '/' + (strings ? spaces(body) : body) + '/';
+      prev = '/';
+      i = regex;
     } else if (c === '"' || c === "'" || c === '`') {
       let j = i + 1;
-      while (j < source.length && source[j] !== c)
+      while (
+        j < source.length &&
+        source[j] !== c &&
+        (c === '`' || source[j] !== '\n')
+      )
         j += source[j] === '\\' ? 2 : 1;
       const body = source.slice(i + 1, j);
       out += c + (strings ? spaces(body) : body) + (source[j] ?? '');
+      prev = c;
       i = j + 1;
     } else {
       out += c;
+      if (/\S/.test(c)) prev = c;
       i++;
     }
   }

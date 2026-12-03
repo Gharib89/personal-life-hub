@@ -84,6 +84,26 @@ test('a name survives nested parens, line breaks and a // inside it', () => {
   ]);
 });
 
+test('a quote in a regex literal or JSX text opens no string', () => {
+  const fakeCall = `
+    expect(x).toMatch(/"/); const s = "see it('BR-07 later')";
+  `;
+  assert.deepEqual([...ruleIdsInTestNames(fakeCall)], []);
+  const source = `
+    expect(x).toMatch(/[/'"]+/);
+    it('BR-08 after a regex', () => {});
+    render(<Text>Don't</Text>);
+    it('BR-09 after JSX text', () => {});
+    const half = a / 2; const third = b / 3;
+    it('BR-10 after a division', () => {});
+  `;
+  assert.deepEqual([...ruleIdsInTestNames(source)].sort(), [
+    'BR-08',
+    'BR-09',
+    'BR-10',
+  ]);
+});
+
 test('a tagged-template table names its test', () => {
   const source = 'it.each`\n  a | b\n`("BR-06 adds $a and $b", () => {});';
   assert.deepEqual([...ruleIdsInTestNames(source)], ['BR-06']);
