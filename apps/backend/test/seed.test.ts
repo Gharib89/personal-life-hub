@@ -193,10 +193,12 @@ describe('ensurePersonaSignIn', () => {
   });
 
   // The admin API answers a taken email with 422, then the lookup by the persona's id.
-  const taken = (lookupStatus: number) => async (url: string) =>
-    url.endsWith(`/admin/users/${PERSONA.id}`)
-      ? new Response('{}', { status: lookupStatus })
-      : new Response('{"error_code":"email_exists"}', { status: 422 });
+  const taken =
+    (lookupStatus: number, email: string = PERSONA.email) =>
+    async (url: string) =>
+      url.endsWith(`/admin/users/${PERSONA.id}`)
+        ? new Response(JSON.stringify({ email }), { status: lookupStatus })
+        : new Response('{"error_code":"email_exists"}', { status: 422 });
 
   it("accepts a sign-in that already exists with the persona's id", async () => {
     expect(await ensurePersonaSignIn(opts, taken(200))).toBe('exists');
@@ -205,6 +207,18 @@ describe('ensurePersonaSignIn', () => {
   it('fails when the email belongs to another Auth user', async () => {
     await expect(ensurePersonaSignIn(opts, taken(404))).rejects.toThrow(
       'another Supabase Auth user',
+    );
+  });
+
+  it("fails when the persona's id holds another email", async () => {
+    await expect(
+      ensurePersonaSignIn(opts, taken(200, 'someone@example.com')),
+    ).rejects.toThrow('another Supabase Auth user');
+  });
+
+  it('reports a failed lookup as it is, not as another user', async () => {
+    await expect(ensurePersonaSignIn(opts, taken(500))).rejects.toThrow(
+      "looking up the persona's sign-in failed: 500",
     );
   });
 

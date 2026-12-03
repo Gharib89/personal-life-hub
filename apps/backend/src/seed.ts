@@ -98,13 +98,13 @@ export async function ensurePersonaSignIn(
   opts: { supabaseUrl: string; secretKey: string; password: string },
   fetcher: Fetcher = fetch,
 ): Promise<'created' | 'exists'> {
+  const admin = {
+    apikey: opts.secretKey,
+    authorization: `Bearer ${opts.secretKey}`,
+  };
   const res = await fetcher(`${opts.supabaseUrl}/auth/v1/admin/users`, {
     method: 'POST',
-    headers: {
-      apikey: opts.secretKey,
-      authorization: `Bearer ${opts.secretKey}`,
-      'content-type': 'application/json',
-    },
+    headers: { ...admin, 'content-type': 'application/json' },
     body: JSON.stringify({
       id: PERSONA.id,
       email: PERSONA.email,
@@ -115,19 +115,21 @@ export async function ensurePersonaSignIn(
   if (res.ok) return 'created';
   const body = await res.text();
   if (res.status === 422 && body.includes('email_exists')) {
-    // The email is taken; it is the persona's only if it belongs to the persona's id,
-    // or the persona would sign in as another User and see none of its seed.
+    // The email is taken; it is the persona's only if the persona's id holds it, or the
+    // persona would sign in as another User and see none of its seed.
     const mine = await fetcher(
       `${opts.supabaseUrl}/auth/v1/admin/users/${PERSONA.id}`,
-      {
-        method: 'GET',
-        headers: {
-          apikey: opts.secretKey,
-          authorization: `Bearer ${opts.secretKey}`,
-        },
-      },
+      { method: 'GET', headers: admin },
     );
-    if (mine.ok) return 'exists';
+    if (!mine.ok && mine.status !== 404)
+      throw new Error(
+        `looking up the persona's sign-in failed: ${mine.status} ${await mine.text()}`,
+      );
+    if (
+      mine.ok &&
+      ((await mine.json()) as { email?: string }).email === PERSONA.email
+    )
+      return 'exists';
     throw new Error(
       `${PERSONA.email} belongs to another Supabase Auth user: delete it, then seed again`,
     );
