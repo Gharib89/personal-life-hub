@@ -49,6 +49,8 @@ test('a skipped, todo or non-test call covers no rule', () => {
     it.todo('BR-03 not written yet');
     /BR/.test('BR-04 a regex test');
     myit('BR-05 a lookalike', () => {});
+    test.fixme('BR-06 a Playwright fixme', async () => {});
+    test.describe.fixme('BR-07 a Playwright fixme suite', () => {});
   `;
   assert.deepEqual([...ruleIdsInTestNames(source)], []);
 });

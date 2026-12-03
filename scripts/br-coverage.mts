@@ -25,7 +25,7 @@ const testName =
   /(?<![\w.$])(?:it|test|describe)(?:\.\w+)*(?:\((?:[^()]|\([^()]*\))*\)|`[^`]*`)?\(\s*(['"`])((?:\\[\s\S]|(?!\1)[\s\S])*)\1/g;
 // A call that may not run: it covers no rule, and neither does any test inside it.
 const notRun =
-  /(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\.(?:skip|todo|skipIf|runIf)\b/g;
+  /(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\.(?:skip|todo|fixme|skipIf|runIf)\b/g;
 const ruleId = /(?<![\w-])BR-\d{2}(?![\w-])/g;
 
 // `source` with each comment turned to spaces, and with `strings`, each string
