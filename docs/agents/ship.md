@@ -22,11 +22,13 @@ Tripwires: None.
 
 ## CI
 
-Legs: None.
-No-checks legal: yes, the repo has no pull_request workflow, so a PR never reports checks
+Legs:
+tests: `.github/workflows/ci.yml`, the backend-seam and app tests on a throwaway local Postgres
+br-coverage: `.github/workflows/ci.yml`, prints the untested business rules of the phase in progress; fails only a phase tag
+No-checks legal: no
 Push policy: Default.
 
-`.github/workflows/claude-review.yml` runs on `issue_comment`, not `pull_request`: it is a reviewer, not a leg.
+`.github/workflows/ci.yml` also has `web-e2e`, the Playwright smoke on the local stack, which runs on a push to main or a phase tag (`p1` to `p7`) and is skipped on a PR, so it is not a leg. `.github/workflows/claude-review.yml` runs on `issue_comment`, not `pull_request`: it is a reviewer, not a leg.
 
 ## Reviewers
 
