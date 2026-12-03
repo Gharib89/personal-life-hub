@@ -59,4 +59,4 @@ We chose this because the app is still one feature (Preferences) and every later
 - A new feature starts as `features/<name>/` with a one-line route; the coding standards' "where new code goes" table and `.claude/rules/app-layers.md` point here.
 - The backend (`apps/backend`) is out of scope: its test support imports a clock adapter by its subfolder path, which these rules would forbid.
 - A feature's tests cannot reach its repository or hooks directly, so a repository's behaviour is proved through an entry point: a hook the feature's `index.ts` exports, or its screen.
-- While one schema lists every table, a feature's tables live in `core/sync`'s schema, not in its `data/` folder; the schema-per-feature trigger below moves them.
+- While one schema lists every table, a feature's tables live in `core/sync`'s schema, not in its `data/` folder; the schema-per-feature trigger under Deferred moves them.
