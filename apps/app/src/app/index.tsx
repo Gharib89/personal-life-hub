@@ -1,7 +1,7 @@
 import { useQuery, useStatus } from '@powersync/react';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
-import { signOut, useSessionState } from '../lib/session';
+import { message, signOut, useSessionState } from '../lib/session';
 import { Button, Field, Muted, styles } from '../lib/ui';
 import { powersync } from '../powersync/db';
 import type { PreferencesRecord } from '../powersync/schema';
@@ -80,7 +80,10 @@ export default function Preferences() {
         <Button
           testID="sign-out"
           title="Sign out"
-          onPress={() => signOut().catch((err: Error) => setSignOutError(err.message))}
+          onPress={() => {
+            setSignOutError(null);
+            signOut().catch((err: unknown) => setSignOutError(message(err)));
+          }}
         />
         {signOutError ? <Muted testID="sign-out-error">{signOutError}</Muted> : null}
       </View>

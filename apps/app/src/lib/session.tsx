@@ -17,7 +17,7 @@ export const useSessionState = () => useContext(SessionContext);
 
 const deviceTimeZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+export const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 // The local database holds one User's rows. Connecting and clearing it run one step at a time, so a
 // clear never interleaves with a connect still in flight (an auth event may wait out a connect attempt).
@@ -48,8 +48,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             await powersync.disconnectAndClear();
             localUser = user;
           } catch (err) {
-            // localUser keeps the old User, so the next auth event in this run clears again, and no
-            // signed-in screen opens meanwhile; the signed-out screens may.
+            // localUser keeps the old User, so the next auth event clears again and no signed-in screen
+            // opens meanwhile; the signed-out screens may. This holds until the app restarts, when
+            // INITIAL_SESSION trusts the stored session's User again.
             setSyncError(message(err));
             if (user) return;
           }
