@@ -48,8 +48,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             await powersync.disconnectAndClear();
             localUser = user;
           } catch (err) {
-            // localUser keeps the old User, so the next auth event clears again. A signed-in screen never
-            // opens over another User's rows; the signed-out screens may.
+            // localUser keeps the old User, so the next auth event in this run clears again, and no
+            // signed-in screen opens meanwhile; the signed-out screens may.
             setSyncError(message(err));
             if (user) return;
           }

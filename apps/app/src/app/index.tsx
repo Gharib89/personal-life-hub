@@ -69,13 +69,20 @@ function PreferencesForm({ prefs }: { prefs: PreferencesRecord }) {
 export default function Preferences() {
   const { data } = useQuery<PreferencesRecord>('SELECT * FROM preferences LIMIT 1');
   const prefs = data[0];
+  // An offline sign-out fails and keeps the session; say so rather than doing nothing.
+  const [signOutError, setSignOutError] = useState<string | null>(null);
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Text style={styles.title}>Preferences</Text>
       {prefs ? <PreferencesForm key={prefs.id} prefs={prefs} /> : <Muted testID="waiting">Waiting for the first sync...</Muted>}
       <View style={{ marginTop: 16 }}>
         <SyncStatus />
-        <Button testID="sign-out" title="Sign out" onPress={() => void signOut()} />
+        <Button
+          testID="sign-out"
+          title="Sign out"
+          onPress={() => signOut().catch((err: Error) => setSignOutError(err.message))}
+        />
+        {signOutError ? <Muted testID="sign-out-error">{signOutError}</Muted> : null}
       </View>
     </ScrollView>
   );
