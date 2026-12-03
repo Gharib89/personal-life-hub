@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { createApiClient } from '../../api';
 import { connectSync } from '../../sync/connection';
-import { accessToken, message, supabase } from './supabase';
+import { message } from '../../ui';
+import { accessToken, supabase } from './supabase';
 
 const api = createApiClient({ getToken: accessToken });
 

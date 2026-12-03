@@ -1,6 +1,6 @@
 import type { AbstractPowerSyncDatabase } from '@powersync/common';
 import { localWrite } from '../../../core/sync';
-import type { PreferencesRecord } from '../model';
+import type { PreferencesValues } from '../model';
 
 /** The User's one Preferences row. */
 export const preferencesQuery = 'SELECT * FROM preferences LIMIT 1';
@@ -9,7 +9,7 @@ export const preferencesQuery = 'SELECT * FROM preferences LIMIT 1';
 export function savePreferences(
   db: AbstractPowerSyncDatabase,
   id: string,
-  values: Partial<PreferencesRecord>,
+  values: PreferencesValues,
 ): Promise<void> {
   return localWrite(db, 'preferences', id, values);
 }

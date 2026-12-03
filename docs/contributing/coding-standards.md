@@ -23,7 +23,7 @@ The Expo app (`apps/app/src/`) is sliced by feature over a small core, per ADR 0
 
 | Code                                                                                                | Goes in                                                                                                |
 | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| A route                                                                                             | `app/`, one line that renders a feature's screen                                                       |
+| A route                                                                                             | `app/`, one line that renders a feature's screen (sign-in and sign-up render `core/auth`'s)            |
 | Providers and the auth gate around the navigator                                                    | exported by `core/`, composed in `app/_layout.tsx`                                                     |
 | A screen                                                                                            | a root file of `features/<name>/`, its entry point                                                     |
 | A component used by one feature                                                                     | `features/<name>/components/`                                                                          |

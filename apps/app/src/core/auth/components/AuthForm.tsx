@@ -1,8 +1,8 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { Button, Field, styles } from '../../ui';
-import { message, supabase } from '../lib/supabase';
+import { Button, Field, message, styles } from '../../ui';
+import { supabase } from '../lib/supabase';
 
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [email, setEmail] = useState('');

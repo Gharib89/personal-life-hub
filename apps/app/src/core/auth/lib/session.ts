@@ -1,7 +1,8 @@
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
 import { clearIfUserChanged } from '../../sync/connection';
-import { message, supabase } from './supabase';
+import { message } from '../../ui';
+import { supabase } from './supabase';
 
 /**
  * Session state: the signed-in session, undefined while the stored one is still being read. Local data is

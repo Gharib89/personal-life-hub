@@ -48,7 +48,7 @@ export class Connector implements PowerSyncBackendConnector {
       });
       if (answer.outcome === 'transient')
         throw new Error(
-          `backend unavailable for ${entry.table}/${entry.id}: ${answer.reason}`,
+          `upload deferred for ${entry.table}/${entry.id}: ${answer.reason}`,
         );
       if (answer.outcome !== 'applied')
         console.warn('change not applied', entry.table, entry.id, answer);

@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { Button, Muted } from '../ui';
-import { signOut } from './index';
-import { message } from './lib/supabase';
+import { signOut } from '../../../core/auth';
+import { Button, message, Muted } from '../../../core/ui';
 
 export function SignOutButton() {
   // An offline sign-out fails and keeps the session; say so rather than doing nothing.

@@ -1,7 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
-import { SignOutButton } from '../../core/auth/SignOutButton';
 import { Muted, styles } from '../../core/ui';
 import { PreferencesForm } from './components/PreferencesForm';
+import { SignOutButton } from './components/SignOutButton';
 import { SyncStatus } from './components/SyncStatus';
 import { usePreferences } from './hooks/usePreferences';
 

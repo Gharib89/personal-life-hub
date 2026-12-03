@@ -7,12 +7,12 @@ paths:
 
 ADR 0013 (`docs/adr/0013-the-expo-app-is-sliced-by-feature-over-a-small-core.md`) holds these rules, why, and the tool that enforces each; the coding standards' "App layers" table says where new code goes. "Module" here means a code module (a feature or a `core/` area), not the glossary's **Module**.
 
-- `src/app/` route files are one line that renders a feature's screen; the root `_layout.tsx` only composes `core/`'s providers and auth gate around the navigator.
+- `src/app/` route files are one line that renders a feature's screen (sign-in and sign-up render `core/auth`'s); the root `_layout.tsx` only composes `core/`'s providers and auth gate around the navigator.
 - A feature lives in `src/features/<name>/`; shared code in `src/core/<api|sync|auth|ui|config>/`, moved there only when a second feature needs it.
 - Dependencies run `app -> features -> core`; `core/` never imports a feature; no cycles.
 - A module's root files are its public entry points; its subfolders are private, so import another module only through its root files.
 - Modules are flat: a module never contains another module.
-- Screens and components do no data access (no SQL, Supabase, PowerSync, `fetch` or `data/` import); a screen may keep UI state such as a form draft in `useState`.
+- A feature's screens and components do no data access (no SQL, Supabase, PowerSync, `fetch` or `data/` import); a screen may keep UI state such as a form draft in `useState`.
 - Hooks own data state: they take the database from `core/sync`'s `useDatabase`, pass it to the repository, and run its queries through `core/sync`'s reactive query hook; outside `data/` itself, only `hooks/` imports `data/`.
 - Screens get row types from the feature's `model.ts` and the sync status from `core/sync`'s sync-status hook.
 - While one schema lists every table, a feature's tables live in `core/sync`'s schema; `data/` holds the repository and its SQL.

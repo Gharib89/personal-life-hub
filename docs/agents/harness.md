@@ -41,7 +41,7 @@ Local-only: None.
 
 ## App checks
 
-apps/app adds three tools, all pinned dev dependencies of the app: Vitest (its turn row's tests, `src/**/tests/`), dependency-cruiser (`.dependency-cruiser.cjs`, ADR 0013's import rules) and ESLint with typescript-eslint (`eslint.config.mjs`, only `core/api` calls `fetch`). The last two run as the `app-boundaries` and `app-eslint` pre-commit hooks over the whole app, so the `edit` and `full` rungs run them through the runner. ESLint fits here because the app pins TypeScript ~6.0.3, inside typescript-eslint's range.
+apps/app runs three tools the backend does not: Vitest as its row's tests, and dependency-cruiser (ADR 0013's import rules) and ESLint (only `core/api` calls `fetch`) as pre-commit hooks, which the `edit` and `full` rungs reach through the runner. The hooks lint the whole app, not the changed files, because the import rules read the whole module graph. ESLint fits the app alone: it pins TypeScript ~6.0.3, inside typescript-eslint's range, where the backend's 7.0.2 is not.
 
 ## Declined
 

@@ -1,8 +1,12 @@
+import { PowerSyncContext } from '@powersync/react';
 import type { ReactNode } from 'react';
 import { powersync } from './lib/db';
-import { DatabaseProvider } from './lib/hooks';
 
-/** The app's sync provider: the root layout renders it without importing PowerSync. */
+/** Mounts PowerSync's own context, which `@powersync/react`'s hooks read, so the root layout imports no PowerSync. */
 export function SyncProvider({ children }: { children: ReactNode }) {
-  return <DatabaseProvider database={powersync}>{children}</DatabaseProvider>;
+  return (
+    <PowerSyncContext.Provider value={powersync}>
+      {children}
+    </PowerSyncContext.Provider>
+  );
 }

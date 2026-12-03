@@ -29,6 +29,3 @@ export async function accessToken(): Promise<string | null> {
   if (error) throw error;
   return data.session?.access_token ?? null;
 }
-
-export const message = (err: unknown) =>
-  err instanceof Error ? err.message : String(err);

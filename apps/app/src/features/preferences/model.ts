@@ -13,6 +13,9 @@ export type Draft = {
 
 type Column = keyof Omit<PreferencesRecord, 'id' | 'version' | 'updated_at'>;
 
+/** The columns a save writes; `id` and `version` are `localWrite`'s. */
+export type PreferencesValues = Partial<Pick<PreferencesRecord, Column>>;
+
 const columns: Record<keyof Draft, Column> = {
   displayName: 'display_name',
   timeZone: 'time_zone',
@@ -33,7 +36,7 @@ export const toDraft = (p: PreferencesRecord): Draft => ({
  * The row values for the edited fields. Validation is the backend's, so an empty first day goes up as null
  * (Number('') would be 0, a valid Sunday) and is rejected there.
  */
-export function toRow(edits: Partial<Draft>): Partial<PreferencesRecord> {
+export function toRow(edits: Partial<Draft>): PreferencesValues {
   return Object.fromEntries(
     (Object.entries(edits) as [keyof Draft, string][]).map(([key, value]) => [
       columns[key],

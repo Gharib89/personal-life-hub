@@ -39,9 +39,6 @@ export type ApiClientOptions = {
   timeoutMs?: number;
 };
 
-const message = (err: unknown) =>
-  err instanceof Error ? err.message : String(err);
-
 export function createApiClient({
   getToken,
   baseUrl = config.backendUrl,
@@ -71,7 +68,9 @@ export function createApiClient({
     } catch (err) {
       const reason = controller.signal.aborted
         ? `timed out after ${timeoutMs} ms`
-        : message(err);
+        : err instanceof Error
+          ? err.message
+          : String(err);
       return { outcome: 'transient', reason };
     } finally {
       clearTimeout(timer);
