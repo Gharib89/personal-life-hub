@@ -1,16 +1,16 @@
 # The Expo app is sliced by feature over a small core, and only its data folders reach the local store
 
-The Expo app (`apps/app`) keeps its source in three roots under `src/`. `app/` holds Expo Router's route files: each route is one line that renders a feature's screen, and the root `_layout.tsx` only composes the providers and the auth gate that `core/` exports around the navigator. `features/<name>/` holds one feature: its screens, `components/`, `hooks/`, `data/` (the repository, its tables and the SQL of its queries), `model.ts` for its types and pure helpers, and `index.ts`. `core/<name>/` holds what every feature shares, in five areas: `api` (the one HTTP client), `sync` (the PowerSync database, its connector, its React provider, `useDatabase`, a reactive query hook and `localWrite`), `auth` (Supabase sign-in, the session and the auth gate), `ui` (shared components and styles) and `config` (configuration checked at start-up). Dependencies run one way: `app -> features -> core`.
+The Expo app (`apps/app`) keeps its source in three roots under `src/`. `app/` holds Expo Router's route files: each route is one line that renders a feature's screen, and the root `_layout.tsx` only composes the providers and the auth gate that `core/` exports around the navigator. `features/<name>/` holds one feature: its screens, `components/`, `hooks/`, `data/` (the repository and the SQL of its queries), `model.ts` for its types and pure helpers, and `index.ts`. `core/<name>/` holds what every feature shares, in five areas: `api` (the one HTTP client), `sync` (the PowerSync database and its schema, which lists every table and exports each row's type, its connector, its React provider, `useDatabase`, which reads that provider, a reactive query hook, a sync-status hook and `localWrite`), `auth` (Supabase sign-in, the session and the auth gate), `ui` (shared components and styles) and `config` (configuration checked at start-up). Dependencies run one way: `app -> features -> core`.
 
 Each feature and each `core/` area is a deep module. In this ADR, the coding standards and the agent rules, "module" means such a code module, never the glossary's **Module** (a capability such as Calendar or Tasks). A module's root files are its entry points and are public; everything in its subfolders is private to it. Code outside a module imports only its entry points. A module may expose several small entry points, such as a screen file and `index.ts`, rather than one barrel that re-exports a subtree. Modules are flat: a module never contains another module.
 
 Inside a feature, data flows through three layers:
 
-- **Screens and components do no data access.** They run no SQL, import no Supabase or PowerSync, call no `fetch` and import no `data/` folder; they get data and actions from the feature's hooks. A screen may keep UI state of its own in `useState`, such as a form draft.
-- **Hooks own data state.** A hook takes the database from `core/sync`'s `useDatabase` and passes it to the feature's repository, and runs the repository's queries through `core/sync`'s reactive query hook. Only `hooks/` imports `data/`.
+- **Screens and components do no data access.** They run no SQL, import no Supabase or PowerSync, call no `fetch` and import no `data/` folder; they get data and actions from the feature's hooks, row types from `model.ts` (which may re-export them from `core/sync`), and the sync status from `core/sync`'s sync-status hook. A screen may keep UI state of its own in `useState`, such as a form draft.
+- **Hooks own data state.** A hook takes the database from `core/sync`'s `useDatabase` and passes it to the feature's repository, and runs the repository's queries through `core/sync`'s reactive query hook. Outside `data/` itself, only `hooks/` imports it.
 - **Only `data/` folders and `core/sync` touch PowerSync**, its packages and its database module alike, so the React hooks that wrap `@powersync/react` live in `core/sync` and the SQL lives in `data/`. A repository takes the database as a parameter, and every local write goes through `localWrite` in `core/sync`, which applies the local version bump that ADR 0010's base version depends on.
 
-Beyond the feature, only `core/auth` imports Supabase and only `core/api` calls `fetch`. `app/` imports features and `core/`; a feature imports other features' entry points and `core/`; `core/` never imports a feature. Code moves to `core/` only when a second feature needs it. No dependency cycles.
+Beyond the feature, only `core/auth` imports Supabase and only `core/api` calls `fetch`. `app/` imports features and `core/`; a feature imports other features' entry points and `core/`; `core/` never imports a feature, and a `core/` area imports another only through its entry points. Code moves to `core/` only when a second feature needs it. No dependency cycles: where two `core/` areas need each other (the sync connector needs the session token, sign-out stops the sync), one takes the other's function as a parameter.
 
 Each module is tested through its entry points, never by importing its subfolders, the way the backend's seam tests go through `app.request()`. A module's tests live in its `tests/` subfolder, and nothing outside a test imports from a `tests/` folder. There is no percentage coverage threshold yet.
 
@@ -28,7 +28,8 @@ We chose this because the app is still one feature (Preferences) and every later
 | Nothing outside a test imports a `tests/` folder; tests reach their module only through entry points  | dependency-cruiser                                                                                            |
 | Only `data/` folders and `core/sync` import PowerSync's packages or its database module               | dependency-cruiser                                                                                            |
 | Only `core/auth` imports Supabase                                                                     | dependency-cruiser                                                                                            |
-| Only a feature's `hooks/` imports its `data/` folder                                                  | dependency-cruiser                                                                                            |
+| Outside `data/` itself, only a feature's `hooks/` imports its `data/` folder                          | dependency-cruiser                                                                                            |
+| SQL is written only in `data/` folders and `core/sync`                                                | review-only                                                                                                   |
 | Only `core/api` calls `fetch`                                                                         | ESLint `no-restricted-globals`, with `no-restricted-properties` for `globalThis.fetch` and `window.fetch`     |
 | Every local write goes through `localWrite`                                                           | review-only, narrowed to `data/` folders by the PowerSync import rule and backed by `core/sync`'s entry tests |
 | Route files in `app/` are one line; the root layout only composes `core/`'s providers and gate        | review-only                                                                                                   |
@@ -42,7 +43,7 @@ We chose this because the app is still one feature (Preferences) and every later
 
 ## Deferred
 
-- **A schema per feature**: today one PowerSync schema lists every table. Reopen at the second synced table.
+- **A schema per feature**: today one PowerSync schema in `core/sync` lists every table. Reopen at the second synced table.
 - **A typed query layer** such as Drizzle or Kysely over the repositories' SQL. Reopen at the third feature.
 - **Validation in the app**: reopen the first time the app needs a check before saving. The rules then move to one shared workspace package that the app and the backend both import, never a second hand-kept copy. The backend's rules use `Intl.supportedValuesOf` and `Intl` time-zone resolution, whose support on Hermes must be confirmed before that move.
 
@@ -57,4 +58,5 @@ We chose this because the app is still one feature (Preferences) and every later
 
 - A new feature starts as `features/<name>/` with a one-line route; the coding standards' "where new code goes" table and `.claude/rules/app-layers.md` point here.
 - The backend (`apps/backend`) is out of scope: its test support imports a clock adapter by its subfolder path, which these rules would forbid.
-- A feature's tests cannot reach its repository directly, so a repository's behaviour is proved through the hook or entry point that uses it.
+- A feature's tests cannot reach its repository or hooks directly, so a repository's behaviour is proved through an entry point: a hook the feature's `index.ts` exports, or its screen.
+- While one schema lists every table, a feature's tables live in `core/sync`'s schema, not in its `data/` folder; the schema-per-feature trigger below moves them.

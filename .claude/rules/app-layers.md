@@ -13,7 +13,10 @@ ADR 0013 (`docs/adr/0013-the-expo-app-is-sliced-by-feature-over-a-small-core.md`
 - A module's root files are its public entry points; its subfolders are private, so import another module only through its root files.
 - Modules are flat: a module never contains another module.
 - Screens and components do no data access (no SQL, Supabase, PowerSync, `fetch` or `data/` import); a screen may keep UI state such as a form draft in `useState`.
-- Hooks own data state: they take the database from `core/sync`'s `useDatabase`, pass it to the repository, and run its queries through `core/sync`'s reactive query hook; only `hooks/` imports `data/`.
+- Hooks own data state: they take the database from `core/sync`'s `useDatabase`, pass it to the repository, and run its queries through `core/sync`'s reactive query hook; outside `data/` itself, only `hooks/` imports `data/`.
+- Screens get row types from the feature's `model.ts` and the sync status from `core/sync`'s sync-status hook.
+- While one schema lists every table, a feature's tables live in `core/sync`'s schema; `data/` holds the repository and its SQL.
+- A `core/` area imports another only through its entry points; where two need each other (sync needs the token, sign-out stops sync), one takes the other's function as a parameter.
 - Only `data/` folders and `core/sync` import PowerSync (its packages or the database module); the SQL lives in `data/`, the React hooks wrapping `@powersync/react` in `core/sync`; a repository takes the database as a parameter.
 - Every local write goes through `localWrite` in `core/sync`, which applies the version bump.
 - Only `core/auth` imports Supabase; only `core/api` calls `fetch` (`globalThis.fetch` and `window.fetch` included).
