@@ -8,6 +8,14 @@ import type { PreferencesRecord } from '../powersync/schema';
 
 type Draft = { displayName: string; timeZone: string; firstDay: string; unit: string; currency: string };
 
+const columns: Record<keyof Draft, string> = {
+  displayName: 'display_name',
+  timeZone: 'time_zone',
+  firstDay: 'first_day_of_week',
+  unit: 'temperature_unit',
+  currency: 'base_currency',
+};
+
 const toDraft = (p: PreferencesRecord): Draft => ({
   displayName: p.display_name ?? '',
   timeZone: p.time_zone ?? '',
@@ -35,20 +43,24 @@ function SyncStatus() {
 }
 
 function PreferencesForm({ prefs }: { prefs: PreferencesRecord }) {
-  // The draft is the User's unsaved edits; null shows the synced row.
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const shown = draft ?? toDraft(prefs);
-  const edit = (patch: Partial<Draft>) => setDraft({ ...shown, ...patch });
+  // The draft holds only the fields the User edited; the rest show the synced row as it changes. Saving only
+  // those keeps a field another device changed meanwhile from being written back with the value seen earlier.
+  const [draft, setDraft] = useState<Partial<Draft> | null>(null);
+  const shown = { ...toDraft(prefs), ...draft };
+  const edit = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
 
   async function save() {
     // A local write; the connector uploads it with the row's version as its base. Validation is the backend's,
     // so an empty first day goes up as null (Number('') would be 0, a valid Sunday) and is rejected there.
     // The local version bump matches the one the backend makes on applying this change, so a second save
     // queued before the download lands is made against this one, not against the same base.
-    const firstDay = shown.firstDay.trim() === '' ? null : Number(shown.firstDay);
+    const edited = Object.entries(draft ?? {}) as [keyof Draft, string][];
+    const values = edited.map(([key, value]) =>
+      key === 'firstDay' ? (value.trim() === '' ? null : Number(value)) : value,
+    );
     await powersync.execute(
-      `UPDATE preferences SET display_name = ?, time_zone = ?, first_day_of_week = ?, temperature_unit = ?, base_currency = ?, version = version + 1 WHERE id = ?`,
-      [shown.displayName, shown.timeZone, firstDay, shown.unit, shown.currency, prefs.id],
+      `UPDATE preferences SET ${edited.map(([key]) => `${columns[key]} = ?`).join(', ')}, version = version + 1 WHERE id = ?`,
+      [...values, prefs.id],
     );
     setDraft(null);
   }
