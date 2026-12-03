@@ -37,7 +37,7 @@ export async function createStack(opts: { corsOrigins?: string[] } = {}): Promis
   const verifier = createJwtVerifier({ keys: createLocalJWKSet({ keys: [jwk] }), issuer: ISSUER });
 
   const boss = new PgBoss({ connectionString: db.url });
-  boss.on('error', () => {});
+  boss.on('error', (err) => console.error('pg-boss', err));
   await boss.start();
   const jobs = createJobs({ boss, clock, deferred: false });
 
