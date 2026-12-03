@@ -7,6 +7,8 @@
     "e2e": "playwright test -c e2e",
     "typecheck": "pnpm --filter @hub/backend --filter @hub/app typecheck",
     "dev:backend": "pnpm --filter @hub/backend dev",
+    "seed": "pnpm --filter @hub/backend seed",
+    "seed:reset": "pnpm --filter @hub/backend seed:reset",
     "web": "pnpm --filter @hub/app web",
     "android": "pnpm --filter @hub/app android",
     "db:start": "supabase start",
