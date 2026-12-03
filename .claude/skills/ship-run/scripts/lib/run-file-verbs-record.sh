@@ -70,7 +70,7 @@ init)
     count=$(issue_criteria "$id") && [ "$count" -gt 0 ] \
       && printf 'run-file init: issue #%s has %s criteria but --criteria was not passed: record each with `run-file note Criteria <text>`, or run the same init again with `--criteria -` and `--rebuild` added, the issue body on stdin\n' "$id" "$count" >&2
   fi
-  resolve_root
+  ship_run_root "$scratchpad"
   reject_stamp_tail --tripwires "$tripwires"
   reject_stamp_tail --verifications "$verifications"
   reject_stamp_tail --reviewers "$reviewers"
@@ -146,9 +146,9 @@ EOSTATES
 $states
 EOAPPLY
   printf '%s\n' "$items" | jq -cRs --arg f "$file" --arg i "$id" --arg s "$scratch" --argjson auto "$auto" \
-    --arg src "$criteria_src" --arg crit "$criteria" \
+    --arg src "$criteria_src" --arg crit "$criteria" --arg rd "$(phase_read 0)" \
     '{run_file: $f, id: $i, scratch: $s, items: (split("\n") | map(select(. != "")))}
-     + if $auto then {opened: 0, mirror: "in_progress"} else {} end
+     + if $auto then {opened: 0, mirror: "in_progress", read: $rd} else {} end
      + if $src != "" then {criteria: ($crit | split("\n") | map(select(. != "")) | length)} else {} end'
   ;;
 open)
@@ -183,8 +183,8 @@ next)
       [ -n "$gap" ] && refuse_gap open "$gap" "$n"
       opened=$(render open "$(item "$next_line")" "$(date -u +%H:%M)")
       write_line "$next_lineno" "$opened"
-      jq -cn --arg f "$file" --argjson n "$n" --arg ol "$opened" \
-        '{run_file: $f, closed: null, opened: {phase: $n, line: $ol, mirror: "in_progress"}}'
+      jq -cn --arg f "$file" --argjson n "$n" --arg ol "$opened" --arg rd "$(phase_read "$n")" \
+        '{run_file: $f, closed: null, opened: {phase: $n, line: $ol, mirror: "in_progress", read: $rd}}'
       exit 0
       ;;
     *" "?*) ship_fail "phases ${opens%% *} and $(printf '%s' "${opens#* }" | tr -d ' ') are both open; close ${opens%% *} first with \`run-file close ${opens%% *}\`, then retry \`run-file next $n\`" ;;
@@ -200,8 +200,8 @@ next)
   opened=$(render open "$(item "$next_line")" "$(date -u +%H:%M)")
   write_line "$lineno" "$closed"
   write_line "$next_lineno" "$opened"
-  jq -cn --arg f "$file" --argjson c "$c" --arg cl "$closed" --argjson n "$n" --arg ol "$opened" \
-    '{run_file: $f, closed: {phase: $c, line: $cl, mirror: "completed"}, opened: {phase: $n, line: $ol, mirror: "in_progress"}}'
+  jq -cn --arg f "$file" --argjson c "$c" --arg cl "$closed" --argjson n "$n" --arg ol "$opened" --arg rd "$(phase_read "$n")" \
+    '{run_file: $f, closed: {phase: $c, line: $cl, mirror: "completed"}, opened: {phase: $n, line: $ol, mirror: "in_progress", read: $rd}}'
   ;;
 close)
   phase_arg "${1:-}"; n=$1; shift

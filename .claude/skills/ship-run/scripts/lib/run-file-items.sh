@@ -26,7 +26,9 @@ ITEMS
 # One phase, one line: the first line carrying that number, so a flip and
 # `timing` always mean the same line even where the design and plan below the
 # checklist carry a line of the same shape.
-phase_row()  { grep -n "^- \[.\] $1 · " "$file" | head -1; }
+phase_row()  { # phase_row <n> [<text>]: reads the Run file, or <text> where given
+  { if [ $# -gt 1 ]; then printf '%s\n' "$2"; else cat "$file"; fi; } | grep -n "^- \[.\] $1 · " | head -1
+}
 # The item text: the line without its marker and without the suffixes a flip
 # owns. Ranges stay, because a re-open appends its own after them.
 item()       { printf '%s' "$1" | sed 's/^- \[.\] //; s/ in_progress ([0-9][0-9]:[0-9][0-9]→)$//; s/ skipped (.*)$//'; }
@@ -118,18 +120,6 @@ phase_arg() { # phase_arg <value>: the phase number; a flag here is a usage erro
   case ${1:-} in -*) ship_tooling "$usage" ;; esac
   case ${1:-} in '' | *[!0-9]*) ship_tooling "$usage" ;; esac
 }
-# The record root: the --scratchpad named, else `ship_record_root`. Sets `root`
-# in this shell, because a refusal inside a `$( )` would exit only the
-# substitution.
-resolve_root() {
-  if [ -n "$scratchpad" ]; then root=${scratchpad%/}; return; fi
-  root=$(ship_record_root)
-  case $? in
-    0) ;;
-    2) ship_tooling "cksum failed: pass --scratchpad <dir>" ;;
-    *) ship_tooling "not inside a git checkout: pass --scratchpad <dir>" ;;
-  esac
-}
 parse_file() { # parse_file "$@": where every flip and timing reads the record
   file="" issue="" scratchpad="" results="" head=""
   while [ $# -gt 0 ]; do
@@ -143,7 +133,7 @@ parse_file() { # parse_file "$@": where every flip and timing reads the record
     esac
   done
   [ -n "$file" ] || [ -n "$issue" ] || ship_tooling "$usage"
-  [ -n "$file" ] || { resolve_root; file="$root/ship-$issue/run.md"; }
+  [ -n "$file" ] || { ship_run_root "$scratchpad"; file="$root/ship-$issue/run.md"; }
   # The resolved path, not the flags it came from: a run that brought the wrong
   # scratchpad reads which record the mechanic went looking for, and one whose
   # record a subagent removed reads the same recovery as an overwritten one.
@@ -167,9 +157,26 @@ take_row() { # take_row <n>: sets line and lineno
   lineno=${row%%:*}
   line=${row#*:}
 }
+# The reference a run re-reads for phase <n> after a context summary, relative to
+# the skill directory: a flip that opens a phase prints it as `read`, so the
+# file to re-read is in the flip's own output. Each is the file SKILL.md's step
+# for that phase cites, which tests/run-file-read.test.sh holds it to.
+phase_read() { # phase_read <n>
+  case $1 in
+    0) echo reference/isolate.md ;;
+    1 | 2 | 4) echo reference/implement.md ;;
+    3) echo reference/verify.md ;;
+    5 | 8) echo reference/phase-steps.md ;;
+    6) echo reference/pr-body.md ;;
+    7) echo reference/review-loop.md ;;
+    9) echo reference/merge-gate.md ;;
+  esac
+}
 flip_json() { # flip_json <state> <line> <mirror> [<reason>]
   jq -cn --arg f "$file" --argjson n "$n" --arg s "$1" --arg l "$2" --arg m "$3" --arg r "${4:-}" \
+    --arg rd "$(phase_read "$n")" \
     '{run_file: $f, phase: $n, state: $s, line: $l, mirror: $m}
+     | if $s == "open" then .read = $rd else . end
      | if $r == "" then . else .reason = $r end'
 }
 

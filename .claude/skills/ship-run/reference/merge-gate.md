@@ -57,7 +57,7 @@ call each item:
 - **Host protections**: `protections <pr>`'s `line`, verbatim: what the host
   itself enforces on the base branch (protection, required checks and reviews,
   admin bypass), read-only and for the human alone: `unknown` or `no` adds no
-  stop and no prompt (ADR 0011).
+  stop and no prompt.
 - **Clean gate held by**: `gate summary`'s `clean_gate_held_by_line`, `none`
   on a clean gate.
 
@@ -144,16 +144,14 @@ value holds for the human as a profile error. An inline-lane run reads it as
 `on-clean-gate` for its own PR. The unattended branch never evaluates this
 option.
 
-**Every attended run, opted in or not, takes the summary's `Unmet criteria` and
+**Every run, attended or unattended, takes the summary's `Unmet criteria` and
 `Clean gate held by` lines from `run-file gate summary <pr> --issue <issue>`**
 (`--file <run.md>` for a record addressed by path), never from its own account
-of the run. Save the final settled `ci-wait` answer (not `pending`) to
-`ci-wait.json` beside the Run file after phase 8; the verb reads that file and
-the head `read-pr <pr>` returns, takes no ci-wait or head from the caller, and
-exits 2 naming the step to run where either is absent. It answers `gate
-clean`'s `{clean, held_by}` for that head (exit 0 clean, 1 held) plus
-`unmet_criteria_line` and `clean_gate_held_by_line`, the two lines to paste.
-The unattended lane keeps its own path and does not use it.
+of the run. It reads the `ci-wait.json` that `ci-wait --save` wrote and the
+head `read-pr <pr>` returns, and exits 2 naming the step to run where either is
+absent. It answers `gate clean`'s `{clean, held_by}` for that head (exit 0
+clean, 1 held) plus `unmet_criteria_line` and `clean_gate_held_by_line`, the
+two lines to paste.
 
 For an opted-in attended run that answer is the decision; `run-file gate clean
 <ci-file> --head <head_sha> --issue <issue>` answers the same for a ci-wait file
@@ -184,21 +182,23 @@ for the human to add to `Legs:` or remove.
 **On explicit approval or a clean opted-in gate**: any `update-pr-body` or
 `update-pr-title` after the settled `ci-wait` re-fires every workflow that
 triggers on `edited` against the same head, so first re-run `ci-wait <pr> --sha
-<head>` and save its answer. Then record what admits the merge: `run-file gate
+<head> --save <issue|slug>`. Then record what admits the merge: `run-file gate
 admit clean <ci-file> --head <head> --issue <issue|slug>` on a clean gate
-(`<ci-file>`: the saved `ci-wait.json`'s full path; it records only where `gate
+(`<ci-file>`: that `ci-wait.json`'s full path; it records only where `gate
 clean` is clean); on a held gate, `human` in place of `clean <ci-file>` on the
 human's "merge", or `waiver --ruling '<quote>'` quoting a supervisor's waiver or
 ruling, never `human`. Both cover unmet criteria, not a red leg
-(`checks-unsettled`). Then `merge <pr> <issue|none> <head> [--worktree <path>]
+(`checks-unsettled`). A profile with no `Merge: on-clean-gate`, outside the
+inline lane, holds the clean gate on its merge policy alone, so the human's
+"merge" on otherwise clean evidence is admitted `human`, never `clean`. Then
+`merge <pr> <issue|none> <head> [--worktree <path>]
 [--run <slug>]`, landing only `<head>`, this gate's `read-pr` `head_sha`. Run
 each of `run-file.sh gate admit` and `merge.sh` bare, as its own Bash call from
 the worktree root: `.claude/skills/ship-run/scripts/...` (the absolute
 base-directory path for an install with no project copy) and literal arguments.
 Any other form (a `cd` prefix, `;`, `&&`, a pipe, a redirect, a newline, `$PWD`
 or any variable) misses the owner's allow rules, and ship's hook refuses it with
-the bare command. Each prints one compact JSON object
-that needs no trimming.
+the bare command.
 A `none` run names its Run file's slug with `--run`. A refusal merges nothing
 and stops at this gate, including after a clean-gate decision; on one, read
 [merge-gate-branches.md](merge-gate-branches.md#merge-refusals) for how it comes
@@ -214,7 +214,8 @@ then `ExitWorktree` with `action: "keep"` (skip it if
 removal), and last
 `cleanup <issue>`, or `cleanup none <head_ref>` (`read-pr`'s) for a
 free-text run. A nonzero exit, or a `false` in `merge`'s or `cleanup`'s JSON,
-re-runs that mechanic; a step nothing re-does is a Ship defect for the summary.
+re-runs that mechanic, bar `cleanup` answering `kept: "unsaved"`: report it; a
+step nothing re-does is a Ship defect for the summary.
 
 **If the human says no or wants changes**, or says "file defects", read
 [merge-gate-branches.md](merge-gate-branches.md) before acting on it.

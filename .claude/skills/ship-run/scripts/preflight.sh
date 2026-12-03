@@ -29,18 +29,24 @@
 # head, is the one an ended attended run left: reused, not `worktree exists`.
 # Admitted with no feedback thread and no feedback comment is `no feedback`,
 # unless `--feedback` says the human gave the run text of its own. A feedback
-# thread is an unresolved review thread whose latest comment is not Ship's own
-# (`ship_last` false), so a decline left open for the human is not one. A
+# thread is an unresolved review thread opened by a writer (`writer: true`) or
+# a login the profile's `## Reviewers` names (compared through
+# `SHIP_LOGIN_NORM`; a reviewer bot holds no push grade), whose latest comment
+# is not Ship's own (`ship_last` false), so a decline left open for the human
+# is not one. Azure DevOps grades no writer (`writer: null`), so there only a
+# `## Reviewers` login's thread is feedback. A
 # feedback comment is an authoritative one (`writer: true`) with no Ship marker,
 # posted after the head push: the push that put the PR's head at its sha.
 #
 # `none` as the issue argument is the task-spec run: there is no issue to read,
 # so the issue block is skipped and `none` is the literal branch and worktree
-# suffix. Every other check runs unchanged, bar the existing-branch one: two
-# free-text runs are not the same run, so a `*-none` branch is no reason.
+# suffix. Every other check runs unchanged, bar the existing-branch one (two
+# free-text runs are not the same run, so a `*-none` branch is no reason) and
+# the worktree-exists one: without a slug it cannot name its own path, so
+# `isolate` refuses the exact path instead.
 #
 # stdout: {host, repo, identity, profile, ok, reasons[], mentions[], mentioned_by[],
-#          reviewers[], self_review_cap, rework, warnings[]}
+#          reviewers[], self_review_cap, subagent_limit, rework, warnings[], version}
 #   reasons use the stop names verbatim, detail after a colon:
 #   issue #<n> not found or unreadable · closed · is a pull request · already claimed · existing PR · existing branch
 #   · worktree exists · not triaged: run /triage first · ready-for-human:
@@ -70,7 +76,10 @@
 #   allows, read at column 0 under `## Reviewers` above its first `###` block
 #   and outside a fence, 3 when the line is absent, and null with a
 #   `profile invalid:` reason when its value is not a whole number of at least
-#   1, or when there is no profile to read. rework is null on a plain run, and on
+#   1, or when there is no profile to read. subagent_limit is the minutes a
+#   subagent call may run before the run stops it and dispatches it once more,
+#   from the `Subagent limit:` line read the same way, 30 when it is absent,
+#   null on the same terms or above 119. rework is null on a plain run, and on
 #   a rework run {pr, branch, head_sha, worktree, threads[], comments[]}: the PR
 #   being reworked, its head branch and sha, the reusable worktree's path or
 #   null, the ids of its feedback threads, and its feedback comments
@@ -102,10 +111,13 @@ fi
 
 ship_load_host
 identity=null
+# Read before any host call, so every verdict, a host-unreachable one included,
+# carries the version a run prints in its first reply.
+shipv=$(ship_frontmatter "$SHIP_SCRIPTS/../SKILL.md" version)
 unreachable() { # <detail>
-  jq -cn --arg h "$SHIP_HOST" --arg r "$SHIP_REPO_SLUG" --argjson id "$identity" --arg d "$1" \
+  jq -cn --arg h "$SHIP_HOST" --arg r "$SHIP_REPO_SLUG" --argjson id "$identity" --arg d "$1" --arg v "$shipv" \
     '{host: $h, repo: $r, identity: $id, ok: false, reasons: ["host-unreachable: " + $d],
-      mentions: [], mentioned_by: [], reviewers: []}'
+      mentions: [], mentioned_by: [], reviewers: [], version: $v}'
   printf 'host-unreachable: %s\n' "$1" >&2
   exit 2
 }
@@ -125,6 +137,7 @@ root=$(ship_main_checkout) || ship_tooling "not inside a git checkout"
 reasons=()
 reviewers='[]'
 self_review_cap=null
+subagent_limit=null
 
 # shellcheck source=preflight.d/profile.sh
 source "$(dirname "${BASH_SOURCE[0]}")/preflight.d/profile.sh"
@@ -166,7 +179,8 @@ else
     [ -z "$assignees" ] || reasons+=("already claimed: $assignees")
   elif [ -z "$assignees" ]; then
     reasons+=("not reworkable: not claimed")
-  elif [ "$assignees" != "$me" ]; then
+  # Through `norm`: `az` and the tracker can spell one Entra login in different case.
+  elif ! jq -e --arg m "$me" "$SHIP_HOLDS"'holds($m) and (.assignees | length) == 1' <<<"$issue" >/dev/null; then
     reasons+=("not reworkable: claimed by $assignees")
   fi
 
@@ -235,7 +249,11 @@ if $rework && [ -n "${open_prs:-}" ]; then
        elif [ "$head" != "${br:-}" ]; then
          reasons+=("not reworkable: branch mismatch: PR #$num heads $head, origin has ${br:-no *-$n branch}")
        elif ! threads=$(host_pr_threads "$num") \
-         || ! open_threads=$(jq -c '[.[] | select((.resolved | not) and (.ship_last | not)) | .id]' <<<"$threads"); then
+         || ! open_threads=$(jq -c --argjson rv "${rows:-[]}" "$SHIP_LOGIN_NORM"'
+              ([$rv[].login | strings | norm]) as $bots
+              | [.[] | select((.resolved | not) and (.ship_last | not)
+                  and (.writer == true or ((.author // "" | norm) as $a | $bots | index($a))))
+              | .id]' <<<"$threads"); then
          reasons+=("not reworkable: review threads unreadable")
        elif ! comments=$(host_pr_comments "$num") \
          || ! comments=$(jq -c --arg m "$SHIP_COMMENT_MARKER" "$strict_utc"'[.[]
@@ -261,6 +279,8 @@ fi
 
 container=$(ship_worktree_container)
 for wt in "$container"/*-"$n"/; do
+  # A no-issue run has no slug here; isolate checks its exact path instead.
+  [ "$n" != none ] || break
   [ -d "$wt" ] || continue
   wt=${wt%/}
   if [ "$rework_json" != null ] && ship_worktree_at "$wt" "$(jq -r .branch <<<"$rework_json")" "$(jq -r .head_sha <<<"$rework_json")"; then
@@ -274,10 +294,10 @@ ok=true; [ "${#reasons[@]}" -eq 0 ] || ok=false
 printf '%s\n' "${reasons[@]+"${reasons[@]}"}" | jq -cRs --arg h "$SHIP_HOST" --arg r "$SHIP_REPO_SLUG" \
   --argjson id "$identity" --arg p "$profile" --argjson ok "$ok" --argjson m "$mentions" \
   --argjson mb "$mentioned_by" --argjson rv "$reviewers" \
-  --argjson sc "$self_review_cap" --argjson rw "$rework_json" \
+  --argjson sc "$self_review_cap" --argjson sl "$subagent_limit" --argjson rw "$rework_json" --arg v "$shipv" \
   --arg w "$(printf '%s\n' "${warnings[@]+"${warnings[@]}"}")" \
   '{host: $h, repo: $r, identity: $id, profile: $p, ok: $ok,
     reasons: (split("\n") | map(select(. != ""))), mentions: $m, mentioned_by: $mb,
-    reviewers: $rv, self_review_cap: $sc, rework: $rw,
-    warnings: ($w | split("\n") | map(select(. != "")))}'
+    reviewers: $rv, self_review_cap: $sc, subagent_limit: $sl, rework: $rw,
+    warnings: ($w | split("\n") | map(select(. != ""))), version: $v}'
 $ok

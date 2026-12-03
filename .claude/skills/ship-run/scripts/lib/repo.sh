@@ -8,6 +8,14 @@ ship_branch() { printf '%s/%s-%s' "$1" "$2" "$3"; }
 # host's worktree on and cleanup removes, so a run never adopts what it leaves.
 ship_branch_shape() { printf '^[^/]+/.+-%s$' "$1"; }
 
+# ship_claim_nonce_file <issue> [<dir>]: where the checkout at <dir> (default .)
+# keeps the claim's nonce (manage-issue), its own git dir, so every worktree and
+# clone has its own. Fails outside a git checkout.
+ship_claim_nonce_file() {
+  local g; g=$(git -C "${2:-.}" rev-parse --absolute-git-dir 2>/dev/null) || return 1
+  printf '%s/ship-claim-%s' "$g" "$1"
+}
+
 # The main checkout, even when run from inside a worktree: --git-common-dir
 # points at the primary .git, so a run started in a worktree lands the new one
 # in the main checkout's container, not its own.
@@ -44,6 +52,21 @@ ship_record_root() {
   printf '%s/ship/%s' "$state" "$key"
 }
 
+# ship_run_root [<dir>]: sets `root`, the record root a run's `--scratchpad`
+# names, else `ship_record_root`, refusing through ship_tooling when neither
+# resolves. It sets the variable in this shell, because a refusal inside a `$( )`
+# would exit only the substitution. `run-file` and `ci-wait --save` share it, so
+# both find one run's record under the same root.
+ship_run_root() {
+  if [ -n "${1:-}" ]; then root=${1%/}; return; fi
+  root=$(ship_record_root)
+  case $? in
+    0) ;;
+    2) ship_tooling "cksum failed: pass --scratchpad <dir>" ;;
+    *) ship_tooling "not inside a git checkout: pass --scratchpad <dir>" ;;
+  esac
+}
+
 # Container inside the main checkout: <main>/.claude/worktrees. `EnterWorktree`
 # enters a worktree there with no permission prompt and prompts everywhere else,
 # whatever `permissions.allow` says (measured, Claude Code 2.1.296).
@@ -73,4 +96,33 @@ ship_base_ref() {
          && ref=$(git symbolic-ref -q refs/remotes/origin/HEAD 2>/dev/null); } \
     || return 1
   printf '%s' "${ref#refs/remotes/}"
+}
+
+# ship_same_head <a> <b>: whether two shas name one commit, either being a
+# prefix of the other: a run records the full sha, and a caller may hold the
+# abbreviated one. An empty sha names nothing.
+ship_same_head() { # <a> <b>
+  [ -n "$1" ] && [ -n "$2" ] || return 1
+  case $1 in "$2"*) return 0 ;; esac
+  case $2 in "$1"*) return 0 ;; esac
+  return 1
+}
+
+# The `## Merge admission` record of a Run file (#1204): `run-file gate admit`
+# writes one line per admission, `- HH:MM <sha> <clean|human|waiver[ <ruling>]>`,
+# and `merge` reads it back for the head it lands.
+ship_admission_line() { # <head> <clean|human|waiver> [<ruling>]
+  printf -- '- %s %s %s%s\n' "$(date -u +%H:%M)" "$1" "$2" "${3:+ $3}"
+}
+# ship_admission_kind <run file> <head>: the kind of the last admission recorded
+# for <head>, nothing where none is (a fenced example is no record, and a
+# waiver with no ruling is none).
+ship_admission_kind() { # <run file> <head>
+  local line s kind=""
+  while IFS= read -r line; do
+    [[ $line =~ ^-\ [0-9]{2}:[0-9]{2}\ ([0-9a-f]+)\ ((clean|human)[[:space:]]*|waiver\ [^[:space:]].*)$ ]] || continue
+    s=${BASH_REMATCH[1]}
+    ship_same_head "$s" "$2" && kind=${BASH_REMATCH[2]%% *} && kind=${kind%%[[:space:]]*}
+  done < <(ship_section "Merge admission" "$1" 2>/dev/null)
+  printf '%s\n' "$kind"
 }
