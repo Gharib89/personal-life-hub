@@ -17,7 +17,9 @@ export class FixedClock implements Clock {
 
   advanceTo(at: Date): void {
     if (at.getTime() < this.#at.getTime()) {
-      throw new Error('the fixed Clock only advances; use set() to move it back');
+      throw new Error(
+        'the fixed Clock only advances; use set() to move it back',
+      );
     }
     this.set(at);
   }

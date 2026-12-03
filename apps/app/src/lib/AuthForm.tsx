@@ -27,10 +27,25 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       <Text style={styles.title} testID="auth-title">
         {signUp ? 'Create account' : 'Sign in'}
       </Text>
-      <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" />
-      <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry />
+      <Field
+        label="Email"
+        value={email}
+        onChangeText={setEmail}
+        keyboardType="email-address"
+      />
+      <Field
+        label="Password"
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+      />
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Button testID="auth-submit" title={signUp ? 'Sign up' : 'Sign in'} onPress={submit} disabled={busy} />
+      <Button
+        testID="auth-submit"
+        title={signUp ? 'Sign up' : 'Sign in'}
+        onPress={submit}
+        disabled={busy}
+      />
       <Link href={signUp ? '/sign-in' : '/sign-up'} style={styles.muted}>
         {signUp ? 'Have an account? Sign in' : 'New here? Create an account'}
       </Link>

@@ -14,23 +14,36 @@ export type Change = {
   baseVersion: number | undefined;
 };
 
-async function post(path: string, token: string, body: unknown): Promise<Response> {
+async function post(
+  path: string,
+  token: string,
+  body: unknown,
+): Promise<Response> {
   return fetch(`${config.backendUrl}${path}`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${token}`,
+    },
     body: JSON.stringify(body),
   });
 }
 
 // Idempotent: creates the User, default Preferences and the first containers on the first call only.
-export async function provisionAccount(token: string, timeZone: string): Promise<void> {
+export async function provisionAccount(
+  token: string,
+  timeZone: string,
+): Promise<void> {
   const res = await post('/v1/account', token, { timeZone });
   if (!res.ok) throw new Error(`provisioning failed: ${res.status}`);
 }
 
 // Returns the backend's answer, or null when the outcome is transient (5xx, auth, anything unexpected):
 // the caller then throws so PowerSync retries the queue.
-export async function sendChange(token: string, change: Change): Promise<ChangeOutcome | null> {
+export async function sendChange(
+  token: string,
+  change: Change,
+): Promise<ChangeOutcome | null> {
   const res = await post('/v1/changes', token, change);
   if (res.status === 200 || res.status === 409 || res.status === 422) {
     return (await res.json()) as ChangeOutcome;

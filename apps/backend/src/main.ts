@@ -11,7 +11,9 @@ import { createJobs } from './jobs.ts';
 
 const config = loadConfig(process.env);
 
-const fixedClock = config.fixedClockAt ? new FixedClock(config.fixedClockAt) : undefined;
+const fixedClock = config.fixedClockAt
+  ? new FixedClock(config.fixedClockAt)
+  : undefined;
 const clock = fixedClock ?? new SystemClock();
 
 const pool = new pg.Pool({ connectionString: config.databaseUrl });
@@ -24,11 +26,23 @@ await boss.start();
 const jobs = createJobs({ boss, clock, deferred: !fixedClock });
 if (!fixedClock) await jobs.startWorkers();
 
-const verifier = createJwtVerifier({ keys: createRemoteJWKSet(new URL(config.jwksUrl)), issuer: config.issuer });
-const app = createApp({ clock, pool, verifier, jobs, corsOrigins: config.corsOrigins,...(fixedClock ? { fixedClock } : {}) });
+const verifier = createJwtVerifier({
+  keys: createRemoteJWKSet(new URL(config.jwksUrl)),
+  issuer: config.issuer,
+});
+const app = createApp({
+  clock,
+  pool,
+  verifier,
+  jobs,
+  corsOrigins: config.corsOrigins,
+  ...(fixedClock ? { fixedClock } : {}),
+});
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
-  console.log(`backend on :${info.port}, ${fixedClock ? `fixed Clock ${clock.now().toISOString()}` : 'system Clock'}`);
+  console.log(
+    `backend on :${info.port}, ${fixedClock ? `fixed Clock ${clock.now().toISOString()}` : 'system Clock'}`,
+  );
 });
 
 const shutdown = async () => {

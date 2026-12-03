@@ -48,15 +48,28 @@ export function createApp(deps: AppDeps) {
 
   v1.post('/account', async (c) => {
     const body: unknown = await c.req.json().catch(() => ({}));
-    const timeZone = typeof body === 'object' && body !== null ? (body as { timeZone?: unknown }).timeZone : undefined;
+    const timeZone =
+      typeof body === 'object' && body !== null
+        ? (body as { timeZone?: unknown }).timeZone
+        : undefined;
     const userId = c.get('userId');
-    const { created } = await provisionAccount(deps.pool, deps.clock, userId, timeZone);
+    const { created } = await provisionAccount(
+      deps.pool,
+      deps.clock,
+      userId,
+      timeZone,
+    );
     return c.json({ userId, created }, created ? 201 : 200);
   });
 
   v1.post('/changes', async (c) => {
     const body: unknown = await c.req.json().catch(() => undefined);
-    const result = await applyChange(deps.pool, deps.clock, c.get('userId'), body);
+    const result = await applyChange(
+      deps.pool,
+      deps.clock,
+      c.get('userId'),
+      body,
+    );
     return c.json(result.body, result.status);
   });
 
@@ -67,7 +80,8 @@ export function createApp(deps: AppDeps) {
   if (fixed) {
     // The instant under `field` of a JSON object body; null for any other body or a bad instant.
     const readInstant = (body: unknown, field: string): Date | null => {
-      if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+      if (typeof body !== 'object' || body === null || Array.isArray(body))
+        return null;
       const value = (body as Record<string, unknown>)[field];
       if (typeof value !== 'string' || value === '') return null;
       const at = new Date(value);
@@ -82,7 +96,8 @@ export function createApp(deps: AppDeps) {
     app.post('/test/clock/advance', async (c) => {
       const to = readInstant(await c.req.json().catch(() => undefined), 'to');
       if (!to) return c.json({ error: 'to must be an ISO instant' }, 400);
-      if (to.getTime() < fixed.now().getTime()) return c.json({ error: 'the Clock only advances' }, 400);
+      if (to.getTime() < fixed.now().getTime())
+        return c.json({ error: 'the Clock only advances' }, 400);
       fixed.advanceTo(to);
       const ran = await deps.jobs.runDue();
       return c.json({ now: fixed.now().toISOString(), ran });

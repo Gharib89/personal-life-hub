@@ -14,15 +14,20 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
   let fixedClockAt: Date | null = null;
   if (fixedRaw) {
     fixedClockAt = new Date(fixedRaw);
-    if (Number.isNaN(fixedClockAt.getTime())) throw new Error(`HUB_CLOCK_FIXED_AT is not an ISO instant: ${fixedRaw}`);
+    if (Number.isNaN(fixedClockAt.getTime()))
+      throw new Error(`HUB_CLOCK_FIXED_AT is not an ISO instant: ${fixedRaw}`);
   }
   const port = Number(env.PORT ?? '8787');
-  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error(`PORT is not a port: ${env.PORT}`);
+  if (!Number.isInteger(port) || port < 1 || port > 65535)
+    throw new Error(`PORT is not a port: ${env.PORT}`);
   const supabaseUrl = env.SUPABASE_URL ?? 'http://127.0.0.1:54321';
   return {
     port,
-    databaseUrl: env.DATABASE_URL ?? 'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
-    jwksUrl: env.SUPABASE_JWKS_URL ?? `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
+    databaseUrl:
+      env.DATABASE_URL ??
+      'postgresql://postgres:postgres@127.0.0.1:54322/postgres',
+    jwksUrl:
+      env.SUPABASE_JWKS_URL ?? `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
     issuer: env.SUPABASE_JWT_ISSUER ?? `${supabaseUrl}/auth/v1`,
     fixedClockAt,
     corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:8081')

@@ -39,7 +39,7 @@ shopt -u patsub_replacement 2>/dev/null || :
 # >>> setup-harness configuration
 # Files the edit rung covers, as shell globs on the file name; any other file
 # is `skipped`.
-EDIT_GLOBS='*.md *.markdown'
+EDIT_GLOBS='*.md *.markdown *.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts *.yml *.yaml *.sh *.bash'
 # The runner on a file list ({files}), and on every file for `full`.
 EDIT_RUN='prek run --files {files}'
 FULL_RUN='prek run --all-files'
@@ -51,7 +51,9 @@ FULL_RUN='prek run --all-files'
 # disk, or {paths}, every changed path with deleted ones included, for a
 # selector that maps a path to tests by name; both are relative to the member,
 # and an empty one runs <tests>. An empty command is no check.
-TURN_ROWS=''
+TURN_ROWS='|workspace|package.json pnpm-lock.yaml pnpm-workspace.yaml|||
+apps/app/|app|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit||
+apps/backend/|backend|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit|pnpm exec vitest run|pnpm exec vitest related --run {files}'
 # Extra checks on `full` only, one per line: <name>|<command>, from the root.
 FULL_ROWS=''
 # FULL_ROWS names the cloud cannot run (the profile's Local-only: parts),
@@ -65,7 +67,7 @@ EXCLUDED=''
 # Both commands run from the repo root, so each names its root's path, and the
 # present test carries no `|`; the install runs only when that test fails, or
 # when an earlier install of the root never passed.
-DEPS_ROWS=''
+DEPS_ROWS='root|test -d node_modules|pnpm install --frozen-lockfile'
 # <<< setup-harness configuration
 : "${DEPS_ROWS=}" "${EDIT_GLOBS=}" "${EDIT_RUN=}" "${FULL_RUN=}" "${TURN_ROWS=}" "${FULL_ROWS=}" "${LOCAL_ONLY=}" "${EXCLUDED=}"
 

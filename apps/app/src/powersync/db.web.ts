@@ -5,6 +5,10 @@ import { AppSchema } from './schema';
 // vfs 'auto' picks OPFS and needs no cross-origin isolation.
 export const powersync = new PowerSyncDatabase({
   schema: AppSchema,
-  database: { dbFilename: 'powersync.db', vfs: 'auto', worker: '/@powersync/worker.js' },
+  database: {
+    dbFilename: 'powersync.db',
+    vfs: 'auto',
+    worker: '/@powersync/worker.js',
+  },
   sync: { worker: '/@powersync/worker.js' },
 });

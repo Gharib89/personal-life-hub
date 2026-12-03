@@ -41,4 +41,5 @@ Local-only: None.
 
 ## Declined
 
-Declined: None.
+Declined: ESLint: typescript-eslint requires typescript <6.1.0 and apps/backend pins 7.0.2
+Declined: shfmt: no Go toolchain on the owner's machine, so every .sh edit would answer unavailable

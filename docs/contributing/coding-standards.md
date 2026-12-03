@@ -4,10 +4,12 @@ The standards every change in this repo is reviewed against. The `code-review` s
 
 ## Enforced by tooling
 
-- prettier on every Markdown file outside `.claude/skills/`, per `.pre-commit-config.yaml` (no `.prettierrc`: prettier defaults).
+- prettier on every Markdown, JS/TS and GitHub Actions workflow file outside `.claude/skills/`, per `.pre-commit-config.yaml` and `.prettierrc.json` (single quotes, otherwise prettier defaults).
 - markdownlint-cli2 on every Markdown file outside `.claude/skills/` except `.github/pull_request_template.md`, per `.pre-commit-config.yaml` and the rules in `.markdownlint.jsonc` and `.markdownlint-cli2.jsonc`.
-- The tool versions are pinned in `.claude/hooks/cloud-setup.sh`.
-- Both run through `scripts/check.sh` (the harness): `edit` after every Edit or Write, `full` in the local gate.
+- actionlint and zizmor (offline) on `.github/workflows/`, and ShellCheck on every shell script.
+- `tsc --noEmit` in each workspace member, and the backend's Vitest suite, which needs Postgres on 127.0.0.1:54322 (`pnpm db:start` locally).
+- prettier and markdownlint-cli2 are pinned pnpm dev dependencies in the root `package.json`; the other tool versions are pinned in `.claude/hooks/cloud-setup.sh`.
+- All of it runs through `scripts/check.sh` (the harness): `edit` after every Edit or Write, `turn` at every stop, `full` in the local gate.
 
 ## Written standards
 
