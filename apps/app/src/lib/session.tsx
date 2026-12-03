@@ -20,8 +20,10 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
 // The local database holds one User's rows. Connecting and clearing it run one step at a time, so a
-// clear never interleaves with a connect still in flight.
+// clear never interleaves with a connect still in flight (an auth event may wait out a connect attempt).
 let lifecycle: Promise<void> = Promise.resolve();
+// The User whose rows the local database may hold: undefined while unknown, null once cleared.
+let localUser: string | null | undefined;
 function inOrder(step: () => Promise<void>): Promise<void> {
   const run = lifecycle.then(step);
   lifecycle = run.catch(() => undefined); // The caller handles the failure; the next step still runs.
@@ -33,15 +35,25 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [syncError, setSyncError] = useState<string | null>(null);
 
   useEffect(() => {
-    void supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setSession((current) => current ?? data.session);
-    });
-    // Every signed-out state clears local data before the gate leaves the signed-in screens, whatever
-    // caused it: signOut(), a rejected refresh token, or a sign-out in another tab. Events apply in
-    // order, so the next User's session lands only after the clear.
-    const { data } = supabase.auth.onAuthStateChange((_event, next) => {
+    // Local data is cleared whenever the User changes, before the gate shows the next User's screens,
+    // whatever caused it: signOut(), a rejected refresh token, or a sign-out or sign-in in another tab.
+    // supabase-js emits INITIAL_SESSION first, null when there is no session.
+    const { data } = supabase.auth.onAuthStateChange((event, next) => {
       inOrder(async () => {
-        if (!next) await powersync.disconnectAndClear();
+        const user = next?.user.id ?? null;
+        // At start, the stored rows are taken to be the stored session's User.
+        if (event === 'INITIAL_SESSION' && user) localUser = user;
+        if (localUser !== user) {
+          try {
+            await powersync.disconnectAndClear();
+            localUser = user;
+          } catch (err) {
+            // localUser keeps the old User, so the next auth event clears again. A signed-in screen never
+            // opens over another User's rows; the signed-out screens may.
+            setSyncError(message(err));
+            if (user) return;
+          }
+        }
         setSession(next);
       }).catch((err) => setSyncError(message(err)));
     });
@@ -83,5 +95,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
 // The SIGNED_OUT event this emits clears local data, the same path every other sign-out takes.
 export async function signOut(): Promise<void> {
-  await supabase.auth.signOut();
+  const { error } = await supabase.auth.signOut();
+  if (error) throw error;
 }
