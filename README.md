@@ -1,0 +1,43 @@
+# Personal Life Hub
+
+One Expo app (web and Android) on a TypeScript backend, with Supabase for Postgres and sign-in and PowerSync for sync ([ADR 0005](docs/adr/0005-one-expo-app-on-free-tier-supabase-and-powersync.md)). The domain language is in [GLOSSARY.md](GLOSSARY.md) and the decisions are in [docs/adr/](docs/adr/).
+
+## Layout
+
+- `apps/app`: the Expo app (Expo Router). Every device reads and writes its local PowerSync SQLite store.
+- `apps/backend`: the Node service. It provisions a new User (`POST /v1/account`) and is the write API every signed-in device's change goes through (`POST /v1/changes`, [ADR 0010](docs/adr/0010-queued-changes-carry-their-base-and-a-rule-failure-is-parked.md)). Domain time comes from its Clock port ([ADR 0012](docs/adr/0012-the-backend-reads-time-through-a-clock-port.md)).
+- `supabase/`: the Supabase CLI project and its migrations.
+- `powersync/`: the sync streams, plus the local PowerSync service that runs them.
+
+## Run it locally
+
+You need Node 22.18 or later (the backend runs its TypeScript through Node's type stripping), pnpm, and Docker (Docker Desktop, OrbStack or Colima). For Android you also need the Android SDK with an emulator, and `ANDROID_HOME` set.
+
+```sh
+pnpm install
+pnpm db:start        # local Supabase: API on 54321, Postgres on 54322
+pnpm sync:start      # local PowerSync on 8080, on the Supabase Docker network
+pnpm dev:backend     # backend on 8787
+cp apps/app/.env.example apps/app/.env
+pnpm web             # the web app on http://localhost:8081
+```
+
+To run on Android, start an emulator and forward the local ports to it, then build and install the development build. The first build takes several minutes.
+
+```sh
+for port in 8081 54321 8080 8787; do adb reverse tcp:$port tcp:$port; done
+pnpm android
+```
+
+Start the backend with `HUB_CLOCK_FIXED_AT=<ISO instant>` to fix its Clock. Then `POST /test/clock` and `POST /test/clock/advance` set the Clock and run the jobs that have come due. These routes exist only while the Clock is fixed.
+
+`pnpm sync:stop` stops PowerSync, and `pnpm exec supabase stop` stops Supabase.
+
+## Checks
+
+```sh
+pnpm test            # backend tests, against a throwaway database on the local Supabase Postgres
+pnpm typecheck       # backend and app
+```
+
+`scripts/check.sh` is the repo's check harness. It runs the Markdown checks; see [docs/agents/harness.md](docs/agents/harness.md).
