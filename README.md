@@ -40,6 +40,10 @@ pnpm test            # backend tests (against a throwaway database on the local 
 pnpm typecheck       # backend and app
 pnpm --filter @hub/app lint:boundaries   # the app's import rules (ADR 0013)
 pnpm --filter @hub/app lint              # only core/api calls fetch
+pnpm e2e             # web E2E: needs db:start and sync:start; starts the backend on a fixed Clock and the web app
+node scripts/br-coverage.mts             # business rules of the phase in progress with no test carrying their id
 ```
+
+CI (`.github/workflows/ci.yml`) runs the tests and BR coverage on every PR. A push to main or a phase tag (`p1` to `p7`) also runs the web E2E, with the backend Clock and the browser frozen at one Cairo instant. On a phase tag, a business rule binding in that phase with no test carrying its id (`BR-09 ...`) fails the run; the table of rules by first phase is `scripts/br-phases.json`. Run `pnpm exec playwright install chromium` once before the first `pnpm e2e`.
 
 `scripts/check.sh` is the repo's check harness. It runs these checks plus the formatters and linters; see [docs/agents/harness.md](docs/agents/harness.md).

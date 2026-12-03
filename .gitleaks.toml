@@ -5,11 +5,11 @@ useDefault = true
 # The local Supabase CLI stack's fixed publishable key, a public client key by
 # design that reaches only 127.0.0.1. It is not a secret; the example env file
 # carries it so the app runs against `pnpm db:start` with no setup, and the
-# app's config falls back to it in development, which its test asserts. Matched
-# by value and path rather than by a commit fingerprint, so a rebase or a
-# squash merge keeps it allowed.
+# app's config falls back to it in development, which its test asserts; the web
+# E2E signs up its user with it. Matched by value and path rather than by a
+# commit fingerprint, so a rebase or a squash merge keeps it allowed.
 [[allowlists]]
-description = "Local Supabase stack publishable key in the example env file and the app's development fallback"
+description = "Local Supabase stack publishable key in the example env file, the app's development fallback and the web E2E"
 condition = "AND"
-paths = ['''^apps/app/(\.env\.example|src/core/config/index\.ts|src/core/config/tests/config\.test\.ts)$''']
+paths = ['''^apps/app/(\.env\.example|src/core/config/index\.ts|src/core/config/tests/config\.test\.ts)$|^e2e/preferences\.spec\.ts$''']
 regexes = ['''sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH''']

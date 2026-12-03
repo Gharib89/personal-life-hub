@@ -22,9 +22,15 @@ Tripwires: None.
 
 ## CI
 
-Legs: None.
-No-checks legal: yes, the repo has no pull_request workflow, so a PR never reports checks
+Legs:
+tests: the backend-seam and app tests on a throwaway local Postgres
+br-coverage: the BR coverage checker's own tests, then the business rules of the phase in progress that no test names; on a PR it only reports them, so red means the checker failed
+No-checks legal: no, ci.yml runs on every pull_request with no paths filter, so a PR always reports the tests and br-coverage legs
 Push policy: Default.
+
+Both legs are jobs in `.github/workflows/ci.yml`. A phase tag is `p1` to `p7`, and only there does an untested binding rule fail `br-coverage`.
+
+The same workflow's `web-e2e` job, the Playwright smoke on the local stack, is skipped on a PR: expected, not a leg. It runs on a push to main or a phase tag, so a broken smoke first shows on main after the merge; run `pnpm e2e` locally (README, Checks) before merging a change to the sign-in or Preferences screens.
 
 `.github/workflows/claude-review.yml` runs on `issue_comment`, not `pull_request`: it is a reviewer, not a leg.
 

@@ -4,6 +4,7 @@
   "packageManager": "pnpm@12.25.1",
   "scripts": {
     "test": "pnpm --filter @hub/backend --filter @hub/app test",
+    "e2e": "playwright test -c e2e",
     "typecheck": "pnpm --filter @hub/backend --filter @hub/app typecheck",
     "dev:backend": "pnpm --filter @hub/backend dev",
     "web": "pnpm --filter @hub/app web",
@@ -14,6 +15,7 @@
     "sync:stop": "docker compose -f powersync/compose.dev.yaml down"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "markdownlint-cli2": "0.24.2",
     "prettier": "3.10.1",
     "supabase": "3.5.0"
