@@ -33,6 +33,8 @@ describe('the time guard matcher', () => {
     ["a typed 'now' literal", "pool.query(\"select timestamp 'now'\");"],
     ["'tomorrow' cast to date", "pool.query(`select 'tomorrow'::date`);"],
     ["'yesterday' cast to timestamp", 'pool.query("select \'yesterday\'::timestamp");'],
+    ["a 'now' literal in escaped quotes", "pool.query('select \\'now\\'::timestamptz');"],
+    ["cast('now' as timestamptz)", "pool.query(\"select cast('now' as timestamptz)\");"],
     ['localtime in SQL', "pool.query('select localtime');"],
     ['localtimestamp in SQL', "pool.query('select localtimestamp');"],
     ['current_time in SQL', "pool.query('select current_time');"],
@@ -93,6 +95,10 @@ describe('the time guard matcher', () => {
     ["'tomorrow'::date", "select 'tomorrow'::date;"],
     ["'yesterday'::timestamp", "select 'yesterday'::timestamp;"],
     ["a default of 'now'::timestamptz", "created_at timestamptz default 'now'::timestamptz"],
+    ["an untyped default 'now'", "created_at timestamptz not null default 'now'"],
+    ["cast('today' as date)", "select cast('today' as date);"],
+    ["timestamp with time zone 'now'", "select timestamp with time zone 'now';"],
+    ["time without time zone 'now'", "select time without time zone 'now';"],
   ])('flags %s in SQL', (_name, snippet) => {
     expect(findTimeReadsInSql(snippet).length).toBeGreaterThan(0);
   });

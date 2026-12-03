@@ -103,10 +103,13 @@ const sqlRules: [string, RegExp][] = [
   ['CURRENT_TIME', /(?<![\w$])current_time(?![\w$])/i],
   ['LOCALTIME', /(?<![\w$])localtime(?![\w$])/i],
   ['LOCALTIMESTAMP', /(?<![\w$])localtimestamp(?![\w$])/i],
-  // Special date/time input strings: 'now'::timestamptz, timestamp 'now', date 'today'.
+  // Special date/time input strings in a time position: 'now'::timestamptz, timestamp 'now',
+  // timestamp with time zone 'now', cast('now' as ...), default 'now'. The quotes may be
+  // backslash-escaped, as SQL inside a single-quoted TS string is. A bare 'now' text value
+  // (values ('now')) reads no time and is not flagged.
   [
     "'now' literal",
-    /(?<![\w$])(?:timestamptz|timestamp|timetz|time|date)\s+'(?:now|today|tomorrow|yesterday)'|'(?:now|today|tomorrow|yesterday)'\s*::/i,
+    /(?<![\w$])(?:timestamptz|timestamp|timetz|time|date)(?:\s+with(?:out)?\s+time\s+zone)?\s+\\?'(?:now|today|tomorrow|yesterday)\\?'|\\?'(?:now|today|tomorrow|yesterday)\\?'\s*::|(?<![\w$])cast\s*\(\s*\\?'(?:now|today|tomorrow|yesterday)\\?'\s+as(?![\w$])|(?<![\w$])default\s+\\?'(?:now|today|tomorrow|yesterday)\\?'/i,
   ],
   ['clock_timestamp()', /(?<![\w$])(clock|statement|transaction)_timestamp\s*\(/i],
 ];

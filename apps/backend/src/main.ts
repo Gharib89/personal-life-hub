@@ -1,8 +1,8 @@
 import { serve } from '@hono/node-server';
+import { createRemoteJWKSet } from 'jose';
 import pg from 'pg';
 import { PgBoss } from 'pg-boss';
 import { createApp } from './app.ts';
-import { createRemoteJWKSet } from 'jose';
 import { createJwtVerifier } from './auth.ts';
 import { FixedClock } from './clock/adapters/fixed-clock.ts';
 import { SystemClock } from './clock/adapters/system-clock.ts';

@@ -5,6 +5,7 @@ import { PgBoss } from 'pg-boss';
 import { createApp } from '../../src/app.ts';
 import { createJwtVerifier } from '../../src/auth.ts';
 import { FixedClock } from '../../src/clock/adapters/fixed-clock.ts';
+import { loadConfig } from '../../src/config.ts';
 import { createJobs } from '../../src/jobs.ts';
 import type { Jobs } from '../../src/jobs.ts';
 import { createTestDatabase } from './db.ts';
@@ -46,7 +47,7 @@ export async function createStack(opts: { corsOrigins?: string[] } = {}): Promis
     verifier,
     jobs,
     fixedClock: clock,
-    corsOrigins: opts.corsOrigins ?? ['http://localhost:8081'],
+    corsOrigins: opts.corsOrigins ?? loadConfig({}).corsOrigins,
   });
 
   const sign = (key: CryptoKey) => async (sub: string, o: { issuer?: string; audience?: string } = {}) =>
