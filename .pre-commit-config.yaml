@@ -22,7 +22,8 @@ repos:
         entry: zizmor --offline --fix
         language: system
         files: ^\.github/workflows/[^/]+\.ya?ml$
-      # The app's ADR 0013 checks see the whole module graph, so they lint all of apps/app, not the changed files.
+      # Both lint all of apps/app, not the changed files: dependency-cruiser reads the whole module graph, and ESLint runs
+      # from apps/app, where the repo-root paths pre-commit passes do not resolve.
       - id: app-boundaries
         name: app boundaries (dependency-cruiser)
         entry: pnpm --dir apps/app lint:boundaries

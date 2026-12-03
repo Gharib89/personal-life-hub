@@ -13,7 +13,7 @@ export type Draft = {
 
 type Column = keyof Omit<PreferencesRecord, 'id' | 'version' | 'updated_at'>;
 
-/** The columns a save writes; `id` and `version` are `localWrite`'s. */
+/** The columns a save writes; `id` and `version` are `localWrite`'s, `updated_at` the backend's. */
 export type PreferencesValues = Partial<Pick<PreferencesRecord, Column>>;
 
 const columns: Record<keyof Draft, Column> = {
