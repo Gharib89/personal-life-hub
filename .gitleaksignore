@@ -1,0 +1,4 @@
+# The local Supabase CLI stack's fixed publishable key, a public client key by
+# design that reaches only 127.0.0.1. It is not a secret; the example env file
+# carries it so the app runs against `pnpm db:start` with no setup.
+fc9cdab46fc7f6157d77e06d6375a2f67000ec84:apps/app/.env.example:generic-api-key:4
