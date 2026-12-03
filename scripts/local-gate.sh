@@ -70,7 +70,7 @@ if [ "$lane" = small ]; then
   # file runs under Vitest in its member; any other node is a changed document.
   # shellcheck disable=SC2016 # "$1" expands in the child sh, not here
   case $small in
-    apps/backend/*) run tests sh -c 'cd apps/backend && exec pnpm exec vitest run "$1"' _ "${small#apps/backend/}" ;;
+    apps/backend/test/*) run tests sh -c 'cd apps/backend && exec pnpm exec vitest run "$1"' _ "${small#apps/backend/}" ;;
     *) run tests prek run --files "$small" ;;
   esac
 else
