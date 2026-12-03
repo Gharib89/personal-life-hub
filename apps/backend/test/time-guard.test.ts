@@ -99,6 +99,11 @@ describe('the time guard matcher', () => {
     ["cast('today' as date)", "select cast('today' as date);"],
     ["timestamp with time zone 'now'", "select timestamp with time zone 'now';"],
     ["time without time zone 'now'", "select time without time zone 'now';"],
+    ["timestamp(3) 'now'", "select timestamp(3) 'now';"],
+    ["cast('now'as timestamptz) with no space", "select cast('now'as timestamptz);"],
+    ["('now')::timestamptz", "select ('now')::timestamptz;"],
+    ["timestamptz('now')", "select timestamptz('now');"],
+    ["a 'now' text value, flagged on purpose", "insert into t (status) values ('now');"],
   ])('flags %s in SQL', (_name, snippet) => {
     expect(findTimeReadsInSql(snippet).length).toBeGreaterThan(0);
   });
@@ -110,7 +115,6 @@ describe('the time guard matcher', () => {
     ['a function named know()', 'select know();'],
     ['a column named nowhere', 'select nowhere from t;'],
     ['a column named localtime_offset', 'create table t (localtime_offset int);'],
-    ["a 'now' text value", "insert into t (status) values ('now');"],
     ["a 'now' literal in a comment", "-- 'now'::timestamptz\ncreate table t (id int);"],
   ])('does not flag %s in SQL', (_name, snippet) => {
     expect(findTimeReadsInSql(snippet)).toEqual([]);
