@@ -1,32 +1,27 @@
-import { PowerSyncContext } from '@powersync/react';
 import { Stack } from 'expo-router';
-import { SessionProvider, useSessionState } from '../lib/session';
-import { powersync } from '../powersync/db';
+import { AuthGate } from '../core/auth/AuthGate';
+import { SessionProvider } from '../core/auth/SessionProvider';
+import { SyncProvider } from '../core/sync/SyncProvider';
 
-// The auth gate: with no session only the sign-in and sign-up screens exist.
-function Gate() {
-  const { session } = useSessionState();
-  if (session === undefined) return null;
-  const signedIn = session !== null;
-  return (
-    <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={!signedIn}>
-        <Stack.Screen name="sign-in" />
-        <Stack.Screen name="sign-up" />
-      </Stack.Protected>
-      <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="index" />
-      </Stack.Protected>
-    </Stack>
-  );
-}
-
+// With no session only the sign-in and sign-up screens exist.
 export default function RootLayout() {
   return (
-    <PowerSyncContext.Provider value={powersync}>
+    <SyncProvider>
       <SessionProvider>
-        <Gate />
+        <AuthGate>
+          {(signedIn) => (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Protected guard={!signedIn}>
+                <Stack.Screen name="sign-in" />
+                <Stack.Screen name="sign-up" />
+              </Stack.Protected>
+              <Stack.Protected guard={signedIn}>
+                <Stack.Screen name="index" />
+              </Stack.Protected>
+            </Stack>
+          )}
+        </AuthGate>
       </SessionProvider>
-    </PowerSyncContext.Provider>
+    </SyncProvider>
   );
 }

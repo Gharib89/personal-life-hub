@@ -1,8 +1,8 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { supabase } from './supabase';
-import { Button, Field, styles } from './ui';
+import { Button, Field, styles } from '../../ui';
+import { message, supabase } from '../lib/supabase';
 
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [email, setEmail] = useState('');
@@ -15,11 +15,17 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     setBusy(true);
     setError(null);
     const credentials = { email: email.trim(), password };
-    const { error: failure } = signUp
-      ? await supabase.auth.signUp(credentials)
-      : await supabase.auth.signInWithPassword(credentials);
-    if (failure) setError(failure.message);
-    setBusy(false);
+    try {
+      const { error: failure } = signUp
+        ? await supabase.auth.signUp(credentials)
+        : await supabase.auth.signInWithPassword(credentials);
+      if (failure) setError(failure.message);
+    } catch (err) {
+      setError(message(err));
+    } finally {
+      // A thrown call must not leave the form disabled.
+      setBusy(false);
+    }
   }
 
   return (
