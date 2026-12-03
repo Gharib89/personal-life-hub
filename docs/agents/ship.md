@@ -12,7 +12,7 @@ Host: github
 
 Carry: None.
 Bootstrap: None.
-Disposable: node_modules/, apps/app/node_modules/, apps/backend/node_modules/, apps/app/public/
+Disposable: node_modules/, public/
 
 ## Local gate
 
