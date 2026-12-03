@@ -1,42 +1,42 @@
 # The Expo app is sliced by feature over a small core, and only its data folders reach the local store
 
-The Expo app (`apps/app`) keeps its source in three roots under `src/`. `app/` holds Expo Router's route files, each one line that renders a feature's screen. `features/<name>/` holds one feature: its screens, `components/`, `hooks/`, `data/` (the repository and its tables), `model.ts` for its types and rules, and `index.ts`. `core/<name>/` holds what every feature shares, in five areas: `api` (the one HTTP client), `sync` (the PowerSync database, its connector and `localWrite`), `auth` (Supabase sign-in and the session), `ui` (shared components and styles) and `config` (configuration checked at start-up). Dependencies run one way: `app -> features -> core`.
+The Expo app (`apps/app`) keeps its source in three roots under `src/`. `app/` holds Expo Router's route files: each route is one line that renders a feature's screen, and the root `_layout.tsx` only composes the providers and the auth gate that `core/` exports around the navigator. `features/<name>/` holds one feature: its screens, `components/`, `hooks/`, `data/` (the repository, its tables and its reactive queries), `model.ts` for its types and pure helpers, and `index.ts`. `core/<name>/` holds what every feature shares, in five areas: `api` (the one HTTP client), `sync` (the PowerSync database, its connector, its React provider and `localWrite`), `auth` (Supabase sign-in, the session and the auth gate), `ui` (shared components and styles) and `config` (configuration checked at start-up). Dependencies run one way: `app -> features -> core`.
 
-Each feature and each `core/` area is a deep module. Its root files are its entry points and are public; everything in its subfolders is private to it. Code outside a module imports only its entry points. A module may expose several small entry points, such as a screen file and `index.ts`, rather than one barrel that re-exports a subtree. Modules are flat: a module never contains another module.
+Each feature and each `core/` area is a deep module. In this ADR, the coding standards and the agent rules, "module" means such a code module, never the glossary's **Module** (a capability such as Calendar or Tasks). A module's root files are its entry points and are public; everything in its subfolders is private to it. Code outside a module imports only its entry points. A module may expose several small entry points, such as a screen file and `index.ts`, rather than one barrel that re-exports a subtree. Modules are flat: a module never contains another module.
 
 Inside a feature, data flows through three layers:
 
-- **Screens and components do no data access.** They run no SQL, import no Supabase and call no `fetch`; they get data and actions from the feature's hooks. A screen may keep UI state of its own in `useState`, such as a form draft.
-- **Hooks own data state** and call the feature's repository.
-- **Only `data/` touches PowerSync.** A repository takes the database as a parameter, and every local write goes through `localWrite` in `core/sync`, which applies the local version bump that ADR 0010's base version depends on.
+- **Screens and components do no data access.** They run no SQL, import no Supabase or PowerSync, call no `fetch` and import no `data/` folder; they get data and actions from the feature's hooks. A screen may keep UI state of its own in `useState`, such as a form draft.
+- **Hooks own data state** and call the feature's repository and reactive queries. Only `hooks/` imports `data/`.
+- **Only `data/` folders and `core/sync` touch PowerSync**, its packages and its database module alike, so a reactive query (`useQuery` from `@powersync/react`) is a `data/` function a hook calls. A repository takes the database as a parameter, and every local write goes through `localWrite` in `core/sync`, which applies the local version bump that ADR 0010's base version depends on.
 
 Beyond the feature, only `core/auth` imports Supabase and only `core/api` calls `fetch`. `app/` imports features and `core/`; a feature imports other features' entry points and `core/`; `core/` never imports a feature. Code moves to `core/` only when a second feature needs it. No dependency cycles.
 
 Each module is tested through its entry points, never by importing its subfolders, the way the backend's seam tests go through `app.request()`. A module's tests live in its `tests/` subfolder, and nothing outside a test imports from a `tests/` folder. There is no percentage coverage threshold yet.
 
-The backend stays the only authority for business rules (ADR 0010), so the app carries no copy of them: it shows the backend's rejection. No context provider holds the database or the auth client until a test needs one, since a parameter is enough for a repository and the clients are module singletons.
+The backend stays the only authority for business rules (ADR 0010), so the app carries no copy of them: it shows the backend's rejection. The app makes no context provider of its own for the database or the auth client until a test needs one, since a parameter is enough for a repository and the clients are module singletons. The one provider that stays is PowerSync's own `PowerSyncContext`, which `@powersync/react`'s hooks read; `core/sync` exports it and the root layout mounts it.
 
-We chose this because the app is still one feature (Preferences) and every later feature will copy whatever exists. As built, its source was split by file type, its screen ran its own SQL including the version bump, and three files imported Supabase, so the sync rule lived in two places and nothing said where new code goes. The rules follow the `setup-ts-deep-modules` skill's principles with two changes: two module roots (`features/` and `core/`) instead of one `packages/` folder, and the convention lives here and in the coding standards rather than in a separate README.
+We chose this because the app is still one feature (Preferences) and every later feature will copy whatever exists. As built, its source was split by file type, its screen ran its own SQL including the version bump, and three files besides the Supabase client imported it, so the sync rule lived in two places and nothing said where new code goes. The rules follow the `setup-ts-deep-modules` skill's principles with two changes: two module roots (`features/` and `core/`) instead of one `packages/` folder, and the convention lives here and in the coding standards rather than in a separate README.
 
 ## Enforcement
 
-| Rule                                                                                                 | Enforced by                                      |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Outside a module, import only its entry points (module privacy)                                      | dependency-cruiser                               |
-| `core/` never imports a feature; `app/` imports only feature and `core/` entry points (layering)     | dependency-cruiser                               |
-| No dependency cycles                                                                                 | dependency-cruiser                               |
-| Nothing outside a test imports a `tests/` folder; tests reach their module only through entry points | dependency-cruiser                               |
-| Only `data/` folders and `core/sync` import the PowerSync database module                            | dependency-cruiser                               |
-| Only `core/auth` imports Supabase                                                                    | dependency-cruiser                               |
-| Screens and components import no `data/` folder                                                      | dependency-cruiser                               |
-| Only `core/api` calls `fetch`                                                                        | ESLint `no-restricted-globals`                   |
-| Every local write goes through `localWrite`                                                          | review-only, backed by `core/sync`'s entry tests |
-| Route files in `app/` are one line                                                                   | review-only                                      |
-| Hooks own data state; a screen keeps only UI state                                                   | review-only                                      |
-| A repository takes the database as a parameter; no database or auth-client provider                  | review-only                                      |
-| Modules are flat                                                                                     | review-only                                      |
-| Code moves to `core/` only when a second feature needs it                                            | review-only                                      |
-| The app holds no copy of the backend's business rules                                                | review-only                                      |
+| Rule                                                                                                  | Enforced by                                                                                                   |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Outside a module, import only its entry points (module privacy)                                       | dependency-cruiser                                                                                            |
+| `core/` never imports a feature; `app/` imports only feature and `core/` entry points (layering)      | dependency-cruiser                                                                                            |
+| No dependency cycles                                                                                  | dependency-cruiser                                                                                            |
+| Nothing outside a test imports a `tests/` folder; tests reach their module only through entry points  | dependency-cruiser                                                                                            |
+| Only `data/` folders and `core/sync` import PowerSync's packages or its database module               | dependency-cruiser                                                                                            |
+| Only `core/auth` imports Supabase                                                                     | dependency-cruiser                                                                                            |
+| Only a feature's `hooks/` imports its `data/` folder                                                  | dependency-cruiser                                                                                            |
+| Only `core/api` calls `fetch`                                                                         | ESLint `no-restricted-globals`, with `no-restricted-properties` for `globalThis.fetch` and `window.fetch`     |
+| Every local write goes through `localWrite`                                                           | review-only, narrowed to `data/` folders by the PowerSync import rule and backed by `core/sync`'s entry tests |
+| Route files in `app/` are one line; the root layout only composes `core/`'s providers and gate        | review-only                                                                                                   |
+| Hooks own data state; a screen keeps only UI state                                                    | review-only                                                                                                   |
+| A repository takes the database as a parameter; no provider of the app's own for the database or auth | review-only                                                                                                   |
+| Modules are flat                                                                                      | review-only                                                                                                   |
+| Code moves to `core/` only when a second feature needs it                                             | review-only                                                                                                   |
+| The app holds no copy of the backend's business rules                                                 | review-only                                                                                                   |
 
 #92 moves the code into this layout and turns the tool checks on, in `scripts/check.sh` and pre-commit.
 

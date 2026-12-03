@@ -23,11 +23,12 @@ The Expo app (`apps/app/src/`) is sliced by feature over a small core, per ADR 0
 | Code                                                        | Goes in                                                        |
 | ----------------------------------------------------------- | -------------------------------------------------------------- |
 | A route                                                     | `app/`, one line that renders a feature's screen               |
+| Providers and the auth gate around the navigator            | exported by `core/`, composed in `app/_layout.tsx`             |
 | A screen                                                    | a root file of `features/<name>/`, its entry point             |
 | A component used by one feature                             | `features/<name>/components/`                                  |
 | A hook holding data state                                   | `features/<name>/hooks/`                                       |
-| A repository and its tables                                 | `features/<name>/data/`, taking the database as a parameter    |
-| A feature's types and rules                                 | `features/<name>/model.ts`                                     |
+| A repository, its tables and its reactive queries           | `features/<name>/data/`, taking the database as a parameter    |
+| A feature's types and pure helpers                          | `features/<name>/model.ts`                                     |
 | What other features may use                                 | `features/<name>/index.ts` or another root file                |
 | The HTTP client, sync and `localWrite`, sign-in, UI, config | `core/api`, `core/sync`, `core/auth`, `core/ui`, `core/config` |
 | Code a second feature needs                                 | the `core/` area it belongs to                                 |
