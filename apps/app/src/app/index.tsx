@@ -54,7 +54,8 @@ function PreferencesForm({ prefs }: { prefs: PreferencesRecord }) {
     // so an empty first day goes up as null (Number('') would be 0, a valid Sunday) and is rejected there.
     // The local version bump matches the one the backend makes on applying this change, so a second save
     // queued before the download lands is made against this one, not against the same base.
-    const edited = Object.entries(draft ?? {}) as [keyof Draft, string][];
+    const saved: Partial<Draft> = draft ?? {};
+    const edited = Object.entries(saved) as [keyof Draft, string][];
     const values = edited.map(([key, value]) =>
       key === 'firstDay' ? (value.trim() === '' ? null : Number(value)) : value,
     );
@@ -62,7 +63,11 @@ function PreferencesForm({ prefs }: { prefs: PreferencesRecord }) {
       `UPDATE preferences SET ${edited.map(([key]) => `${columns[key]} = ?`).join(', ')}, version = version + 1 WHERE id = ?`,
       [...values, prefs.id],
     );
-    setDraft(null);
+    // Keep any edit made while the write was pending: drop only the fields this save wrote, as it wrote them.
+    setDraft((current) => {
+      const left = Object.entries(current ?? {}).filter(([key, value]) => saved[key as keyof Draft] !== value);
+      return left.length > 0 ? Object.fromEntries(left) : null;
+    });
   }
 
   return (
