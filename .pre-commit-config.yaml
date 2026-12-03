@@ -22,6 +22,19 @@ repos:
         entry: zizmor --offline --fix
         language: system
         files: ^\.github/workflows/[^/]+\.ya?ml$
+      # The app's ADR 0013 checks see the whole module graph, so they lint all of apps/app, not the changed files.
+      - id: app-boundaries
+        name: app boundaries (dependency-cruiser)
+        entry: pnpm --dir apps/app lint:boundaries
+        language: system
+        files: ^apps/app/
+        pass_filenames: false
+      - id: app-eslint
+        name: app eslint
+        entry: pnpm --dir apps/app lint
+        language: system
+        files: ^apps/app/
+        pass_filenames: false
       - id: shellcheck
         name: shellcheck
         entry: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d

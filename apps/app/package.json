@@ -9,7 +9,10 @@
     "android": "expo run:android",
     "powersync:assets": "powersync-web copy-assets --output public",
     "postinstall": "powersync-web copy-assets --output public",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "lint:boundaries": "depcruise src --config .dependency-cruiser.cjs",
+    "test": "vitest run"
   },
   "dependencies": {
     "@expo/metro-runtime": "~58.0.18",

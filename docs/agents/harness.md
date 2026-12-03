@@ -39,7 +39,11 @@ Root: None.
 
 Local-only: None.
 
+## App checks
+
+apps/app adds three tools, all pinned dev dependencies of the app: Vitest (its turn row's tests, `src/**/tests/`), dependency-cruiser (`.dependency-cruiser.cjs`, ADR 0013's import rules) and ESLint with typescript-eslint (`eslint.config.mjs`, only `core/api` calls `fetch`). The last two run as the `app-boundaries` and `app-eslint` pre-commit hooks over the whole app, so the `edit` and `full` rungs run them through the runner. ESLint fits here because the app pins TypeScript ~6.0.3, inside typescript-eslint's range.
+
 ## Declined
 
-Declined: ESLint: typescript-eslint requires typescript <6.1.0 and apps/backend pins 7.0.2
+Declined: ESLint in apps/backend: typescript-eslint requires typescript <6.1.0 and apps/backend pins 7.0.2
 Declined: shfmt: every tracked shell script is written by setup-harness or setup-skills; shfmt would rewrite all 5 (859 lines) and the next skills refresh would undo it

@@ -8,6 +8,7 @@ The standards every change in this repo is reviewed against. The `code-review` s
 - markdownlint-cli2 on every Markdown file outside `.claude/skills/` except `.github/pull_request_template.md`, per `.pre-commit-config.yaml` and the rules in `.markdownlint.jsonc` and `.markdownlint-cli2.jsonc`.
 - actionlint and zizmor (offline) on `.github/workflows/`, and ShellCheck on every shell script.
 - `tsc --noEmit` in each workspace member, and the backend's Vitest suite, which needs Postgres on 127.0.0.1:54322 (`pnpm db:start` locally).
+- In `apps/app`: its Vitest suite; dependency-cruiser for ADR 0013's import rules (`.dependency-cruiser.cjs`); and ESLint keeping `fetch` inside `core/api` (`eslint.config.mjs`). All three are pinned dev dependencies of the app.
 - prettier and markdownlint-cli2 are pinned pnpm dev dependencies in the root `package.json`; the other tool versions are pinned in `.claude/hooks/cloud-setup.sh`.
 - All of it runs through `scripts/check.sh` (the harness): `edit` after every Edit or Write, `turn` at every stop, `full` in the local gate.
 
