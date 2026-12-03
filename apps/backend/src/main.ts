@@ -24,7 +24,7 @@ const jobs = createJobs({ boss, clock, deferred: !fixedClock });
 if (!fixedClock) await jobs.startWorkers();
 
 const verifier = createJwtVerifier({ keys: remoteKeys(config.jwksUrl), issuer: config.issuer });
-const app = createApp({ clock, pool, verifier, jobs, ...(fixedClock ? { fixedClock } : {}) });
+const app = createApp({ clock, pool, verifier, jobs, corsOrigins: config.corsOrigins,...(fixedClock ? { fixedClock } : {}) });
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   console.log(`backend on :${info.port}, ${fixedClock ? `fixed Clock ${clock.now().toISOString()}` : 'system Clock'}`);

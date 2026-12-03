@@ -26,7 +26,7 @@ export type Stack = {
 };
 
 // A real throwaway Postgres, a local JWKS in place of Supabase's, and a fixed Clock.
-export async function createStack(): Promise<Stack> {
+export async function createStack(opts: { corsOrigins?: string[] } = {}): Promise<Stack> {
   const db = await createTestDatabase();
   const pool = new pg.Pool({ connectionString: db.url });
   const clock = new FixedClock(new Date(START));
@@ -40,7 +40,7 @@ export async function createStack(): Promise<Stack> {
   await boss.start();
   const jobs = createJobs({ boss, clock, deferred: false });
 
-  const app = createApp({ clock, pool, verifier, jobs, fixedClock: clock });
+  const app = createApp({ clock, pool, verifier, jobs, fixedClock: clock, ...(opts.corsOrigins ? { corsOrigins: opts.corsOrigins } : {}) });
 
   const sign = (key: CryptoKey) => async (sub: string, o: { issuer?: string; audience?: string } = {}) =>
     new SignJWT({})

@@ -10,6 +10,14 @@ describe('config', () => {
     expect(c.databaseUrl).toContain('54322');
   });
 
+  it('allows the Expo web origin by default and takes CORS_ORIGINS as a list', () => {
+    expect(loadConfig({}).corsOrigins).toEqual(['http://localhost:8081']);
+    expect(loadConfig({ CORS_ORIGINS: 'https://a.example, https://b.example' }).corsOrigins).toEqual([
+      'https://a.example',
+      'https://b.example',
+    ]);
+  });
+
   it('fixes the Clock when HUB_CLOCK_FIXED_AT is set', () => {
     expect(loadConfig({ HUB_CLOCK_FIXED_AT: '2026-12-03T07:00:00Z' }).fixedClockAt?.toISOString()).toBe(
       '2026-12-03T07:00:00.000Z',

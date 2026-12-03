@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import type pg from 'pg';
 import { provisionAccount } from './account.ts';
 import { applyChange } from './changes.ts';
@@ -14,6 +15,8 @@ export type AppDeps = {
   jobs: Jobs;
   // Present only when the backend runs on a fixed Clock: turns on the /test routes.
   fixedClock?: FixedClock;
+  // Origins allowed to call /v1 from a browser. Defaults to the Expo web dev server.
+  corsOrigins?: string[];
 };
 
 type Env = { Variables: { userId: string } };
@@ -25,6 +28,9 @@ export function createApp(deps: AppDeps) {
     console.error(err);
     return c.json({ error: 'internal' }, 500);
   });
+
+  // The web app runs on another origin; the cors middleware answers preflights before auth.
+  app.use('/v1/*', cors({ origin: deps.corsOrigins ?? ['http://localhost:8081'] }));
 
   const v1 = new Hono<Env>();
   v1.use('*', async (c, next) => {

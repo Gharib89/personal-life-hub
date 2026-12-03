@@ -5,6 +5,8 @@ export type Config = {
   issuer: string;
   // Set => the backend runs on a fixed Clock with test controls (local, CI). Unset => system Clock.
   fixedClockAt: Date | null;
+  // Browser origins allowed to call /v1 (CORS_ORIGINS, comma-separated).
+  corsOrigins: string[];
 };
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -23,5 +25,9 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     jwksUrl: env.SUPABASE_JWKS_URL ?? `${supabaseUrl}/auth/v1/.well-known/jwks.json`,
     issuer: env.SUPABASE_JWT_ISSUER ?? `${supabaseUrl}/auth/v1`,
     fixedClockAt,
+    corsOrigins: (env.CORS_ORIGINS ?? 'http://localhost:8081')
+      .split(',')
+      .map((o) => o.trim())
+      .filter((o) => o !== ''),
   };
 }
