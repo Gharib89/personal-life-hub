@@ -47,7 +47,7 @@ function PreferencesForm({ prefs }: { prefs: PreferencesRecord }) {
   // those keeps a field another device changed meanwhile from being written back with the value seen earlier.
   const [draft, setDraft] = useState<Partial<Draft> | null>(null);
   const shown = { ...toDraft(prefs), ...draft };
-  const edit = (patch: Partial<Draft>) => setDraft({ ...draft, ...patch });
+  const edit = (patch: Partial<Draft>) => setDraft((current) => ({ ...current, ...patch }));
 
   async function save() {
     // A local write; the connector uploads it with the row's version as its base. Validation is the backend's,
