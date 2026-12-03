@@ -13,10 +13,10 @@ ADR 0013 (`docs/adr/0013-the-expo-app-is-sliced-by-feature-over-a-small-core.md`
 - A module's root files are its public entry points; its subfolders are private, so import another module only through its root files.
 - Modules are flat: a module never contains another module.
 - Screens and components do no data access (no SQL, Supabase, PowerSync, `fetch` or `data/` import); a screen may keep UI state such as a form draft in `useState`.
-- Hooks own data state and call the feature's repository and reactive queries; only `hooks/` imports `data/`.
-- Only `data/` folders and `core/sync` import PowerSync (its packages or the database module), so a `useQuery` lives in `data/`; a repository takes the database as a parameter.
+- Hooks own data state: they take the database from `core/sync`'s `useDatabase`, pass it to the repository, and run its queries through `core/sync`'s reactive query hook; only `hooks/` imports `data/`.
+- Only `data/` folders and `core/sync` import PowerSync (its packages or the database module); the SQL lives in `data/`, the React hooks wrapping `@powersync/react` in `core/sync`; a repository takes the database as a parameter.
 - Every local write goes through `localWrite` in `core/sync`, which applies the version bump.
 - Only `core/auth` imports Supabase; only `core/api` calls `fetch` (`globalThis.fetch` and `window.fetch` included).
-- No context provider of the app's own for the database or the auth client until a test needs one; PowerSync's own `PowerSyncContext` comes from `core/sync`.
+- No context provider of the app's own for the database or the auth client until a test needs one; PowerSync's own `PowerSyncContext` is mounted by a provider component `core/sync` exports.
 - The backend owns business rules; the app keeps no copy of them.
 - Tests live in the module's `tests/`, import only its entry points, and nothing else imports a `tests/` folder.

@@ -18,21 +18,21 @@ The standards every change in this repo is reviewed against. The `code-review` s
 
 ## App layers
 
-The Expo app (`apps/app/src/`) is sliced by feature over a small core, per ADR 0013, which holds the rules and the tool that enforces each. Where new code goes:
+The Expo app (`apps/app/src/`) is sliced by feature over a small core, per ADR 0013, which holds the rules and the tool that enforces each. A module here is a feature or a `core/` area, not the glossary's **Module**. Where new code goes:
 
-| Code                                                        | Goes in                                                        |
-| ----------------------------------------------------------- | -------------------------------------------------------------- |
-| A route                                                     | `app/`, one line that renders a feature's screen               |
-| Providers and the auth gate around the navigator            | exported by `core/`, composed in `app/_layout.tsx`             |
-| A screen                                                    | a root file of `features/<name>/`, its entry point             |
-| A component used by one feature                             | `features/<name>/components/`                                  |
-| A hook holding data state                                   | `features/<name>/hooks/`                                       |
-| A repository, its tables and its reactive queries           | `features/<name>/data/`, taking the database as a parameter    |
-| A feature's types and pure helpers                          | `features/<name>/model.ts`                                     |
-| What other features may use                                 | `features/<name>/index.ts` or another root file                |
-| The HTTP client, sync and `localWrite`, sign-in, UI, config | `core/api`, `core/sync`, `core/auth`, `core/ui`, `core/config` |
-| Code a second feature needs                                 | the `core/` area it belongs to                                 |
-| A test                                                      | the module's `tests/`, importing only its entry points         |
+| Code                                                                                                | Goes in                                                        |
+| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| A route                                                                                             | `app/`, one line that renders a feature's screen               |
+| Providers and the auth gate around the navigator                                                    | exported by `core/`, composed in `app/_layout.tsx`             |
+| A screen                                                                                            | a root file of `features/<name>/`, its entry point             |
+| A component used by one feature                                                                     | `features/<name>/components/`                                  |
+| A hook holding data state                                                                           | `features/<name>/hooks/`                                       |
+| A repository, its tables and its query SQL                                                          | `features/<name>/data/`, taking the database as a parameter    |
+| A feature's types and pure helpers                                                                  | `features/<name>/model.ts`                                     |
+| What other features may use                                                                         | `features/<name>/index.ts` or another root file                |
+| The HTTP client; sync, `useDatabase`, the reactive query hook and `localWrite`; sign-in; UI; config | `core/api`, `core/sync`, `core/auth`, `core/ui`, `core/config` |
+| Code a second feature needs                                                                         | the `core/` area it belongs to                                 |
+| A test                                                                                              | the module's `tests/`, importing only its entry points         |
 
 ## Conventions a reviewer should know
 
