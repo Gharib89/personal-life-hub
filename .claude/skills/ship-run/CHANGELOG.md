@@ -7,6 +7,69 @@ released version. See
 
 <!-- version list -->
 
+## v0.83.0 (2026-12-03)
+
+### Features
+
+- **ship-run**: One clean-gate predicate decides every merge
+  ([#1521](https://github.com/Gharib89/skills/pull/1521),
+  [`f153ecf`](https://github.com/Gharib89/skills/commit/f153ecfcd2f12755f1b082ac25432c5dc3461c25))
+
+
+## v0.82.0 (2026-12-03)
+
+### Features
+
+- **ship-run**: Stop and retry once a subagent call past its time limit
+  ([#1517](https://github.com/Gharib89/skills/pull/1517),
+  [`785eb4f`](https://github.com/Gharib89/skills/commit/785eb4fa3aed885aa7ee446cba0a85a46de75b68))
+
+
+## v0.81.2 (2026-12-03)
+
+### Bug Fixes
+
+- **ship-run**: Grade PR threads and claims by author, not a pasted marker
+  ([#1516](https://github.com/Gharib89/skills/pull/1516),
+  [`64b5abf`](https://github.com/Gharib89/skills/commit/64b5abfc3c817d75185f536c7144f664f195054d))
+
+
+## v0.81.1 (2026-12-03)
+
+### Documentation
+
+- **ship-run**: Run a test subset through the parallel runner, and correct the runner's CPU claim
+  ([#1515](https://github.com/Gharib89/skills/pull/1515),
+  [`b672cb9`](https://github.com/Gharib89/skills/commit/b672cb91c643a285a0d7211cc685d88b19b1e340))
+
+
+## v0.81.0 (2026-12-02)
+
+### Features
+
+- **ship-run**: First prose cut, and each phase flip names the reference to re-read
+  ([#1512](https://github.com/Gharib89/skills/pull/1512),
+  [`10385bb`](https://github.com/Gharib89/skills/commit/10385bb354e03a181ab6a938a88718e716b34ae9))
+
+
+## v0.80.0 (2026-12-02)
+
+### Features
+
+- **ship-run**: Preserve unsaved work during cleanup
+  ([#1501](https://github.com/Gharib89/skills/pull/1501),
+  [`e205fa6`](https://github.com/Gharib89/skills/commit/e205fa638a836944a4b2f352ffa4a176bccfa2eb))
+
+
+## v0.79.0 (2026-12-02)
+
+### Features
+
+- **ship-run**: Ci-wait saves its answer, the unattended hand-back carries the gate summary, and
+  writers refuse stray trigger phrases ([#1502](https://github.com/Gharib89/skills/pull/1502),
+  [`fbdd78c`](https://github.com/Gharib89/skills/commit/fbdd78cc37bf1b29022829decb68c78e831f86bc))
+
+
 ## v0.78.2 (2026-12-02)
 
 ### Bug Fixes

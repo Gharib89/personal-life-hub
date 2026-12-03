@@ -14,8 +14,9 @@ Host: <github | ado>
 
 Carry: <comma-separated gitignored files copied one-way into the worktree, or None.>
 Bootstrap: <command run once after isolate in every lane, or None.>
+Disposable: <optional: comma-separated patterns for ignored output cleanup may discard with the worktree (`name/` a directory at any depth, any other pattern a basename glob), or None.>
 
-<!-- Only small dotfiles belong on Carry (.env, *.local); dependency install belongs to the local gate. -->
+<!-- Only small dotfiles belong on Carry (.env, *.local); dependency install belongs to the local gate. Dependency and cache output (node_modules/, __pycache__/) belongs on Disposable, never Carry. -->
 
 ## Local gate
 
@@ -34,6 +35,7 @@ Push policy: <e.g. one push per review round; minutes are metered, or Default.>
 ## Reviewers
 
 Self-review cap: <the most phase-4 self-review rounds a run spends, a whole number of 1 or more; 3 by default>
+<!-- Optional, beside the cap: `Subagent limit: <minutes>`, how long a subagent call runs before ship stops it and dispatches it once more, a whole number from 1 to 119; 30 where the line is absent. Write it only when the owner asks for another value. -->
 
 <!-- Below the `Self-review cap:` line, zero or more `### <name>` blocks, or the single line `None.` Trigger fixes how a round starts; brand decides nothing. -->
 
