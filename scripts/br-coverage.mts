@@ -19,10 +19,11 @@ export function bindingRules(table: PhaseTable, phase: number): string[] {
   return rules.sort();
 }
 
-// A test, describe or suite name opening a call such as `it(`, `it.each([...])(`
-// or `test.skip(`, in any quote style.
+// The name opening a test or describe call such as `it(`, `it.each([...])(` or
+// `it.each\`table\`(`, in any quote style. Not a method of something else
+// (`re.test(`), and not `.skip` or `.todo`: a test that does not run covers no rule.
 const testName =
-  /\b(?:it|test|describe)(?:\.\w+)*(?:\([^()]*\))?\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g;
+  /(?<![\w.$])(?:it|test|describe)(?:\.(?!skip\b|todo\b)\w+)*(?:\([^()]*\)|`[^`]*`)?\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g;
 const ruleId = /(?<![\w-])BR-\d{2}(?![\w-])/g;
 
 export function ruleIdsInTestNames(source: string): Set<string> {

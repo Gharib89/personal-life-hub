@@ -42,6 +42,22 @@ test('a near-miss id names no rule', () => {
   assert.deepEqual([...ruleIdsInTestNames(source)], []);
 });
 
+test('a skipped, todo or non-test call covers no rule', () => {
+  const source = `
+    it.skip('BR-01 skipped', () => {});
+    describe.skip('BR-02 skipped suite', () => {});
+    it.todo('BR-03 not written yet');
+    /BR/.test('BR-04 a regex test');
+    myit('BR-05 a lookalike', () => {});
+  `;
+  assert.deepEqual([...ruleIdsInTestNames(source)], []);
+});
+
+test('a tagged-template table names its test', () => {
+  const source = 'it.each`\n  a | b\n`("BR-06 adds $a and $b", () => {});';
+  assert.deepEqual([...ruleIdsInTestNames(source)], ['BR-06']);
+});
+
 test('the gaps are the binding rules with no test', () => {
   const sources = ["it('BR-04 keeps history', () => {})"];
   assert.deepEqual(coverage(table, 2, sources), {

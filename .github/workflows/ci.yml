@@ -19,10 +19,6 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-env:
-  # One instant for the backend Clock and the browser: 09:00 in Cairo.
-  HUB_CLOCK_FIXED_AT: '2026-12-03T07:00:00.000Z'
-
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -54,6 +50,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
+      - run: node --test scripts/br-coverage.test.mts
       - name: BR coverage
         env:
           TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
@@ -78,7 +75,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm db:start
       - run: pnpm sync:start
-      # Playwright starts the backend on HUB_CLOCK_FIXED_AT and the web app.
+      # Playwright starts the backend on the instant e2e/playwright.config.ts fixes, and the web app.
       - run: pnpm e2e
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

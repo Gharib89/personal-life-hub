@@ -3,9 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 // The web E2E runs against the local stack: Supabase and PowerSync already up
 // (`pnpm db:start`, `pnpm sync:start`), the backend and the web app started here.
 // The backend Clock and the browser clock are frozen at the same instant, a
-// Cairo morning (spec #33: time is never read from the host in a test).
-export const FIXED_AT =
-  process.env.HUB_CLOCK_FIXED_AT ?? '2026-12-03T07:00:00.000Z';
+// Cairo morning, 09:00 (spec #33: time is never read from the host in a test).
+export const FIXED_AT = '2026-12-03T07:00:00.000Z';
 export const BACKEND_URL = 'http://127.0.0.1:8787';
 export const SUPABASE_URL = 'http://127.0.0.1:54321';
 
