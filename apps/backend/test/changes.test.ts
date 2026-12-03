@@ -34,7 +34,7 @@ async function prefs(sub: string) {
 }
 
 describe('POST /v1/changes applied', () => {
-  it('applies a Preference change, bumps the version and stamps the Clock time', async () => {
+  it('applies a Preferences change, bumps the version and stamps the Clock time', async () => {
     const u = await newUser();
     s.clock.set(new Date('2026-12-05T10:00:00Z'));
     const res = await patch(u, { display_name: '  Karim  ', time_zone: 'Africa/Cairo', first_day_of_week: 6 });
@@ -52,7 +52,7 @@ describe('POST /v1/changes applied', () => {
     expect(row.updated_at.toISOString()).toBe('2026-12-05T10:00:00.000Z');
   });
 
-  it('applies each of the remaining Preference fields', async () => {
+  it('applies each of the remaining Preferences fields', async () => {
     const u = await newUser();
     const res = await patch(u, { temperature_unit: 'fahrenheit', base_currency: 'EGP' });
     expect(res.status).toBe(200);
@@ -67,7 +67,7 @@ describe('POST /v1/changes applied', () => {
   });
 });
 
-describe('POST /v1/changes sync conflict', () => {
+describe('POST /v1/changes Sync Conflict', () => {
   it('answers 409 with the current version when the base is stale, and changes nothing', async () => {
     const u = await newUser();
     await patch(u, { display_name: 'first' }, 1);
@@ -131,7 +131,7 @@ describe('POST /v1/changes rejected', () => {
     await rejected(await patch(u, { display_name: 'x' }, 'one'), 'missing_base_version');
   });
 
-  it("rejects a change to another user's row and does not touch it", async () => {
+  it("rejects a change to another User's row and does not touch it", async () => {
     const mallory = await newUser();
     const victim = await newUser();
     const res = await s.call(
@@ -206,6 +206,7 @@ describe('POST /v1/changes when the database is unreachable', () => {
       pool: deadPool,
       verifier: async () => ({ sub: u.sub }),
       jobs: s.jobs,
+      corsOrigins: [],
     });
     const res = await app.request('/v1/changes', {
       method: 'POST',
@@ -226,6 +227,7 @@ describe('POST /v1/changes when the database is unreachable', () => {
       pool: deadPool,
       verifier: async () => ({ sub: randomUUID() }),
       jobs: s.jobs,
+      corsOrigins: [],
     });
     const res = await app.request('/v1/account', { method: 'POST', headers: { authorization: 'Bearer x' } });
     await deadPool.end();

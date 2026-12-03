@@ -35,16 +35,18 @@ function SyncStatus() {
 }
 
 function PreferencesForm({ prefs }: { prefs: PreferencesRecord }) {
-  // The draft is the user's unsaved edits; null shows the synced row.
+  // The draft is the User's unsaved edits; null shows the synced row.
   const [draft, setDraft] = useState<Draft | null>(null);
   const shown = draft ?? toDraft(prefs);
   const edit = (patch: Partial<Draft>) => setDraft({ ...shown, ...patch });
 
   async function save() {
-    // A local write; the connector uploads it with the row's version as its base. Validation is the backend's.
+    // A local write; the connector uploads it with the row's version as its base. Validation is the backend's,
+    // so an empty first day goes up as null (Number('') would be 0, a valid Sunday) and is rejected there.
+    const firstDay = shown.firstDay.trim() === '' ? null : Number(shown.firstDay);
     await powersync.execute(
       `UPDATE preferences SET display_name = ?, time_zone = ?, first_day_of_week = ?, temperature_unit = ?, base_currency = ? WHERE id = ?`,
-      [shown.displayName, shown.timeZone, Number(shown.firstDay), shown.unit, shown.currency, prefs.id],
+      [shown.displayName, shown.timeZone, firstDay, shown.unit, shown.currency, prefs.id],
     );
     setDraft(null);
   }

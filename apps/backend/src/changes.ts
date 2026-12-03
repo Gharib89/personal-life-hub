@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import type { Clock } from './clock/clock.ts';
+import { withTransaction } from './db.ts';
 import {
   isUuid,
   validBaseCurrency,
@@ -9,18 +10,34 @@ import {
   validTimeZone,
 } from './validation.ts';
 
+export type RejectionReason =
+  | 'malformed_request'
+  | 'unsupported_table'
+  | 'unsupported_op'
+  | 'not_your_row'
+  | 'missing_base_version'
+  | 'no_changes'
+  | 'unknown_field'
+  | 'not_found'
+  | 'invalid_display_name'
+  | 'invalid_time_zone'
+  | 'invalid_first_day_of_week'
+  | 'invalid_temperature_unit'
+  | 'invalid_base_currency';
+
 // The write API's three answers (ADR 0010). A transient fault is none of them:
 // it is thrown, and the HTTP layer turns it into a 5xx.
 export type ChangeResult =
   | { status: 200; body: { outcome: 'applied'; version: number } }
   | { status: 409; body: { outcome: 'sync_conflict'; currentVersion: number } }
-  | { status: 422; body: { outcome: 'rejected'; reason: string } };
+  | { status: 422; body: { outcome: 'rejected'; reason: RejectionReason } };
 
-const reject = (reason: string): ChangeResult => ({ status: 422, body: { outcome: 'rejected', reason } });
+const reject = (reason: RejectionReason): ChangeResult => ({ status: 422, body: { outcome: 'rejected', reason } });
 
-type Column = { name: string; check: (v: unknown) => unknown; reason: string };
+type Column = { name: string; check: (v: unknown) => unknown; reason: RejectionReason };
 
-// Preferences PATCH only in this ticket. Data keys are the column names PowerSync uploads.
+// Only Preferences PATCH is supported; other tables and ops are rejected.
+// Data keys are the column names PowerSync uploads.
 const preferenceColumns: Column[] = [
   { name: 'display_name', check: validDisplayName, reason: 'invalid_display_name' },
   { name: 'time_zone', check: validTimeZone, reason: 'invalid_time_zone' },
@@ -60,17 +77,11 @@ export async function applyChange(
     sets.push(`${column.name} = $${params.length}`);
   }
 
-  const client = await pool.connect();
-  try {
-    await client.query('begin');
+  return withTransaction(pool, async (client): Promise<ChangeResult> => {
     const found = await client.query('select version from preferences where id = $1 for update', [userId]);
     const row = found.rows[0] as { version: number } | undefined;
-    if (!row) {
-      await client.query('rollback');
-      return reject('not_found');
-    }
+    if (!row) return reject('not_found');
     if (row.version !== base) {
-      await client.query('rollback');
       return { status: 409, body: { outcome: 'sync_conflict', currentVersion: row.version } };
     }
     const version = row.version + 1;
@@ -80,12 +91,6 @@ export async function applyChange(
        where id = $${params.length}`,
       params,
     );
-    await client.query('commit');
     return { status: 200, body: { outcome: 'applied', version } };
-  } catch (err) {
-    await client.query('rollback').catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }

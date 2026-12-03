@@ -34,9 +34,20 @@ describe('the test control', () => {
     expect((await advance('')).status).toBe(400);
   });
 
+  it.each(['null', '[]', '"text"', '42'])('answers 400, not 500, for the JSON body %s', async (raw) => {
+    for (const path of ['/test/clock', '/test/clock/advance']) {
+      const res = await s.app.request(path, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: raw,
+      });
+      expect(res.status).toBe(400);
+    }
+  });
+
   it('is not mounted when the backend runs on the system Clock', async () => {
     const { createApp } = await import('../src/app.ts');
-    const app = createApp({ clock: s.clock, pool: s.pool, verifier: async () => ({ sub: 'x' }), jobs: s.jobs });
+    const app = createApp({ clock: s.clock, pool: s.pool, verifier: async () => ({ sub: 'x' }), jobs: s.jobs, corsOrigins: [] });
     expect((await app.request('/test/clock', { method: 'POST', body: '{}' })).status).toBe(404);
     expect((await app.request('/test/clock/advance', { method: 'POST', body: '{}' })).status).toBe(404);
   });
@@ -98,5 +109,21 @@ describe('domain jobs on a fixed Clock', () => {
     await new Promise((r) => setTimeout(r, 300));
     expect(ran).toEqual([]);
     expect(await s.jobs.pending('probe-idle')).toBe(1);
+  });
+
+  // Keep last: a failed job may be retried by pg-boss on a later advance.
+  it('does not strand the rest of the batch when a handler throws, and reports the failure', async () => {
+    const done: unknown[] = [];
+    await s.jobs.register('probe-throws', async (payload) => {
+      if ((payload as { n: number }).n === 1) throw new Error('handler blew up');
+      done.push(payload);
+    });
+    await s.call('POST', '/test/clock', { at: '2026-12-03T07:00:00Z' });
+    await s.jobs.schedule('probe-throws', new Date('2026-12-03T07:00:00Z'), { n: 1 });
+    await s.jobs.schedule('probe-throws', new Date('2026-12-03T07:00:00Z'), { n: 2 });
+
+    const res = await advance('2026-12-03T08:00:00Z');
+    expect(res.status).toBe(500);
+    expect(done).toEqual([{ n: 2 }]);
   });
 });

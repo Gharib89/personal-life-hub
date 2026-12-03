@@ -2,7 +2,8 @@ import { serve } from '@hono/node-server';
 import pg from 'pg';
 import { PgBoss } from 'pg-boss';
 import { createApp } from './app.ts';
-import { createJwtVerifier, remoteKeys } from './auth.ts';
+import { createRemoteJWKSet } from 'jose';
+import { createJwtVerifier } from './auth.ts';
 import { FixedClock } from './clock/adapters/fixed-clock.ts';
 import { SystemClock } from './clock/adapters/system-clock.ts';
 import { loadConfig } from './config.ts';
@@ -23,7 +24,7 @@ await boss.start();
 const jobs = createJobs({ boss, clock, deferred: !fixedClock });
 if (!fixedClock) await jobs.startWorkers();
 
-const verifier = createJwtVerifier({ keys: remoteKeys(config.jwksUrl), issuer: config.issuer });
+const verifier = createJwtVerifier({ keys: createRemoteJWKSet(new URL(config.jwksUrl)), issuer: config.issuer });
 const app = createApp({ clock, pool, verifier, jobs, corsOrigins: config.corsOrigins,...(fixedClock ? { fixedClock } : {}) });
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {

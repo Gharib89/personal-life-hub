@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { Clock } from './clock/clock.ts';
+import { withTransaction } from './db.ts';
 import { validTimeZone } from './validation.ts';
 
 // Provisioning is idempotent: the first call for a User creates the User, default
@@ -14,9 +15,7 @@ export async function provisionAccount(
 ): Promise<{ created: boolean }> {
   const now = clock.now();
   const timeZone = validTimeZone(deviceTimeZone) ?? 'UTC';
-  const client = await pool.connect();
-  try {
-    await client.query('begin');
+  return withTransaction(pool, async (client) => {
     const inserted = await client.query(
       'insert into users (id, created_at) values ($1, $2) on conflict (id) do nothing',
       [userId, now],
@@ -40,12 +39,6 @@ export async function provisionAccount(
         [randomUUID(), userId, now],
       );
     }
-    await client.query('commit');
     return { created };
-  } catch (err) {
-    await client.query('rollback').catch(() => {});
-    throw err;
-  } finally {
-    client.release();
-  }
+  });
 }

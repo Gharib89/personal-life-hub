@@ -89,7 +89,8 @@ function stripSqlComments(source: string): string {
 
 const jsRules: [string, RegExp][] = [
   ['Date.now()', /(?<![\w$])Date\s*\.\s*now\s*\(/],
-  ['new Date()', /new\s+Date\s*\(\s*\)/],
+  // `new Date;` is valid JS; only `new Date(<argument>)` is allowed.
+  ['new Date()', /new\s+Date(?![\w$])(?!\s*\(\s*[^\s)])/],
   ['Date()', /(?<![\w$.])Date\s*\(\s*\)/],
   ['Temporal.Now', /(?<![\w$])Temporal\s*\.\s*Now\b/],
 ];
@@ -100,7 +101,13 @@ const sqlRules: [string, RegExp][] = [
   ['CURRENT_DATE', /(?<![\w$])current_date(?![\w$])/i],
   ['CURRENT_TIMESTAMP', /(?<![\w$])current_timestamp(?![\w$])/i],
   ['CURRENT_TIME', /(?<![\w$])current_time(?![\w$])/i],
+  ['LOCALTIME', /(?<![\w$])localtime(?![\w$])/i],
   ['LOCALTIMESTAMP', /(?<![\w$])localtimestamp(?![\w$])/i],
+  // Special date/time input strings: 'now'::timestamptz, timestamp 'now', date 'today'.
+  [
+    "'now' literal",
+    /(?<![\w$])(?:timestamptz|timestamp|timetz|time|date)\s+'(?:now|today|tomorrow|yesterday)'|'(?:now|today|tomorrow|yesterday)'\s*::/i,
+  ],
   ['clock_timestamp()', /(?<![\w$])(clock|statement|transaction)_timestamp\s*\(/i],
 ];
 

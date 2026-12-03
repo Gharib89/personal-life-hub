@@ -1,4 +1,4 @@
-import { createRemoteJWKSet, jwtVerify } from 'jose';
+import { jwtVerify } from 'jose';
 import type { JWTVerifyGetKey } from 'jose';
 import { isUuid } from './validation.ts';
 
@@ -16,11 +16,7 @@ export function createJwtVerifier(opts: {
       issuer: opts.issuer,
       audience: opts.audience ?? 'authenticated',
     });
-    if (!isUuid(payload.sub)) throw new Error('token subject is not a user id');
+    if (!isUuid(payload.sub)) throw new Error('token subject is not a User id');
     return { sub: payload.sub.toLowerCase() };
   };
-}
-
-export function remoteKeys(jwksUrl: string): JWTVerifyGetKey {
-  return createRemoteJWKSet(new URL(jwksUrl));
 }

@@ -25,6 +25,20 @@ describe('the time guard matcher', () => {
     ['now() in SQL held in a string', "pool.query('select now()');"],
     ['CURRENT_DATE in a template string', 'pool.query(`select * from t where d = current_date`);'],
     ['Temporal.Now', 'const n = Temporal.Now.instant();'],
+    ['new Date without parentheses', 'const d = new Date;'],
+    ['new Date without parentheses before a newline', 'const d = new Date\nfoo();'],
+    ['new Date without parentheses at the end', 'const d = new Date'],
+    ["the 'now' special literal cast", "pool.query(\"select 'now'::timestamptz\");"],
+    ["a typed 'today' literal", "pool.query(\"select date 'today'\");"],
+    ["a typed 'now' literal", "pool.query(\"select timestamp 'now'\");"],
+    ["'tomorrow' cast to date", "pool.query(`select 'tomorrow'::date`);"],
+    ["'yesterday' cast to timestamp", 'pool.query("select \'yesterday\'::timestamp");'],
+    ['localtime in SQL', "pool.query('select localtime');"],
+    ['localtimestamp in SQL', "pool.query('select localtimestamp');"],
+    ['current_time in SQL', "pool.query('select current_time');"],
+    ['clock_timestamp() in SQL', "pool.query('select clock_timestamp()');"],
+    ['statement_timestamp() in SQL', "pool.query('select statement_timestamp()');"],
+    ['transaction_timestamp() in SQL', "pool.query('select transaction_timestamp()');"],
   ])('flags %s', (_name, snippet) => {
     expect(findTimeReadsInTs(snippet).length).toBeGreaterThan(0);
   });
@@ -38,6 +52,15 @@ describe('the time guard matcher', () => {
     ['Date.parse', 'const t = Date.parse(iso);'],
     ['a method named now on another object', 'const t = clock.now();'],
     ['an identifier ending in Date()', 'const d = makeDate();'],
+    ['new Date( with an argument on the next line', 'const d = new Date(\n  iso);'],
+    ['new DateTimeFormat', 'const f = new DateTimeFormat();'],
+    ['new Date without parentheses in a comment', '// new Date;\nconst a = 1;'],
+    ['a column named nowhere', "pool.query('select nowhere from t');"],
+    ['an identifier localtime_offset', "pool.query('select localtime_offset from t');"],
+    ['a localtime code identifier', 'const localtime = 1;'],
+    ["a plain 'now' string value", "const status = 'now';"],
+    ["a plain 'today' label", "const label = 'today';"],
+    ["a 'now' literal in a comment", "// select 'now'::timestamptz\nconst a = 1;"],
   ])('does not flag %s', (_name, snippet) => {
     expect(findTimeReadsInTs(snippet)).toEqual([]);
   });
@@ -59,6 +82,17 @@ describe('the time guard matcher', () => {
     ['CURRENT_DATE', 'select CURRENT_DATE;'],
     ['CURRENT_TIMESTAMP', 'created_at timestamptz default current_timestamp'],
     ['clock_timestamp()', 'select clock_timestamp();'],
+    ['statement_timestamp()', 'select statement_timestamp();'],
+    ['transaction_timestamp()', 'select transaction_timestamp();'],
+    ['localtime', 'select localtime;'],
+    ['localtimestamp', 'select localtimestamp;'],
+    ['current_time', 'select current_time;'],
+    ["'now'::timestamptz", "select 'now'::timestamptz;"],
+    ["timestamp 'now'", "select timestamp 'now';"],
+    ["date 'today'", "select date 'today';"],
+    ["'tomorrow'::date", "select 'tomorrow'::date;"],
+    ["'yesterday'::timestamp", "select 'yesterday'::timestamp;"],
+    ["a default of 'now'::timestamptz", "created_at timestamptz default 'now'::timestamptz"],
   ])('flags %s in SQL', (_name, snippet) => {
     expect(findTimeReadsInSql(snippet).length).toBeGreaterThan(0);
   });
@@ -68,6 +102,10 @@ describe('the time guard matcher', () => {
     ['a block comment', '/* current_date */ create table t (id int);'],
     ['a column named current_date_x', 'create table t (current_date_x int);'],
     ['a function named know()', 'select know();'],
+    ['a column named nowhere', 'select nowhere from t;'],
+    ['a column named localtime_offset', 'create table t (localtime_offset int);'],
+    ["a 'now' text value", "insert into t (status) values ('now');"],
+    ["a 'now' literal in a comment", "-- 'now'::timestamptz\ncreate table t (id int);"],
   ])('does not flag %s in SQL', (_name, snippet) => {
     expect(findTimeReadsInSql(snippet)).toEqual([]);
   });

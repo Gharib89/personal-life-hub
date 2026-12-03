@@ -17,7 +17,7 @@ export class Connector implements PowerSyncBackendConnector {
   }
 
   // One queued change per backend call, each carrying the version it was made against.
-  // Applied, sync-conflict and rejected are all answers: the queue moves on (recording them is #68's).
+  // Applied, Sync Conflict and Rejected Change are all answers: the queue moves on (recording them is #68's).
   // Anything else is transient: throw, and PowerSync retries after its wait.
   async uploadData(db: AbstractPowerSyncDatabase): Promise<void> {
     const tx = await db.getNextCrudTransaction();

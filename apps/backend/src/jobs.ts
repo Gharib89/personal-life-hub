@@ -64,18 +64,23 @@ export function createJobs(deps: {
 
     async runDue() {
       let ran = 0;
+      const errors: unknown[] = [];
       for (const kind of handlers.keys()) {
+        // Large enough to take every queued job of a kind in one fetch (a test queue stays tiny).
         const batch = await boss.fetch<Envelope>(kind, { batchSize: 1000 });
         for (const job of batch) {
           try {
             if (await runJob(kind, job.data)) ran++;
             await boss.complete(kind, job.id);
           } catch (err) {
+            // Fail only this job and carry on, so the rest of the fetched batch is not stranded.
             await boss.fail(kind, job.id, { message: err instanceof Error ? err.message : String(err) });
-            throw err;
+            errors.push(err);
           }
         }
       }
+      if (errors.length === 1) throw errors[0];
+      if (errors.length > 1) throw new AggregateError(errors, `${errors.length} jobs failed`);
       return ran;
     },
 

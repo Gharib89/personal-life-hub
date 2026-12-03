@@ -40,7 +40,14 @@ export async function createStack(opts: { corsOrigins?: string[] } = {}): Promis
   await boss.start();
   const jobs = createJobs({ boss, clock, deferred: false });
 
-  const app = createApp({ clock, pool, verifier, jobs, fixedClock: clock, ...(opts.corsOrigins ? { corsOrigins: opts.corsOrigins } : {}) });
+  const app = createApp({
+    clock,
+    pool,
+    verifier,
+    jobs,
+    fixedClock: clock,
+    corsOrigins: opts.corsOrigins ?? ['http://localhost:8081'],
+  });
 
   const sign = (key: CryptoKey) => async (sub: string, o: { issuer?: string; audience?: string } = {}) =>
     new SignJWT({})

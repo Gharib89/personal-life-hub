@@ -15,8 +15,8 @@ export type AppDeps = {
   jobs: Jobs;
   // Present only when the backend runs on a fixed Clock: turns on the /test routes.
   fixedClock?: FixedClock;
-  // Origins allowed to call /v1 from a browser. Defaults to the Expo web dev server.
-  corsOrigins?: string[];
+  // Origins allowed to call /v1 from a browser.
+  corsOrigins: string[];
 };
 
 type Env = { Variables: { userId: string } };
@@ -30,7 +30,7 @@ export function createApp(deps: AppDeps) {
   });
 
   // The web app runs on another origin; the cors middleware answers preflights before auth.
-  app.use('/v1/*', cors({ origin: deps.corsOrigins ?? ['http://localhost:8081'] }));
+  app.use('/v1/*', cors({ origin: deps.corsOrigins }));
 
   const v1 = new Hono<Env>();
   v1.use('*', async (c, next) => {
@@ -65,21 +65,22 @@ export function createApp(deps: AppDeps) {
   // Test control: only when the backend runs on a fixed Clock (local, CI), never deployed.
   const fixed = deps.fixedClock;
   if (fixed) {
-    const readInstant = (value: unknown): Date | null => {
+    // The instant under `field` of a JSON object body; null for any other body or a bad instant.
+    const readInstant = (body: unknown, field: string): Date | null => {
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) return null;
+      const value = (body as Record<string, unknown>)[field];
       if (typeof value !== 'string' || value === '') return null;
       const at = new Date(value);
       return Number.isNaN(at.getTime()) ? null : at;
     };
     app.post('/test/clock', async (c) => {
-      const body = (await c.req.json().catch(() => ({}))) as { at?: unknown };
-      const at = readInstant(body.at);
+      const at = readInstant(await c.req.json().catch(() => undefined), 'at');
       if (!at) return c.json({ error: 'at must be an ISO instant' }, 400);
       fixed.set(at);
       return c.json({ now: fixed.now().toISOString() });
     });
     app.post('/test/clock/advance', async (c) => {
-      const body = (await c.req.json().catch(() => ({}))) as { to?: unknown };
-      const to = readInstant(body.to);
+      const to = readInstant(await c.req.json().catch(() => undefined), 'to');
       if (!to) return c.json({ error: 'to must be an ISO instant' }, 400);
       if (to.getTime() < fixed.now().getTime()) return c.json({ error: 'the Clock only advances' }, 400);
       fixed.advanceTo(to);
