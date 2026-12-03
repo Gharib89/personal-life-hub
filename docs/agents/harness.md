@@ -42,4 +42,4 @@ Local-only: None.
 ## Declined
 
 Declined: ESLint: typescript-eslint requires typescript <6.1.0 and apps/backend pins 7.0.2
-Declined: shfmt: no Go toolchain on the owner's machine, so every .sh edit would answer unavailable
+Declined: shfmt: every tracked shell script is written by setup-harness or setup-skills; shfmt would rewrite all 5 (859 lines) and the next skills refresh would undo it
