@@ -45,6 +45,9 @@ try {
   console.log(
     `${command === 'reset' ? 'reset and reseeded' : 'seeded'} the Cairo persona for ${seedDay(clock).today}; sign-in ${signIn}`,
   );
+} catch (err) {
+  console.error(err instanceof Error ? err.message : err);
+  process.exitCode = 1;
 } finally {
   await pool.end();
 }
