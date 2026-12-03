@@ -114,8 +114,10 @@ describe('domain jobs on a fixed Clock', () => {
   // Keep last: a failed job may be retried by pg-boss on a later advance.
   it('does not strand the rest of the batch when a handler throws, and reports the failure', async () => {
     const done: unknown[] = [];
+    let calls = 0;
+    // The first job run throws, whichever it is: pg-boss does not promise a fetch order.
     await s.jobs.register('probe-throws', async (payload) => {
-      if ((payload as { n: number }).n === 1) throw new Error('handler blew up');
+      if (++calls === 1) throw new Error('handler blew up');
       done.push(payload);
     });
     await s.call('POST', '/test/clock', { at: '2026-12-03T07:00:00Z' });
@@ -124,6 +126,6 @@ describe('domain jobs on a fixed Clock', () => {
 
     const res = await advance('2026-12-03T08:00:00Z');
     expect(res.status).toBe(500);
-    expect(done).toEqual([{ n: 2 }]);
+    expect(done).toHaveLength(1);
   });
 });
