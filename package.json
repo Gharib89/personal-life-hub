@@ -3,7 +3,7 @@
   "private": true,
   "packageManager": "pnpm@12.25.1",
   "scripts": {
-    "test": "pnpm --filter @hub/backend test",
+    "test": "pnpm --filter @hub/backend --filter @hub/app test",
     "typecheck": "pnpm --filter @hub/backend --filter @hub/app typecheck",
     "dev:backend": "pnpm --filter @hub/backend dev",
     "web": "pnpm --filter @hub/app web",

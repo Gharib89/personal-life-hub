@@ -36,8 +36,10 @@ Start the backend with `HUB_CLOCK_FIXED_AT=<ISO instant>` to fix its Clock. Then
 ## Checks
 
 ```sh
-pnpm test            # backend tests, against a throwaway database on the local Supabase Postgres
+pnpm test            # backend tests (against a throwaway database on the local Supabase Postgres) and app tests
 pnpm typecheck       # backend and app
+pnpm --filter @hub/app lint:boundaries   # the app's import rules (ADR 0013)
+pnpm --filter @hub/app lint              # only core/api calls fetch
 ```
 
-`scripts/check.sh` is the repo's check harness. It runs the Markdown checks; see [docs/agents/harness.md](docs/agents/harness.md).
+`scripts/check.sh` is the repo's check harness. It runs these checks plus the formatters and linters; see [docs/agents/harness.md](docs/agents/harness.md).
