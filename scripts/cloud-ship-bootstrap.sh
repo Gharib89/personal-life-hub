@@ -27,7 +27,8 @@ cd "$(git rev-parse --show-toplevel)"
 # install it when missing, `apt_install <package>` or a registry's own install
 # (`pipx install detect-secrets`).
 SCANNER=gitleaks
-SCANNER_INSTALL='apt_install gitleaks'
+# shellcheck disable=SC2016 # $HOME expands when the line is eval'd below
+SCANNER_INSTALL='GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1'
 # <<< setup-skills configuration
 
 # apt_install <package>...: sudo unless root; a fresh image may carry no
