@@ -1,0 +1,91 @@
+import type pg from 'pg';
+import type { Clock } from './clock/clock.ts';
+import {
+  isUuid,
+  validBaseCurrency,
+  validDisplayName,
+  validFirstDayOfWeek,
+  validTemperatureUnit,
+  validTimeZone,
+} from './validation.ts';
+
+// The write API's three answers (ADR 0010). A transient fault is none of them:
+// it is thrown, and the HTTP layer turns it into a 5xx.
+export type ChangeResult =
+  | { status: 200; body: { outcome: 'applied'; version: number } }
+  | { status: 409; body: { outcome: 'sync_conflict'; currentVersion: number } }
+  | { status: 422; body: { outcome: 'rejected'; reason: string } };
+
+const reject = (reason: string): ChangeResult => ({ status: 422, body: { outcome: 'rejected', reason } });
+
+type Column = { name: string; check: (v: unknown) => unknown; reason: string };
+
+// Preferences PATCH only in this ticket. Data keys are the column names PowerSync uploads.
+const preferenceColumns: Column[] = [
+  { name: 'display_name', check: validDisplayName, reason: 'invalid_display_name' },
+  { name: 'time_zone', check: validTimeZone, reason: 'invalid_time_zone' },
+  { name: 'first_day_of_week', check: validFirstDayOfWeek, reason: 'invalid_first_day_of_week' },
+  { name: 'temperature_unit', check: validTemperatureUnit, reason: 'invalid_temperature_unit' },
+  { name: 'base_currency', check: validBaseCurrency, reason: 'invalid_base_currency' },
+];
+
+export async function applyChange(
+  pool: pg.Pool,
+  clock: Clock,
+  userId: string,
+  input: unknown,
+): Promise<ChangeResult> {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) return reject('malformed_request');
+  const change = input as Record<string, unknown>;
+
+  if (change.table !== 'preferences') return reject('unsupported_table');
+  if (change.op !== 'PATCH') return reject('unsupported_op');
+  if (!isUuid(change.id) || change.id.toLowerCase() !== userId) return reject('not_your_row');
+  const base = change.baseVersion;
+  if (typeof base !== 'number' || !Number.isInteger(base) || base < 1) return reject('missing_base_version');
+
+  const data = change.data;
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return reject('malformed_request');
+  const entries = Object.entries(data);
+  if (entries.length === 0) return reject('no_changes');
+
+  const sets: string[] = [];
+  const params: unknown[] = [];
+  for (const [key, value] of entries) {
+    const column = preferenceColumns.find((c) => c.name === key);
+    if (!column) return reject('unknown_field');
+    const checked = column.check(value);
+    if (checked === null) return reject(column.reason);
+    params.push(checked);
+    sets.push(`${column.name} = $${params.length}`);
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    const found = await client.query('select version from preferences where id = $1 for update', [userId]);
+    const row = found.rows[0] as { version: number } | undefined;
+    if (!row) {
+      await client.query('rollback');
+      return reject('not_found');
+    }
+    if (row.version !== base) {
+      await client.query('rollback');
+      return { status: 409, body: { outcome: 'sync_conflict', currentVersion: row.version } };
+    }
+    const version = row.version + 1;
+    params.push(version, clock.now(), userId);
+    await client.query(
+      `update preferences set ${sets.join(', ')}, version = $${params.length - 2}, updated_at = $${params.length - 1}
+       where id = $${params.length}`,
+      params,
+    );
+    await client.query('commit');
+    return { status: 200, body: { outcome: 'applied', version } };
+  } catch (err) {
+    await client.query('rollback').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
