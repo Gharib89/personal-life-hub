@@ -16,6 +16,23 @@ The standards every change in this repo is reviewed against. The `code-review` s
 - `GLOSSARY.md`: the ubiquitous language. A term a change introduces or renames lands here; prose elsewhere uses the glossary's spelling.
 - `docs/agents/domain.md`: how the glossary and the ADRs in `docs/adr/` are kept, single-context.
 
+## App layers
+
+The Expo app (`apps/app/src/`) is sliced by feature over a small core, per ADR 0013, which holds the rules and the tool that enforces each. Where new code goes:
+
+| Code                                                        | Goes in                                                        |
+| ----------------------------------------------------------- | -------------------------------------------------------------- |
+| A route                                                     | `app/`, one line that renders a feature's screen               |
+| A screen                                                    | a root file of `features/<name>/`, its entry point             |
+| A component used by one feature                             | `features/<name>/components/`                                  |
+| A hook holding data state                                   | `features/<name>/hooks/`                                       |
+| A repository and its tables                                 | `features/<name>/data/`, taking the database as a parameter    |
+| A feature's types and rules                                 | `features/<name>/model.ts`                                     |
+| What other features may use                                 | `features/<name>/index.ts` or another root file                |
+| The HTTP client, sync and `localWrite`, sign-in, UI, config | `core/api`, `core/sync`, `core/auth`, `core/ui`, `core/config` |
+| Code a second feature needs                                 | the `core/` area it belongs to                                 |
+| A test                                                      | the module's `tests/`, importing only its entry points         |
+
 ## Conventions a reviewer should know
 
 - **PR body: seven sections, in order.** `## Why the change`, `## Change outline`, `## Special things to note`, `## Needs attention`, `## Verification`, `## Review`, `## Attribution`. Every body carries all seven, template or not, because ship writes the headings it does not find; a missing one is a finding, and `## Attribution` last is what keeps a section rewrite from swallowing the footer.
