@@ -27,11 +27,13 @@ export class Connector implements PowerSyncBackendConnector {
 
     for (const entry of tx.crud) {
       const baseVersion = entry.previousValues?.version;
+      // The device bumps version locally; the backend sets its own, so it is the base, never data.
+      const { version: _localVersion, ...data } = entry.opData ?? {};
       const answer = await sendChange(token, {
         table: entry.table,
         op: entry.op,
         id: entry.id,
-        data: entry.opData ?? {},
+        data,
         baseVersion: typeof baseVersion === 'number' ? baseVersion : undefined,
       });
       if (!answer) throw new Error(`backend unavailable for ${entry.table}/${entry.id}`);

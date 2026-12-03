@@ -43,9 +43,11 @@ function PreferencesForm({ prefs }: { prefs: PreferencesRecord }) {
   async function save() {
     // A local write; the connector uploads it with the row's version as its base. Validation is the backend's,
     // so an empty first day goes up as null (Number('') would be 0, a valid Sunday) and is rejected there.
+    // The local version bump matches the one the backend makes on applying this change, so a second save
+    // queued before the download lands is made against this one, not against the same base.
     const firstDay = shown.firstDay.trim() === '' ? null : Number(shown.firstDay);
     await powersync.execute(
-      `UPDATE preferences SET display_name = ?, time_zone = ?, first_day_of_week = ?, temperature_unit = ?, base_currency = ? WHERE id = ?`,
+      `UPDATE preferences SET display_name = ?, time_zone = ?, first_day_of_week = ?, temperature_unit = ?, base_currency = ?, version = version + 1 WHERE id = ?`,
       [shown.displayName, shown.timeZone, firstDay, shown.unit, shown.currency, prefs.id],
     );
     setDraft(null);
