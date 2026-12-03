@@ -2,45 +2,54 @@ import type {
   AbstractPowerSyncDatabase,
   PowerSyncBackendConnector,
 } from '@powersync/common';
-import { sendChange } from '../api/backend';
-import { config } from '../config';
-import { supabase } from '../lib/supabase';
+import type { Change, ChangeOutcome } from '../../api';
+import { config } from '../../config';
 
-async function accessToken(): Promise<string | null> {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) throw error;
-  return data.session?.access_token ?? null;
-}
+export type ConnectorOptions = {
+  /** The session's access token; null when signed out. Auth passes it in, so sync never imports auth. */
+  getToken: () => Promise<string | null>;
+  /** The write API call: `core/api`'s client `sendChange`. */
+  sendChange: (change: Change) => Promise<ChangeOutcome>;
+};
 
 export class Connector implements PowerSyncBackendConnector {
+  readonly getToken: ConnectorOptions['getToken'];
+  readonly sendChange: ConnectorOptions['sendChange'];
+
+  constructor({ getToken, sendChange }: ConnectorOptions) {
+    this.getToken = getToken;
+    this.sendChange = sendChange;
+  }
+
   async fetchCredentials() {
-    const token = await accessToken();
+    const token = await this.getToken();
     if (!token) return null;
     return { endpoint: config.powersyncUrl, token };
   }
 
   // One queued change per backend call, each carrying the version it was made against.
   // Applied, Sync Conflict and Rejected Change are all answers: the queue moves on (recording them is #68's).
-  // Anything else is transient: throw, and PowerSync retries after its wait.
+  // A transient outcome throws, and PowerSync retries after its wait.
   async uploadData(db: AbstractPowerSyncDatabase): Promise<void> {
     const tx = await db.getNextCrudTransaction();
     if (!tx) return;
-    const token = await accessToken();
-    if (!token) throw new Error('not signed in: upload deferred');
 
     for (const entry of tx.crud) {
       const baseVersion = entry.previousValues?.version;
-      // The row's previous version is the base; the locally bumped one is never sent, since the backend sets its own.
+      // The row's previous version is the base; the version localWrite bumped is never sent, since the
+      // backend sets its own.
       const { version: _localVersion, ...data } = entry.opData ?? {};
-      const answer = await sendChange(token, {
+      const answer = await this.sendChange({
         table: entry.table,
         op: entry.op,
         id: entry.id,
         data,
         baseVersion: typeof baseVersion === 'number' ? baseVersion : undefined,
       });
-      if (!answer)
-        throw new Error(`backend unavailable for ${entry.table}/${entry.id}`);
+      if (answer.outcome === 'transient')
+        throw new Error(
+          `upload deferred for ${entry.table}/${entry.id}: ${answer.reason}`,
+        );
       if (answer.outcome !== 'applied')
         console.warn('change not applied', entry.table, entry.id, answer);
     }

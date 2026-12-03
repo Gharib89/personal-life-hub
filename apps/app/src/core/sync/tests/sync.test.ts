@@ -1,0 +1,114 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PowerSyncDatabase } from '@powersync/node';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import type { Change, ChangeOutcome } from '../../api';
+import { AppSchema, Connector, localWrite } from '../index';
+
+let db: PowerSyncDatabase;
+
+// A row as the first download leaves it: in the local store, with nothing queued.
+async function downloaded(id: string, version: number) {
+  await db.execute(
+    'INSERT INTO preferences (id, display_name, time_zone, version) VALUES (?, ?, ?, ?)',
+    [id, 'Ann', 'UTC', version],
+  );
+  await (await db.getNextCrudTransaction())?.complete();
+}
+
+// The write API's version rule (ADR 0010): a change applies only against the row's current version.
+function backend(versions: Record<string, number>) {
+  const received: Change[] = [];
+  const rows: Record<string, Record<string, unknown>> = {};
+  const sendChange = async (change: Change): Promise<ChangeOutcome> => {
+    received.push(change);
+    const current = versions[change.id];
+    if (change.baseVersion !== current)
+      return { outcome: 'sync_conflict', currentVersion: current };
+    versions[change.id] = current + 1;
+    rows[change.id] = { ...rows[change.id], ...change.data };
+    return { outcome: 'applied', version: versions[change.id] };
+  };
+  return { received, rows, versions, sendChange };
+}
+
+const connectorFor = (sendChange: Connector['sendChange']) =>
+  new Connector({ getToken: async () => 'token-1', sendChange });
+
+beforeEach(async () => {
+  db = new PowerSyncDatabase({
+    schema: AppSchema,
+    database: {
+      dbFilename: 'sync.db',
+      dbLocation: mkdtempSync(join(tmpdir(), 'hub-sync-')),
+    },
+  });
+  await db.init();
+});
+
+afterEach(() => db.close());
+
+describe('localWrite', () => {
+  it('writes the values and bumps the local version', async () => {
+    await downloaded('p1', 1);
+    await localWrite(db, 'preferences', 'p1', { display_name: 'Alice' });
+    expect(
+      await db.get('SELECT display_name, version FROM preferences'),
+    ).toEqual({ display_name: 'Alice', version: 2 });
+  });
+
+  it('queues the change with the version it was made against', async () => {
+    await downloaded('p1', 1);
+    await localWrite(db, 'preferences', 'p1', { time_zone: 'Asia/Tokyo' });
+    const tx = await db.getNextCrudTransaction();
+    expect(tx?.crud.map((e) => [e.opData, e.previousValues])).toEqual([
+      [{ time_zone: 'Asia/Tokyo', version: 2 }, { version: 1 }],
+    ]);
+  });
+});
+
+describe('Connector', () => {
+  it('uploads two saves queued before the first download lands, both applied', async () => {
+    await downloaded('p1', 1);
+    const server = backend({ p1: 1 });
+    const connector = connectorFor(server.sendChange);
+
+    await localWrite(db, 'preferences', 'p1', { display_name: 'Alice' });
+    await localWrite(db, 'preferences', 'p1', { time_zone: 'Asia/Tokyo' });
+    await connector.uploadData(db);
+    await connector.uploadData(db);
+
+    expect(server.received.map((c) => [c.baseVersion, c.data])).toEqual([
+      [1, { display_name: 'Alice' }],
+      [2, { time_zone: 'Asia/Tokyo' }],
+    ]);
+    expect(server.rows.p1).toEqual({
+      display_name: 'Alice',
+      time_zone: 'Asia/Tokyo',
+    });
+    expect(server.versions.p1).toBe(3);
+    expect(await db.getNextCrudTransaction()).toBeNull();
+  });
+
+  it('keeps the change queued when the outcome is transient', async () => {
+    await downloaded('p1', 1);
+    await localWrite(db, 'preferences', 'p1', { display_name: 'Alice' });
+    const connector = connectorFor(async () => ({
+      outcome: 'transient',
+      reason: 'timed out after 15000 ms',
+    }));
+    await expect(connector.uploadData(db)).rejects.toThrow(/timed out/);
+    expect(await db.getNextCrudTransaction()).not.toBeNull();
+  });
+
+  it('hands PowerSync the token for its credentials', async () => {
+    const connector = connectorFor(async () => ({
+      outcome: 'transient',
+      reason: 'unused',
+    }));
+    expect(await connector.fetchCredentials()).toMatchObject({
+      token: 'token-1',
+    });
+  });
+});

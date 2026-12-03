@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
-import { config } from '../config';
+import { config } from '../../config';
 
 const isNative = Platform.OS !== 'web';
 
@@ -21,4 +21,11 @@ if (isNative) {
     if (state === 'active') supabase.auth.startAutoRefresh();
     else supabase.auth.stopAutoRefresh();
   });
+}
+
+/** The session's access token, null when signed out; what `core/api` and `core/sync` take as `getToken`. */
+export async function accessToken(): Promise<string | null> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+  return data.session?.access_token ?? null;
 }

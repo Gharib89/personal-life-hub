@@ -52,7 +52,7 @@ FULL_RUN='prek run --all-files'
 # selector that maps a path to tests by name; both are relative to the member,
 # and an empty one runs <tests>. An empty command is no check.
 TURN_ROWS='|workspace|package.json pnpm-lock.yaml pnpm-workspace.yaml|||
-apps/app/|app|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit||
+apps/app/|app|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit|pnpm exec vitest run|pnpm exec vitest related --run {files}
 apps/backend/|backend|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit|pnpm exec vitest run|pnpm exec vitest related --run {files}'
 # Extra checks on `full` only, one per line: <name>|<command>, from the root.
 FULL_ROWS=''

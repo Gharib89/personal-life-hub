@@ -2,6 +2,10 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput } from 'react-native';
 import type { TextInputProps } from 'react-native';
 
+/** The text to show the User for a failure. */
+export const message = (err: unknown) =>
+  err instanceof Error ? err.message : String(err);
+
 export function Field({ label, ...input }: { label: string } & TextInputProps) {
   return (
     <>

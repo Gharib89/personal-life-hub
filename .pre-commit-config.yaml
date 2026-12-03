@@ -22,6 +22,20 @@ repos:
         entry: zizmor --offline --fix
         language: system
         files: ^\.github/workflows/[^/]+\.ya?ml$
+      # Both lint all of apps/app, not the changed files: dependency-cruiser reads the whole module graph, and ESLint runs
+      # from apps/app, where the repo-root paths pre-commit passes do not resolve.
+      - id: app-boundaries
+        name: app boundaries (dependency-cruiser)
+        entry: pnpm --dir apps/app lint:boundaries
+        language: system
+        files: ^apps/app/
+        pass_filenames: false
+      - id: app-eslint
+        name: app eslint
+        entry: pnpm --dir apps/app lint
+        language: system
+        files: ^apps/app/
+        pass_filenames: false
       - id: shellcheck
         name: shellcheck
         entry: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d

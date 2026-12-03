@@ -39,7 +39,11 @@ Root: None.
 
 Local-only: None.
 
+## App checks
+
+apps/app runs three tools the backend does not: Vitest as the tests of its `scripts/check.sh` row, and dependency-cruiser (ADR 0013's import rules) and ESLint (only `core/api` calls `fetch`) as pre-commit hooks, which the `edit` and `full` rungs reach through the runner. The hooks lint the whole app, not the changed files: dependency-cruiser because the import rules read the whole module graph, and ESLint because it runs from `apps/app`, where the repo-root paths pre-commit passes do not resolve. ESLint fits the app alone: it pins TypeScript ~6.0.3, inside typescript-eslint's range, where the backend's 7.0.2 is not.
+
 ## Declined
 
-Declined: ESLint: typescript-eslint requires typescript <6.1.0 and apps/backend pins 7.0.2
+Declined: ESLint in apps/backend: typescript-eslint requires typescript <6.1.0 and apps/backend pins 7.0.2
 Declined: shfmt: every tracked shell script is written by setup-harness or setup-skills; shfmt would rewrite all 5 (859 lines) and the next skills refresh would undo it
