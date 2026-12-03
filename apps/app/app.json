@@ -1,0 +1,21 @@
+{
+  "expo": {
+    "name": "Personal Life Hub",
+    "slug": "personal-life-hub",
+    "version": "1.0.0",
+    "scheme": "personallifehub",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.gharib89.personallifehub"
+    },
+    "ios": {
+      "bundleIdentifier": "com.gharib89.personallifehub"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": ["expo-router"]
+  }
+}
