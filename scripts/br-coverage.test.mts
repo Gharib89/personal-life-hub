@@ -53,6 +53,35 @@ test('a skipped, todo or non-test call covers no rule', () => {
   assert.deepEqual([...ruleIdsInTestNames(source)], []);
 });
 
+test('a test in a skipped suite, a conditional test or a commented-out test covers no rule', () => {
+  const source = `
+    describe.skip('later', () => {
+      it('BR-01 inside a skipped suite', () => { call(1); });
+    });
+    it.skipIf(ci)('BR-02 skipped on a condition', () => {});
+    it.runIf(ci)('BR-03 run on a condition', () => {});
+    // it('BR-04 commented out', () => {});
+    /* it('BR-05 in a block comment', () => {}); */
+    const text = "it('BR-07 inside a string')";
+    it('BR-06 after the skipped suite', () => {});
+  `;
+  assert.deepEqual([...ruleIdsInTestNames(source)], ['BR-06']);
+});
+
+test('a name survives nested parens, line breaks and a // inside it', () => {
+  const source = `
+    it.each([f(1), g(2)])('BR-08 with nested calls', () => {});
+    it(\`BR-09 spans
+      two lines\`, () => {});
+    it('BR-10 fetches http://example.com', () => {});
+  `;
+  assert.deepEqual([...ruleIdsInTestNames(source)].sort(), [
+    'BR-08',
+    'BR-09',
+    'BR-10',
+  ]);
+});
+
 test('a tagged-template table names its test', () => {
   const source = 'it.each`\n  a | b\n`("BR-06 adds $a and $b", () => {});';
   assert.deepEqual([...ruleIdsInTestNames(source)], ['BR-06']);

@@ -19,17 +19,67 @@ export function bindingRules(table: PhaseTable, phase: number): string[] {
   return rules.sort();
 }
 
-// The name opening a test or describe call such as `it(`, `it.each([...])(` or
-// `it.each\`table\`(`, in any quote style. Not a method of something else
-// (`re.test(`), and not `.skip` or `.todo`: a test that does not run covers no rule.
+// The name opening a test or describe call such as `it(`, `it.each([f(1)])(` or
+// `it.each\`table\`(`, in any quote style; never a method of something else (`re.test(`).
 const testName =
-  /(?<![\w.$])(?:it|test|describe)(?:\.(?!skip\b|todo\b)\w+)*(?:\([^()]*\)|`[^`]*`)?\(\s*(['"`])((?:\\.|(?!\1).)*)\1/g;
+  /(?<![\w.$])(?:it|test|describe)(?:\.\w+)*(?:\((?:[^()]|\([^()]*\))*\)|`[^`]*`)?\(\s*(['"`])((?:\\[\s\S]|(?!\1)[\s\S])*)\1/g;
+// A call that may not run: it covers no rule, and neither does any test inside it.
+const notRun =
+  /(?<![\w.$])(?:it|test|describe)(?:\.\w+)*\.(?:skip|todo|skipIf|runIf)\b/g;
 const ruleId = /(?<![\w-])BR-\d{2}(?![\w-])/g;
 
+// `source` with each comment turned to spaces, and with `strings`, each string
+// and template literal's contents too; every offset stays where it was.
+function blank(source: string, strings: boolean): string {
+  const spaces = (s: string) => s.replace(/[^\n]/g, ' ');
+  let out = '';
+  let i = 0;
+  while (i < source.length) {
+    const c = source[i] ?? '';
+    const two = source.slice(i, i + 2);
+    if (two === '//' || two === '/*') {
+      const end = source.indexOf(two === '//' ? '\n' : '*/', i + 2);
+      const stop = end === -1 ? source.length : two === '//' ? end : end + 2;
+      out += spaces(source.slice(i, stop));
+      i = stop;
+    } else if (c === '"' || c === "'" || c === '`') {
+      let j = i + 1;
+      while (j < source.length && source[j] !== c)
+        j += source[j] === '\\' ? 2 : 1;
+      const body = source.slice(i + 1, j);
+      out += c + (strings ? spaces(body) : body) + (source[j] ?? '');
+      i = j + 1;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+
 export function ruleIdsInTestNames(source: string): Set<string> {
+  const code = blank(source, false);
+  const shape = blank(source, true); // no comment or literal: parens and names are code
+  let kept = code;
+  for (const m of shape.matchAll(notRun)) {
+    // The call runs to the close of its last argument list: `it.skipIf(c)('name', fn)`.
+    let end = m.index + m[0].length;
+    for (;;) {
+      const open = shape.slice(end).search(/\S/) + end;
+      if (shape[open] !== '(') break;
+      let depth = 0;
+      end = open;
+      do depth += shape[end] === '(' ? 1 : shape[end] === ')' ? -1 : 0;
+      while (depth > 0 && ++end < shape.length);
+      end++;
+    }
+    kept = kept.slice(0, m.index) + ' '.repeat(end - m.index) + kept.slice(end);
+  }
   const ids = new Set<string>();
-  for (const [, , name] of source.matchAll(testName))
-    for (const [id] of (name ?? '').matchAll(ruleId)) ids.add(id);
+  for (const m of kept.matchAll(testName)) {
+    if (shape[m.index] !== kept[m.index]) continue; // a call written inside a string
+    for (const [id] of (m[2] ?? '').matchAll(ruleId)) ids.add(id);
+  }
   return ids;
 }
 
