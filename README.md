@@ -33,6 +33,8 @@ Start the backend with `HUB_CLOCK_FIXED_AT=<ISO instant>` to fix its Clock. Then
 
 `pnpm sync:stop` stops PowerSync, and `pnpm exec supabase stop` stops Supabase.
 
+`pnpm seed` seeds the Cairo demo persona, and `pnpm seed:reset` rebuilds it; [docs/runbook.md](docs/runbook.md) says how, and how to reset the demo environment.
+
 ## Checks
 
 ```sh

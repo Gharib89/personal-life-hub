@@ -5,6 +5,8 @@
   "scripts": {
     "dev": "node --watch src/main.ts",
     "start": "node src/main.ts",
+    "seed": "node src/seed-cli.ts seed",
+    "seed:reset": "node src/seed-cli.ts reset",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },

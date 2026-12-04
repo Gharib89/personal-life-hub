@@ -1,0 +1,172 @@
+import type pg from 'pg';
+import { provisionUser } from './account.ts';
+import type { Clock } from './clock/clock.ts';
+import { withTransaction } from './db.ts';
+
+// The demo seed (spec #33, Deployment and seed data): one Cairo persona whose dates
+// follow the Clock's today, so the seeded day is always today. Each feature ticket
+// adds its own rows to seedRows, dated through seedDay, and its tables to resetSeed.
+
+export const PERSONA = {
+  id: 'c41a0000-0000-4000-8000-000000000001',
+  email: 'cairo.persona@example.com',
+  displayName: 'Nour',
+  timeZone: 'Africa/Cairo',
+} as const;
+
+// Every User the reset may delete: the persona, and the test accounts phase 3 adds.
+const SEEDED_USER_IDS: readonly string[] = [PERSONA.id];
+
+export const RESET_CONFIRMATION = 'reset-demo-seed';
+
+/** The persona's today on the Clock, and instants on days relative to it, in Cairo time. */
+export function seedDay(clock: Clock): {
+  today: string;
+  at: (dayOffset: number, hour: number, minute?: number) => Date;
+} {
+  const { year, month, day } = cairoWallClock(clock.now().getTime());
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return {
+    today: `${year}-${pad(month)}-${pad(day)}`,
+    at(dayOffset, hour, minute = 0) {
+      const wall = Date.UTC(year, month - 1, day + dayOffset, hour, minute);
+      // Twice, so a wall time on a summer-time change day takes that day's offset.
+      let instant = wall - cairoOffset(wall);
+      instant = wall - cairoOffset(instant);
+      return new Date(instant);
+    },
+  };
+}
+
+/** Seeds the persona. Idempotent: a persona already seeded is left as it is. */
+export async function seed(pool: pg.Pool, clock: Clock): Promise<void> {
+  await withTransaction(pool, (client) => seedRows(client, clock));
+}
+
+/**
+ * Deletes every row owned by the seeded Users, by user id and never by truncating, signs
+ * their devices out, and seeds again, in one transaction. Refuses unless `confirm` is
+ * exactly RESET_CONFIRMATION.
+ */
+export async function resetSeed(
+  pool: pg.Pool,
+  clock: Clock,
+  confirm: string | undefined,
+): Promise<void> {
+  if (confirm !== RESET_CONFIRMATION)
+    throw new Error(
+      `the seed reset deletes the demo data: confirm with "${RESET_CONFIRMATION}"`,
+    );
+  const ids = [...SEEDED_USER_IDS];
+  await withTransaction(pool, async (client) => {
+    // Children first, so no foreign key blocks a delete.
+    await client.query('delete from task_lists where user_id = any($1)', [ids]);
+    await client.query('delete from calendars where user_id = any($1)', [ids]);
+    await client.query('delete from preferences where id = any($1)', [ids]);
+    await client.query('delete from users where id = any($1)', [ids]);
+    // Supabase Auth keeps its sessions here; deleting them makes each device's next
+    // token refresh fail, which signs it out and clears its local rows before they
+    // can upload. A database without Supabase Auth (the tests') has no such table.
+    const { rows } = await client.query(
+      "select to_regclass('auth.sessions') is not null as present",
+    );
+    if (rows[0].present)
+      await client.query('delete from auth.sessions where user_id = any($1)', [
+        ids,
+      ]);
+    await seedRows(client, clock);
+  });
+}
+
+async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
+  await provisionUser(client, clock.now(), PERSONA.id, {
+    displayName: PERSONA.displayName,
+    timeZone: PERSONA.timeZone,
+    firstDayOfWeek: 6, // Saturday
+    temperatureUnit: 'celsius',
+    baseCurrency: 'EGP',
+  });
+}
+
+type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+
+/**
+ * Makes sure the persona can sign in: creates its Supabase Auth user with the persona's
+ * id through the Auth admin API, or finds it there already.
+ */
+export async function ensurePersonaSignIn(
+  opts: { supabaseUrl: string; secretKey: string; password: string },
+  fetcher: Fetcher = fetch,
+): Promise<'created' | 'exists'> {
+  const admin = {
+    apikey: opts.secretKey,
+    authorization: `Bearer ${opts.secretKey}`,
+  };
+  const res = await fetcher(`${opts.supabaseUrl}/auth/v1/admin/users`, {
+    method: 'POST',
+    headers: { ...admin, 'content-type': 'application/json' },
+    body: JSON.stringify({
+      id: PERSONA.id,
+      email: PERSONA.email,
+      password: opts.password,
+      email_confirm: true,
+    }),
+  });
+  if (res.ok) return 'created';
+  const body = await res.text();
+  if (res.status === 422 && body.includes('email_exists')) {
+    // The email is taken; it is the persona's only if the persona's id holds it, or the
+    // persona would sign in as another User and see none of its seed.
+    const mine = await fetcher(
+      `${opts.supabaseUrl}/auth/v1/admin/users/${PERSONA.id}`,
+      { method: 'GET', headers: admin },
+    );
+    if (!mine.ok && mine.status !== 404)
+      throw new Error(
+        `looking up the persona's sign-in failed: ${mine.status} ${await mine.text()}`,
+      );
+    if (
+      mine.ok &&
+      ((await mine.json()) as { email?: string }).email === PERSONA.email
+    )
+      return 'exists';
+    throw new Error(
+      `${PERSONA.email} belongs to another Supabase Auth user: delete it, then seed again`,
+    );
+  }
+  throw new Error(
+    `creating the persona's sign-in failed: ${res.status} ${body}`,
+  );
+}
+
+type WallClock = Record<
+  'year' | 'month' | 'day' | 'hour' | 'minute' | 'second',
+  number
+>;
+
+const cairoFormat = new Intl.DateTimeFormat('en-US', {
+  timeZone: PERSONA.timeZone,
+  hourCycle: 'h23',
+  year: 'numeric',
+  month: 'numeric',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: 'numeric',
+  second: 'numeric',
+});
+
+// What a Cairo wall clock reads at an instant, month 1 to 12.
+function cairoWallClock(instant: number): WallClock {
+  return Object.fromEntries(
+    cairoFormat
+      .formatToParts(new Date(instant))
+      .map((p) => [p.type, Number(p.value)]),
+  ) as WallClock;
+}
+
+// Cairo's offset from UTC at an instant, in milliseconds.
+function cairoOffset(instant: number): number {
+  const w = cairoWallClock(instant);
+  const wall = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second);
+  return wall - Math.floor(instant / 1000) * 1000;
+}

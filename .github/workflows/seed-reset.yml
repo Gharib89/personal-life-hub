@@ -1,0 +1,45 @@
+name: Seed reset
+
+# The guarded manual reset of the demo seed (spec #33; docs/runbook.md): deletes
+# the Cairo persona's rows by user id and reseeds them on the demo environment.
+# The reset itself refuses unless the confirmation input is exactly
+# reset-demo-seed. Sign every demo device out before running it.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type reset-demo-seed to delete and reseed the demo data'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: seed-reset
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --filter @hub/backend
+      - name: Reset the demo seed
+        env:
+          # Through env, never interpolated into the script.
+          CONFIRM: ${{ inputs.confirm }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          HUB_PERSONA_PASSWORD: ${{ secrets.HUB_PERSONA_PASSWORD }}
+        run: pnpm seed:reset --confirm "$CONFIRM"
