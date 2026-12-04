@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Field, Muted } from '../../../core/ui';
+import { Button, Field, message, Muted } from '../../../core/ui';
 import { toDraft } from '../model';
 import type { Draft, PreferencesRecord } from '../model';
 
@@ -17,9 +17,18 @@ export function PreferencesForm({
   const edit = (patch: Partial<Draft>) =>
     setDraft((current) => ({ ...current, ...patch }));
 
+  // A failed save keeps the draft, so pressing Save again retries the same edits.
+  const [error, setError] = useState<string | null>(null);
+
   async function onSave() {
     const saved: Partial<Draft> = draft ?? {};
-    await save(saved);
+    setError(null);
+    try {
+      await save(saved);
+    } catch (err: unknown) {
+      setError(message(err));
+      return;
+    }
     // Keep any edit made while the write was pending: drop only the fields this save wrote, as it wrote them.
     setDraft((current) => {
       const left = Object.entries(current ?? {}).filter(
@@ -65,6 +74,7 @@ export function PreferencesForm({
         onPress={onSave}
         disabled={draft === null}
       />
+      {error ? <Muted testID="save-error">{error}</Muted> : null}
       <Muted testID="version">version {prefs.version}</Muted>
     </>
   );
