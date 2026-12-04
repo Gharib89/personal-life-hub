@@ -56,7 +56,8 @@ afterEach(async () => {
   await screen.unmount();
 });
 
-// Fails only the local write's UPDATE, so the screen's reactive query keeps reading the real store.
+// Fails only the local write's UPDATE (the one statement `localWrite` in core/sync runs), so the screen's
+// reactive query keeps reading the real store.
 function failWrites(error: Error) {
   const execute = db.execute.bind(db);
   return vi
