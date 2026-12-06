@@ -1,7 +1,6 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
-import { Button, Field, message, styles } from '../../ui';
+import { Banner, Button, Field, Screen, Text, message } from '../../ui';
 import { supabase } from '../lib/supabase';
 
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
@@ -29,8 +28,8 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   }
 
   return (
-    <View style={styles.screen}>
-      <Text style={styles.title} testID="auth-title">
+    <Screen width="form" centered>
+      <Text variant="title" testID="auth-title">
         {signUp ? 'Create account' : 'Sign in'}
       </Text>
       <Field
@@ -45,16 +44,18 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         onChangeText={setPassword}
         secureTextEntry
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
         testID="auth-submit"
         title={signUp ? 'Sign up' : 'Sign in'}
         onPress={submit}
         disabled={busy}
       />
-      <Link href={signUp ? '/sign-in' : '/sign-up'} style={styles.muted}>
-        {signUp ? 'Have an account? Sign in' : 'New here? Create an account'}
+      <Link href={signUp ? '/sign-in' : '/sign-up'}>
+        <Text tone="accent">
+          {signUp ? 'Have an account? Sign in' : 'New here? Create an account'}
+        </Text>
       </Link>
-    </View>
+    </Screen>
   );
 }

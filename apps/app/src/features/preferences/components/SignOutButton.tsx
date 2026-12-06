@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { signOut } from '../../../core/auth';
-import { Button, message, Muted } from '../../../core/ui';
+import { Banner, Button, message } from '../../../core/ui';
 
 export function SignOutButton() {
   // An offline sign-out fails and keeps the session; say so rather than doing nothing.
@@ -9,13 +9,18 @@ export function SignOutButton() {
     <>
       <Button
         testID="sign-out"
+        kind="secondary"
         title="Sign out"
         onPress={() => {
           setError(null);
           signOut().catch((err: unknown) => setError(message(err)));
         }}
       />
-      {error ? <Muted testID="sign-out-error">{error}</Muted> : null}
+      {error ? (
+        <Banner testID="sign-out-error" tone="error">
+          {error}
+        </Banner>
+      ) : null}
     </>
   );
 }

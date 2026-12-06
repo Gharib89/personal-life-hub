@@ -1,0 +1,59 @@
+import Feather from '@expo/vector-icons/Feather';
+import { useIsRTL } from '../lib/direction';
+import { useTheme } from '../lib/theme';
+import type { Palette } from '../tokens';
+
+// Screens name an icon by meaning; the kit maps it to a Feather glyph (DESIGN.md, Icons).
+const GLYPHS = {
+  alert: 'alert-triangle',
+  arrow: 'arrow-right',
+  bell: 'bell',
+  calendar: 'calendar',
+  check: 'check',
+  chevron: 'chevron-right',
+  chevronDown: 'chevron-down',
+  close: 'x',
+  cloud: 'cloud',
+  grid: 'grid',
+  home: 'home',
+  inbox: 'inbox',
+  money: 'dollar-sign',
+  note: 'file-text',
+  plus: 'plus',
+  search: 'search',
+  settings: 'settings',
+  sun: 'sun',
+  sunrise: 'sunrise',
+  sunset: 'sunset',
+  tasks: 'check-square',
+} as const;
+
+export type IconName = keyof typeof GLYPHS;
+
+/** Icons that point along the reading direction, so they flip in right-to-left layout. */
+const DIRECTIONAL: ReadonlySet<IconName> = new Set(['arrow', 'chevron']);
+
+export function Icon({
+  name,
+  size,
+  tone = 'text',
+}: {
+  name: IconName;
+  size?: number;
+  tone?: keyof Palette;
+}) {
+  const { colors, iconSize } = useTheme();
+  const rtl = useIsRTL();
+  return (
+    <Feather
+      name={GLYPHS[name]}
+      size={size ?? iconSize}
+      color={colors[tone]}
+      style={
+        rtl && DIRECTIONAL.has(name)
+          ? { transform: [{ scaleX: -1 }] }
+          : undefined
+      }
+    />
+  );
+}

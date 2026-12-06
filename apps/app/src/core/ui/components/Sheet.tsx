@@ -1,0 +1,80 @@
+import type { ReactNode } from 'react';
+import { Modal, Pressable, View } from 'react-native';
+import { scrim } from '../tokens';
+import { useTheme } from '../lib/theme';
+import { Button } from './Button';
+import { Text } from './Text';
+
+/** A panel that rises from the bottom over a scrim. Pressing the scrim or the close button calls `onClose`. */
+export function Sheet({
+  visible,
+  title,
+  onClose,
+  closeLabel = 'Close',
+  children,
+}: {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  closeLabel?: string;
+  children?: ReactNode;
+}) {
+  const { colors, space, radius, control } = useTheme();
+  const corner = radius.lg + space.xs;
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={onClose}
+    >
+      <View
+        style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
+      >
+        <Pressable
+          aria-label={closeLabel}
+          onPress={onClose}
+          style={{
+            position: 'absolute',
+            top: 0,
+            bottom: 0,
+            start: 0,
+            end: 0,
+            backgroundColor: scrim,
+          }}
+        />
+        <View
+          role="dialog"
+          aria-label={title}
+          style={{
+            width: '100%',
+            maxWidth: control.sheetMaxWidth,
+            backgroundColor: colors.surface,
+            borderTopStartRadius: corner,
+            borderTopEndRadius: corner,
+            padding: space.lg,
+            paddingBottom: space.xl,
+            gap: space.md,
+          }}
+        >
+          <View
+            style={{
+              alignSelf: 'center',
+              ...control.sheetHandle,
+              borderRadius: control.sheetHandle.height / 2,
+              backgroundColor: colors.border,
+            }}
+          />
+          <Text variant="title">{title}</Text>
+          {children}
+          <Button
+            testID="sheet-close"
+            kind="secondary"
+            title={closeLabel}
+            onPress={onClose}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}

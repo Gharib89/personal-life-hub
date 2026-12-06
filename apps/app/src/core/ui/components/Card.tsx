@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import { moduleFrameSize, useGridColumns } from '../grid';
+import { useTheme } from '../lib/theme';
+import { Icon } from './Icon';
+import type { IconName } from './Icon';
+import { Text } from './Text';
+
+/**
+ * A card, and the static Module frame #39 places on a Layout. Given a `size` and the grid's width, it takes the
+ * frame size ADR 0015 gives that span and height at the window's column count; otherwise it sizes to content.
+ */
+export function Card({
+  title,
+  icon,
+  action,
+  size,
+  gridWidth,
+  children,
+  testID,
+}: {
+  title?: string;
+  icon?: IconName;
+  action?: ReactNode;
+  size?: { span: number; rows: number };
+  gridWidth?: number;
+  children?: ReactNode;
+  testID?: string;
+}) {
+  const { colors, space, radius, elevation, control } = useTheme();
+  const columns = useGridColumns();
+  const frame =
+    size && gridWidth !== undefined
+      ? moduleFrameSize(size, { columns, width: gridWidth })
+      : undefined;
+  return (
+    <View
+      testID={testID}
+      style={{
+        ...frame,
+        backgroundColor: colors.surface,
+        borderWidth: control.hairline,
+        borderColor: colors.border,
+        borderRadius: radius.lg,
+        padding: space.md,
+        gap: space.sm,
+        overflow: 'hidden',
+        boxShadow: elevation.card,
+      }}
+    >
+      {title ? (
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+        >
+          {icon ? <Icon name={icon} tone="accent" /> : null}
+          <Text variant="heading" style={{ flex: 1 }}>
+            {title}
+          </Text>
+          {action}
+        </View>
+      ) : null}
+      {children}
+    </View>
+  );
+}
