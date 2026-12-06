@@ -188,6 +188,12 @@ describe('controls', () => {
     );
     expect(root.textContent).not.toContain('Asia/Riyadh');
     await click(byTestId(root, 'tz'));
+    // ARIA allows an option only inside a listbox.
+    const listbox = root.querySelector('[role="listbox"]');
+    expect(
+      listbox?.querySelector('[role="option"][aria-selected="true"]')
+        ?.textContent,
+    ).toBe('Africa/Cairo');
     await click(byTestId(root, 'tz-option-Asia/Riyadh'));
     expect(onChange).toHaveBeenCalledWith('Asia/Riyadh');
     expect(root.textContent).not.toContain('Asia/Riyadh');
@@ -235,6 +241,24 @@ describe('controls', () => {
     expect(document.body.textContent).toContain('Pick one');
     await click(byTestId(document.body, 'sheet-close'));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('ListRow', () => {
+  it('is a button only when it can be pressed', async () => {
+    const onPress = vi.fn();
+    const root = await render(
+      <View>
+        <ListRow testID="static" title="Stand-up" />
+        <ListRow testID="link" title="Settings" onPress={onPress} />
+      </View>,
+    );
+    const still = byTestId(root, 'static');
+    expect(still.getAttribute('role')).toBeNull();
+    expect(still.getAttribute('aria-disabled')).toBeNull();
+    expect(byTestId(root, 'link').getAttribute('role')).toBe('button');
+    await click(byTestId(root, 'link'));
+    expect(onPress).toHaveBeenCalled();
   });
 });
 

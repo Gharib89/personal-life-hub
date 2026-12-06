@@ -3,8 +3,8 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
-// A source scan backing two of #103's rules: the token module is the only source of colours, spacing and type
-// sizes, and layout is direction-neutral (start/end, never left/right).
+// A source scan backing two of #103's rules: the token module is the only source of colours, spacing, radii,
+// border widths and type sizes, and layout is direction-neutral (start/end, never left/right).
 const SRC = fileURLToPath(new URL('../../..', import.meta.url));
 const TOKENS = 'core/ui/tokens.ts';
 
@@ -16,8 +16,8 @@ const files = (readdirSync(SRC, { recursive: true }) as string[])
 // not a palette colour, so it may be written as is.
 const COLOUR =
   /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|\w*[cC]olor\s*[:=]\s*\{?[^,;}]*['"`](?!transparent['"`])[a-zA-Z]+['"`]/;
-const SPACING =
-  /\b(fontSize|lineHeight|gap|rowGap|columnGap|padding\w*|margin\w*)\s*:\s*-?\.?\d/;
+const SIZE =
+  /\b(fontSize|lineHeight|gap|rowGap|columnGap|padding\w*|margin\w*|border\w*Radius|border\w*Width)\s*:\s*-?\.?\d/;
 const SIDED =
   /\b(margin|padding|border)(Left|Right)|\b(left|right)\s*:|textAlign\s*:\s*['"](left|right)['"]|\b(borderTop|borderBottom)(Left|Right)Radius/;
 
@@ -44,10 +44,12 @@ describe('the scan patterns', () => {
     [COLOUR, "borderColor: active ? colors.border : 'white',"],
     [COLOUR, 'color: `red`,'],
     [COLOUR, '<Icon color="black" />'],
-    [SPACING, 'padding: 12,'],
-    [SPACING, 'marginTop: -4,'],
-    [SPACING, 'lineHeight: .5,'],
-    [SPACING, 'fontSize: 15 }'],
+    [SIZE, 'padding: 12,'],
+    [SIZE, 'marginTop: -4,'],
+    [SIZE, 'lineHeight: .5,'],
+    [SIZE, 'borderRadius: 6,'],
+    [SIZE, 'borderBottomWidth: 1,'],
+    [SIZE, 'fontSize: 15 }'],
     [SIDED, 'marginLeft: space.md,'],
     [SIDED, 'left: 0,'],
     [SIDED, "textAlign: 'right',"],
@@ -63,8 +65,10 @@ describe('the scan patterns', () => {
     [COLOUR, 'color: `${colors.text}`,'],
     [COLOUR, '// #0f172a is the light text colour'],
     [COLOUR, ' * rgba() is written by react-native-web'],
-    [SPACING, 'padding: space.md,'],
-    [SPACING, 'gap: space.sm,'],
+    [SIZE, 'padding: space.md,'],
+    [SIZE, 'gap: space.sm,'],
+    [SIZE, 'borderRadius: radius.md,'],
+    [SIZE, 'borderWidth: control.hairline,'],
     [SIDED, 'marginStart: space.md,'],
     [SIDED, 'start: 0,'],
     [SIDED, '// left: 0 would break RTL'],
@@ -83,8 +87,8 @@ describe('the token module is the only source of style values', () => {
     expect(offenders(COLOUR, (f) => f !== TOKENS)).toEqual([]);
   });
 
-  it('has no spacing or type-size number outside core/ui', () => {
-    expect(offenders(SPACING, (f) => !f.startsWith('core/ui/'))).toEqual([]);
+  it('has no spacing, radius, border-width or type-size number outside core/ui', () => {
+    expect(offenders(SIZE, (f) => !f.startsWith('core/ui/'))).toEqual([]);
   });
 });
 

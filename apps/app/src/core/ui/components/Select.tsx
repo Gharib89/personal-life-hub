@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import type { Role } from 'react-native';
 import { useTheme } from '../lib/theme';
 import { Labelled } from './Field';
 import { Icon } from './Icon';
@@ -52,7 +53,9 @@ export function Select({
       </Pressable>
       {open ? (
         <View
-          role="list"
+          // ARIA allows an option only inside a listbox. React Native's Role type omits listbox; react-native-web
+          // passes it through to the DOM.
+          role={'listbox' as Role}
           style={{ ...frame, borderColor: colors.border, overflow: 'hidden' }}
         >
           {options.map((o) => {
