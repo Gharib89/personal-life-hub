@@ -4,6 +4,10 @@ One application for the things a person checks every day (calendar, tasks, notes
 
 ## People and accounts
 
+**Hub**:
+The system itself: the apps a **User** or **Guest** uses and the servers behind them. Its brand name, Morrow (مورو), is only what the User reads on screen; a rebrand never renames the Hub.
+_Avoid_: Platform, service, Morrow (in domain language)
+
 **User**:
 The one person a hub account belongs to. There is no sharing, delegation or family account.
 _Avoid_: Customer, member
@@ -134,7 +138,7 @@ One self-contained capability of the hub (Calendar, Tasks, Notes, Weather, Praye
 _Avoid_: Widget, app, card (for the capability)
 
 **Layout**:
-The arrangement of enabled Modules for one platform, web or mobile. A Layout shows or hides each enabled Module, at most once; hiding a Module on a Layout does not disable it.
+The arrangement of enabled Modules for one platform, web or mobile. A Layout shows or hides each enabled Module, at most once; hiding a Module on a Layout does not disable it. Each Module a Layout shows has the width and height the User gave it there. A Layout belongs to the platform, not to the screen: a phone's browser shows the web Layout, stacked in its order.
 _Avoid_: Dashboard (for the arrangement), view
 
 **Saved Location**:
