@@ -42,7 +42,7 @@ All of these pairs pass today.
 
 ## Type
 
-- **Font:** IBM Plex Sans for Latin text and IBM Plex Sans Arabic for Arabic, in weights 400, 500 and 600. The family stack is `IBM Plex Sans`, then `IBM Plex Sans Arabic`, so mixed text picks the right script without any per-string code.
+- **Font:** IBM Plex Sans for Latin text and IBM Plex Sans Arabic for Arabic, in weights 400, 500 and 600. On the web the family stack is IBM Plex Sans, then IBM Plex Sans Arabic, so the browser picks the face per glyph. Android and iOS take one family per text, so a text in Arabic script takes the Arabic face. Each weight is its own font file, chosen by family name and never by `fontWeight`.
 - **Arabic numerals:** they follow the language formatting that #38 sets up.
 
 | Style     | Size | Line height | Weight | Use                                     |
@@ -107,7 +107,7 @@ All components read the tokens through `useTheme`.
   - A title row with the icon in `accent` and the title in `heading`.
   - It fills its grid cell.
 - **Button:**
-  - `radius.md`, `space.sm` × `space.md + 2` padding, label in `body` 500, with an optional leading icon.
+  - `radius.md`, `space.sm` × `space.md` padding, label in `body` 500, with an optional leading icon.
   - Kinds:
     - primary: `accent` with `onAccent`;
     - secondary: `surfaceAlt` with `text` and a 1 px border;
@@ -137,7 +137,7 @@ All components read the tokens through `useTheme`.
   - The error state has a secondary "Try again" button.
 - **Sheet:**
   - A 45 % black scrim, and a `surface` panel at most 560 px wide.
-  - Top corners at `radius.lg + 4`, with a grab handle in `border`.
+  - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.
   - It rises from the bottom on every platform.
 
 ## Logo and name
