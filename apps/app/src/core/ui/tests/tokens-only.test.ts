@@ -59,6 +59,8 @@ describe('the scan patterns', () => {
   it.each([
     [COLOUR, 'backgroundColor: colors.surface,'],
     [COLOUR, "backgroundColor: active ? colors.surface : 'transparent',"],
+    [COLOUR, 'color: `transparent`,'],
+    [COLOUR, 'color: `${colors.text}`,'],
     [COLOUR, '// #0f172a is the light text colour'],
     [COLOUR, ' * rgba() is written by react-native-web'],
     [SPACING, 'padding: space.md,'],
