@@ -95,9 +95,8 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 
 All components read the tokens through `useTheme`.
 
-- **Screen:**
-  - A top bar on `surface` with a bottom border. It holds the wordmark, the search field (hidden on one-column screens), then the bell and settings icons at the end.
-  - Below it, the centred content column.
+- **Screen:** the `bg` background and the centred content column, with the grid's side padding. A form screen narrows the column to 480 px.
+- **Top bar (the dashboard's, #39):** on `surface` with a bottom border. It holds the wordmark, the search field (hidden on one-column screens), then the bell and settings icons at the end.
 - **Greeting header:**
   - The date in `textMuted`, gregorian · hijri.
   - The greeting in `display` 400.
@@ -129,8 +128,8 @@ All components read the tokens through `useTheme`.
 - **Badge:** pill-shaped, `caption` 500.
   - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour).
 - **Banner:** `radius.md`, `space.md` padding, a 4 px start border, and a leading icon.
-  - Info is on `accentSoft` with an `accent` border.
-  - Error is on `surfaceAlt` with a `danger` border.
+  - Info is on `accentSoft` with an `accent` border and icon.
+  - Error is on `surfaceAlt` with a `danger` border and icon, and its text in `text`.
 - **List row:** an optional leading element, a title with an optional caption subtitle, an optional trailing element and a chevron, and a 1 px `border` divider except on the last row.
 - **Empty, loading and error states:**
   - Centred, with an icon (inbox, the platform spinner in `accent`, alert in `danger`), a `heading` and a muted line.

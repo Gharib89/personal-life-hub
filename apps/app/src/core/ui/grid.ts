@@ -1,6 +1,9 @@
 import { useWindowDimensions } from 'react-native';
 import { grid } from './tokens';
 
+/** A Module's size on a Layout: columns wide and 80 px rows tall (ADR 0015). */
+export type ModuleSize = { span: number; rows: number };
+
 /** ADR 0015: 4 columns at >= 1024 px, 2 at 768-1023 px, 1 below. Columns follow the window, not the container. */
 export function gridColumns(windowWidth: number): number {
   if (windowWidth >= grid.breakpoints.four) return 4;
@@ -18,7 +21,7 @@ export function useGridColumns(): number {
  * screen still fits a narrow one.
  */
 export function moduleFrameSize(
-  { span, rows }: { span: number; rows: number },
+  { span, rows }: ModuleSize,
   { columns, width }: { columns: number; width: number },
 ): { width: number; height: number } {
   const cols = Math.max(1, Math.min(span, columns));

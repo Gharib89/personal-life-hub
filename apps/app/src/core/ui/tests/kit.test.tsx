@@ -27,6 +27,7 @@ import {
   Text,
 } from '../index';
 import { palettes } from '../tokens';
+import { rnWebColour } from './rn-web';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -47,7 +48,6 @@ async function render(element: ReactNode) {
 afterEach(async () => {
   await unmount?.();
   unmount = undefined;
-  vi.unstubAllGlobals();
 });
 
 const byTestId = (root: ParentNode, id: string) =>
@@ -63,16 +63,12 @@ const Dir = ({
   children: ReactNode;
 }) => <View {...({ dir } as ViewProps)}>{children}</View>;
 
-// react-native-web writes a colour as rgba(r, g, b, 1.00).
-const rgba = (hex: string) =>
-  `rgba(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')}, 1.00)`;
-
 describe('theme', () => {
   // The dark case is in theme-dark.test.tsx: react-native-web reads the device setting once, as it loads.
   it('follows the device: light tokens when it does not prefer dark', async () => {
     const root = await render(<Screen testID="screen">{null}</Screen>);
     expect(byTestId(root, 'screen').style.backgroundColor).toBe(
-      rgba(palettes.light.bg),
+      rnWebColour(palettes.light.bg),
     );
   });
 
@@ -222,14 +218,13 @@ describe('controls', () => {
 
   it('Sheet shows its content only while visible', async () => {
     const onClose = vi.fn();
-    const hidden = await render(
+    await render(
       <Sheet visible={false} title="Add to today" onClose={onClose}>
         <Text>Pick one</Text>
       </Sheet>,
     );
     expect(document.body.textContent).not.toContain('Add to today');
     await unmount?.();
-    await hidden;
 
     await render(
       <Sheet visible title="Add to today" onClose={onClose} closeLabel="Close">
@@ -283,8 +278,7 @@ describe('display', () => {
         testID="card"
         title="Today's agenda"
         icon="calendar"
-        size={{ span: 2, rows: 3 }}
-        gridWidth={1000}
+        frame={{ size: { span: 2, rows: 3 }, gridWidth: 1000 }}
       >
         <Text>Stand-up</Text>
       </Card>,

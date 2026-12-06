@@ -118,7 +118,8 @@ export const iconSize = 18;
 /** Fixed control sizes, so a component never invents its own. */
 export const control = {
   switch: { width: 44, height: 26, inset: 3 },
-  checkbox: 20,
+  checkbox: { size: 20, border: 1.5, glyph: 16 },
+  segmentedInset: 3,
   hairline: 1,
   bannerEdge: 4,
   sheetMaxWidth: 560,

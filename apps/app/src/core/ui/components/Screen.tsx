@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { ScrollView, View } from 'react-native';
+import { useGridColumns } from '../grid';
 import { useTheme } from '../lib/theme';
 
 /**
@@ -18,6 +19,7 @@ export function Screen({
   testID?: string;
 }) {
   const { colors, space, grid, control } = useTheme();
+  const columns = useGridColumns();
   return (
     <ScrollView
       testID={testID}
@@ -32,7 +34,9 @@ export function Screen({
             width === 'form' ? control.formMaxWidth : grid.maxContentWidth,
           alignSelf: 'center',
           justifyContent: centered ? 'center' : 'flex-start',
-          padding: space.lg,
+          // DESIGN.md, Grid: wide side padding, narrowing on a one-column screen.
+          paddingHorizontal: columns === 1 ? space.md : space.xl,
+          paddingVertical: space.lg,
           gap: space.sm,
         }}
       >

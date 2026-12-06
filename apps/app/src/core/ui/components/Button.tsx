@@ -7,15 +7,15 @@ import { Text } from './Text';
 
 export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
 
-// Each kind's fill and label colour; DESIGN.md keeps one primary button per view.
+// Each kind's fill and ink (its label colour), as palette keys; DESIGN.md keeps one primary button per view.
 const KINDS: Record<
   ButtonKind,
-  { fill: keyof Palette | null; label: keyof Palette; outlined: boolean }
+  { fill: keyof Palette | null; ink: keyof Palette; outlined: boolean }
 > = {
-  primary: { fill: 'accent', label: 'onAccent', outlined: false },
-  secondary: { fill: 'surfaceAlt', label: 'text', outlined: true },
-  ghost: { fill: null, label: 'accent', outlined: false },
-  danger: { fill: 'danger', label: 'surface', outlined: false },
+  primary: { fill: 'accent', ink: 'onAccent', outlined: false },
+  secondary: { fill: 'surfaceAlt', ink: 'text', outlined: true },
+  ghost: { fill: null, ink: 'accent', outlined: false },
+  danger: { fill: 'danger', ink: 'surface', outlined: false },
 };
 
 export function Button({
@@ -34,7 +34,7 @@ export function Button({
   testID?: string;
 }) {
   const { colors, space, radius, control, opacity } = useTheme();
-  const { fill, label, outlined } = KINDS[kind];
+  const { fill, ink, outlined } = KINDS[kind];
   return (
     <Pressable
       testID={testID}
@@ -67,8 +67,8 @@ export function Button({
         };
       }}
     >
-      {icon ? <Icon name={icon} tone={label} /> : null}
-      <Text weight="medium" tone={label}>
+      {icon ? <Icon name={icon} tone={ink} /> : null}
+      <Text weight="medium" tone={ink}>
         {title}
       </Text>
     </Pressable>

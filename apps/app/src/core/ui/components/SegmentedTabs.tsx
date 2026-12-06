@@ -25,7 +25,7 @@ export function SegmentedTabs({
         alignSelf: 'flex-start',
         backgroundColor: colors.surfaceAlt,
         borderRadius: radius.md,
-        padding: control.switch.inset,
+        padding: control.segmentedInset,
       }}
     >
       {options.map((o) => {

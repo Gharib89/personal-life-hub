@@ -8,6 +8,7 @@ export const message = (err: unknown) =>
 export { useTheme, fontFamily } from './lib/theme';
 export type { Theme } from './lib/theme';
 export { gridColumns, moduleFrameSize, useGridColumns } from './grid';
+export type { ModuleSize } from './grid';
 export type { Palette, Scheme, TextVariant, Weight } from './tokens';
 
 export { Text } from './components/Text';

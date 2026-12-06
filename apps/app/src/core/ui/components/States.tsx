@@ -5,11 +5,18 @@ import { Button } from './Button';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
+// Each state is centred: an icon, a heading and an optional muted line (DESIGN.md, Empty, loading and error).
 function Centred({
+  title,
+  body,
+  icon,
   children,
   testID,
 }: {
-  children: ReactNode;
+  title?: string;
+  body?: string;
+  icon: ReactNode;
+  children?: ReactNode;
   testID?: string;
 }) {
   const { space } = useTheme();
@@ -18,6 +25,13 @@ function Centred({
       testID={testID}
       style={{ alignItems: 'center', gap: space.sm, padding: space.lg }}
     >
+      {icon}
+      {title ? <Text variant="heading">{title}</Text> : null}
+      {body ? (
+        <Text tone="textMuted" style={{ textAlign: 'center' }}>
+          {body}
+        </Text>
+      ) : null}
       {children}
     </View>
   );
@@ -34,15 +48,14 @@ export function EmptyState({
 }) {
   const { typeScale } = useTheme();
   return (
-    <Centred testID={testID}>
-      <Icon name="inbox" size={typeScale.display.fontSize} tone="textMuted" />
-      <Text variant="heading">{title}</Text>
-      {body ? (
-        <Text tone="textMuted" style={{ textAlign: 'center' }}>
-          {body}
-        </Text>
-      ) : null}
-    </Centred>
+    <Centred
+      testID={testID}
+      title={title}
+      body={body}
+      icon={
+        <Icon name="inbox" size={typeScale.display.fontSize} tone="textMuted" />
+      }
+    />
   );
 }
 
@@ -55,29 +68,35 @@ export function LoadingState({
 }) {
   const { colors } = useTheme();
   return (
-    <Centred testID={testID}>
-      <ActivityIndicator color={colors.accent} />
-      <Text tone="textMuted">{label}</Text>
-    </Centred>
+    <Centred
+      testID={testID}
+      body={label}
+      icon={<ActivityIndicator color={colors.accent} />}
+    />
   );
 }
 
 export function ErrorState({
   title,
+  body,
   retryLabel,
   onRetry,
   testID,
 }: {
   title: string;
+  body?: string;
   retryLabel?: string;
   onRetry?: () => void;
   testID?: string;
 }) {
   const { typeScale } = useTheme();
   return (
-    <Centred testID={testID}>
-      <Icon name="alert" size={typeScale.title.fontSize} tone="danger" />
-      <Text variant="heading">{title}</Text>
+    <Centred
+      testID={testID}
+      title={title}
+      body={body}
+      icon={<Icon name="alert" size={typeScale.title.fontSize} tone="danger" />}
+    >
       {onRetry && retryLabel ? (
         <Button kind="secondary" title={retryLabel} onPress={onRetry} />
       ) : null}

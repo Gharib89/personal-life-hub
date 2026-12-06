@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
-import { scrim } from '../tokens';
 import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 import { Text } from './Text';
@@ -19,7 +18,7 @@ export function Sheet({
   closeLabel?: string;
   children?: ReactNode;
 }) {
-  const { colors, space, radius, control } = useTheme();
+  const { colors, scrim, space, radius, control } = useTheme();
   const corner = radius.lg + space.xs;
   return (
     <Modal

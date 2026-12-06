@@ -50,7 +50,7 @@ export function Switch({ label, value, onValueChange, testID }: ToggleProps) {
 
 export function Checkbox({ label, value, onValueChange, testID }: ToggleProps) {
   const { colors, space, radius, control } = useTheme();
-  const size = control.checkbox;
+  const { size, border, glyph } = control.checkbox;
   return (
     <Pressable
       testID={testID}
@@ -65,14 +65,14 @@ export function Checkbox({ label, value, onValueChange, testID }: ToggleProps) {
           width: size,
           height: size,
           borderRadius: radius.sm,
-          borderWidth: control.hairline * 1.5,
+          borderWidth: border,
           borderColor: value ? colors.accent : colors.textMuted,
           backgroundColor: value ? colors.accent : 'transparent',
           alignItems: 'center',
           justifyContent: 'center',
         }}
       >
-        {value ? <Icon name="check" size={size - 4} tone="onAccent" /> : null}
+        {value ? <Icon name="check" size={glyph} tone="onAccent" /> : null}
       </View>
       <Text style={{ flex: 1 }}>{label}</Text>
     </Pressable>

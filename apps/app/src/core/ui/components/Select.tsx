@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTheme } from '../lib/theme';
+import { Labelled } from './Field';
 import { Icon } from './Icon';
 import { Text } from './Text';
 
@@ -29,10 +30,7 @@ export function Select({
     borderRadius: radius.md,
   };
   return (
-    <View style={{ gap: space.xs }}>
-      <Text variant="caption" weight="medium" tone="textMuted">
-        {label}
-      </Text>
+    <Labelled label={label}>
       <Pressable
         testID={testID}
         role="combobox"
@@ -90,6 +88,6 @@ export function Select({
           })}
         </View>
       ) : null}
-    </View>
+    </Labelled>
   );
 }
