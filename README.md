@@ -11,7 +11,7 @@ One Expo app (web and Android) on a TypeScript backend, with Supabase for Postgr
 
 ## Run it locally
 
-You need Node 22.18 or later (the backend runs its TypeScript through Node's type stripping), pnpm, and Docker (Docker Desktop, OrbStack or Colima). For Android you also need the Android SDK with an emulator, and `ANDROID_HOME` set.
+You need Node 22.18 or later (the backend runs its TypeScript through Node's type stripping), pnpm, Docker (Docker Desktop, OrbStack or Colima), and gitleaks, which the pre-commit hooks run to refuse a commit that holds a secret. For Android you also need the Android SDK with an emulator, and `ANDROID_HOME` set.
 
 ```sh
 pnpm install
