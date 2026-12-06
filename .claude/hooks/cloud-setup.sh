@@ -33,6 +33,7 @@ set -uo pipefail
 # must itself be a fast no-op when there is nothing to do (`uv sync --frozen`).
 # After the command runs the done test must pass.
 STEPS='actionlint|[[ " $(actionlint --version 2>&1) " == *[!0-9.]1.7.12[!0-9.-]* ]]|GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+gitleaks|[[ " $(gitleaks version 2>&1) $(go version -m "$(command -v gitleaks)" 2>&1) " == *[!0-9.]8.30.1[!0-9.-]* ]]|GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
 zizmor|[[ " $(zizmor --version 2>&1) " == *[!0-9.]1.33.1[!0-9.-]* ]]|uv tool install zizmor==1.33.1
 prek|[[ " $(prek --version 2>&1) " == *[!0-9.]0.5.12[!0-9.-]* ]]|uv tool install prek==0.5.12
 deps||scripts/check.sh deps

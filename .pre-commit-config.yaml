@@ -36,6 +36,13 @@ repos:
         language: system
         files: ^apps/app/
         pass_filenames: false
+      # Scans the staged changes, reading .gitleaks.toml from the repo root, so a secret is refused before the commit
+      # exists. scripts/local-gate.sh's range scan stays the backstop for --no-verify commits.
+      - id: gitleaks
+        name: gitleaks
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
       - id: shellcheck
         name: shellcheck
         entry: koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
