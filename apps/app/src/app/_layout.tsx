@@ -11,6 +11,8 @@ export default function RootLayout() {
         <AuthGate>
           {(signedIn) => (
             <Stack screenOptions={{ headerShown: false }}>
+              {/* PROTOTYPE (#103): reachable signed in or out. */}
+              <Stack.Screen name="prototype-design" />
               <Stack.Protected guard={!signedIn}>
                 <Stack.Screen name="sign-in" />
                 <Stack.Screen name="sign-up" />

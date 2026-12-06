@@ -1,0 +1,163 @@
+// PROTOTYPE (#103), throwaway: sample copy in English and Arabic. #38 owns the real translations.
+
+export type Lang = 'en' | 'ar';
+
+const en = {
+  greeting: 'Good morning, Mona',
+  today: 'Today',
+  week: 'Week',
+  month: 'Month',
+  agenda: "Today's agenda",
+  tasks: 'Tasks',
+  weather: 'Cairo weather',
+  rates: 'Rates',
+  notes: 'Notes',
+  habits: 'Habits',
+  events: [
+    { time: '09:30', title: 'Stand-up with the team', place: 'Online' },
+    { time: '13:00', title: 'Lunch with Sara', place: 'Zamalek' },
+    { time: '17:45', title: 'Pick up the kids', place: 'Maadi' },
+  ],
+  taskList: [
+    { title: 'Renew the car licence', done: false, tag: 'Due today' },
+    { title: 'Send the invoice to Ahmed', done: true, tag: 'Work' },
+    { title: 'Book the dentist', done: false, tag: 'Health' },
+  ],
+  sunrise: 'Sunrise',
+  sunset: 'Sunset',
+  humidity: 'Humidity',
+  clear: 'Clear sky',
+  usdEgp: 'USD → EGP',
+  gold21: 'Gold 21K / g',
+  noteTitle: 'Ideas for the weekend trip',
+  noteBody: 'Fayoum or Ain Sokhna? Check the hotel prices and the drive time.',
+  addTask: 'Add task',
+  search: 'Search everything',
+  kit: 'Component kit',
+  buttons: 'Buttons',
+  primary: 'Save',
+  secondary: 'Cancel',
+  ghost: 'Learn more',
+  danger: 'Delete',
+  inputs: 'Inputs',
+  nameLabel: 'Display name',
+  namePlaceholder: 'Your name',
+  selectLabel: 'Time zone',
+  selectValue: 'Africa/Cairo',
+  selectOptions: ['Africa/Cairo', 'Asia/Riyadh', 'Asia/Dubai'],
+  switchLabel: 'Show hijri dates',
+  checkLabel: 'Remind me the day before',
+  badges: 'Badges',
+  badgeNew: 'New',
+  badgeDue: 'Due today',
+  badgeDone: 'Done',
+  bannerInfo:
+    'Sync is paused while you are offline. Changes are kept on this device.',
+  bannerError: "We couldn't save your Preferences. Your draft is kept.",
+  states: 'States',
+  emptyTitle: 'Nothing planned',
+  emptyBody: 'Your day is clear. Add an event or a task to see it here.',
+  loading: 'Loading your day…',
+  errorTitle: "Couldn't load rates",
+  retry: 'Try again',
+  sheet: 'Open sheet',
+  sheetTitle: 'Add to today',
+  sheetBody: 'Pick what to add. A sheet slides up from the bottom on mobile.',
+  close: 'Close',
+  modules: 'Modules',
+  settings: 'Settings',
+  home: 'Home',
+  arrange: 'Arrange',
+  gridNote: (cols: number) =>
+    `${cols} column${cols === 1 ? '' : 's'} at this width · 80 px rows`,
+};
+
+type Copy = typeof en;
+
+const ar: Copy = {
+  greeting: 'صباح الخير يا منى',
+  today: 'اليوم',
+  week: 'الأسبوع',
+  month: 'الشهر',
+  agenda: 'جدول اليوم',
+  tasks: 'المهام',
+  weather: 'طقس القاهرة',
+  rates: 'الأسعار',
+  notes: 'الملاحظات',
+  habits: 'العادات',
+  events: [
+    { time: '09:30', title: 'اجتماع الفريق اليومي', place: 'أونلاين' },
+    { time: '13:00', title: 'غداء مع سارة', place: 'الزمالك' },
+    { time: '17:45', title: 'استلام الأولاد', place: 'المعادي' },
+  ],
+  taskList: [
+    { title: 'تجديد رخصة العربية', done: false, tag: 'مستحق اليوم' },
+    { title: 'إرسال الفاتورة لأحمد', done: true, tag: 'شغل' },
+    { title: 'حجز ميعاد الدكتور', done: false, tag: 'صحة' },
+  ],
+  sunrise: 'الشروق',
+  sunset: 'الغروب',
+  humidity: 'الرطوبة',
+  clear: 'سماء صافية',
+  usdEgp: 'دولار ← جنيه',
+  gold21: 'ذهب عيار ٢١ / جرام',
+  noteTitle: 'أفكار لرحلة نهاية الأسبوع',
+  noteBody: 'الفيوم ولا العين السخنة؟ شوف أسعار الفنادق ومدة الطريق.',
+  addTask: 'إضافة مهمة',
+  search: 'ابحث في كل شيء',
+  kit: 'مكونات الواجهة',
+  buttons: 'الأزرار',
+  primary: 'حفظ',
+  secondary: 'إلغاء',
+  ghost: 'اعرف أكثر',
+  danger: 'حذف',
+  inputs: 'الحقول',
+  nameLabel: 'الاسم الظاهر',
+  namePlaceholder: 'اسمك',
+  selectLabel: 'المنطقة الزمنية',
+  selectValue: 'Africa/Cairo',
+  selectOptions: ['Africa/Cairo', 'Asia/Riyadh', 'Asia/Dubai'],
+  switchLabel: 'إظهار التاريخ الهجري',
+  checkLabel: 'ذكّرني قبلها بيوم',
+  badges: 'الشارات',
+  badgeNew: 'جديد',
+  badgeDue: 'مستحق اليوم',
+  badgeDone: 'تم',
+  bannerInfo: 'المزامنة متوقفة لأنك غير متصل. التغييرات محفوظة على هذا الجهاز.',
+  bannerError: 'لم نتمكن من حفظ التفضيلات. المسودة محفوظة.',
+  states: 'الحالات',
+  emptyTitle: 'لا شيء مخطط',
+  emptyBody: 'يومك فاضي. أضف حدثاً أو مهمة لتظهر هنا.',
+  loading: 'جارٍ تحميل يومك…',
+  errorTitle: 'تعذر تحميل الأسعار',
+  retry: 'حاول مرة أخرى',
+  sheet: 'افتح القائمة',
+  sheetTitle: 'إضافة إلى اليوم',
+  sheetBody: 'اختر ما تريد إضافته. على الموبايل تظهر القائمة من أسفل الشاشة.',
+  close: 'إغلاق',
+  modules: 'الوحدات',
+  settings: 'الإعدادات',
+  home: 'الرئيسية',
+  arrange: 'ترتيب',
+  gridNote: (cols: number) =>
+    `${cols === 1 ? 'عمود واحد' : cols === 2 ? 'عمودان' : `${cols} أعمدة`} بهذا العرض · صفوف ٨٠ بكسل`,
+};
+
+export const COPY: Record<Lang, Copy> = { en, ar };
+
+/** Gregorian and Umm al-Qura dates for today, in the chosen language. */
+export function todayDates(lang: Lang) {
+  const now = new Date();
+  const locale = lang === 'ar' ? 'ar-EG' : 'en-GB';
+  const gregorian = new Intl.DateTimeFormat(locale, {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  }).format(now);
+  const hijri = new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura`, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  }).format(now);
+  return { gregorian, hijri };
+}
