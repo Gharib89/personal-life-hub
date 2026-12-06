@@ -45,9 +45,11 @@ export function Badge({
   );
 }
 
+export type BannerTone = 'info' | 'error';
+
 // An error's icon takes the danger colour so it reads as an error before the text does (DESIGN.md, Banner).
 const BANNERS: Record<
-  'info' | 'error',
+  BannerTone,
   {
     role: Role;
     fill: keyof Palette;
@@ -81,7 +83,7 @@ export function Banner({
   children,
   testID,
 }: {
-  tone: 'info' | 'error';
+  tone: BannerTone;
   children: ReactNode;
   testID?: string;
 }) {

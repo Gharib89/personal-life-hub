@@ -128,7 +128,7 @@ All components read the tokens through `useTheme`.
 - **Badge:** pill-shaped, `caption` 500.
   - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour).
 - **Banner:** `radius.md`, `space.md` padding, a 4 px start border, and a leading icon.
-  - Info is on `accentSoft` with an `accent` border and icon.
+  - Info is on `accentSoft` with an `accent` border, its icon and text in `onAccentSoft`.
   - Error is on `surfaceAlt` with a `danger` border and icon, and its text in `text`.
 - **List row:** an optional leading element, a title with an optional caption subtitle, an optional trailing element and a chevron, and a 1 px `border` divider except on the last row.
 - **Empty, loading and error states:**

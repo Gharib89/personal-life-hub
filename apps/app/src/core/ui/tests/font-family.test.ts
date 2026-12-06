@@ -19,11 +19,12 @@ describe('fontFamily on native', () => {
     ['Presentation Forms-A', 'ﷲ'],
     ['Presentation Forms-B', 'ﻻ'],
     ['mixed with Latin', 'Morrow · مورو'],
+    ['Arabic-Indic digits', '٤٢'],
   ])('takes the Arabic face for %s', (_, text) => {
     expect(fontFamily('medium', text, 'ios')).toBe(fonts.arabic.medium);
   });
 
-  it('keeps the Latin face for Hebrew, digits and punctuation', () => {
+  it('keeps the Latin face for Hebrew, Western digits and punctuation', () => {
     expect(fontFamily('regular', 'שלום 42 — ok', 'android')).toBe(
       fonts.latin.regular,
     );

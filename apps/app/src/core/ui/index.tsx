@@ -28,4 +28,4 @@ export type { Option } from './components/Select';
 export { SegmentedTabs } from './components/SegmentedTabs';
 export { Sheet } from './components/Sheet';
 export { Badge, Banner } from './components/Badges';
-export type { BadgeTone } from './components/Badges';
+export type { BadgeTone, BannerTone } from './components/Badges';

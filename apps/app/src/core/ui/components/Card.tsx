@@ -29,14 +29,14 @@ export function Card({
 }) {
   const { colors, space, radius, elevation, control } = useTheme();
   const columns = useGridColumns();
-  const box = frame
+  const frameSize = frame
     ? moduleFrameSize(frame.size, { columns, width: frame.gridWidth })
     : undefined;
   return (
     <View
       testID={testID}
       style={{
-        ...box,
+        ...frameSize,
         backgroundColor: colors.surface,
         borderWidth: control.hairline,
         borderColor: colors.border,

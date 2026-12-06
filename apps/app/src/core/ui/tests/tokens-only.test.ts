@@ -15,9 +15,9 @@ const files = (readdirSync(SRC, { recursive: true }) as string[])
 // A colour written as hex, rgb(a) or hsl(a), or a named colour given to a colour key or prop; `transparent` is
 // not a palette colour, so it may be written as is.
 const COLOUR =
-  /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|\w*[cC]olor\s*[:=]\s*\{?[^,;}]*['"](?!transparent['"])[a-zA-Z]+['"]/;
+  /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(|\w*[cC]olor\s*[:=]\s*\{?[^,;}]*['"`](?!transparent['"`])[a-zA-Z]+['"`]/;
 const SPACING =
-  /\b(fontSize|lineHeight|gap|rowGap|columnGap|padding\w*|margin\w*)\s*:\s*-?\d/;
+  /\b(fontSize|lineHeight|gap|rowGap|columnGap|padding\w*|margin\w*)\s*:\s*-?\.?\d/;
 const SIDED =
   /\b(margin|padding|border)(Left|Right)|\b(left|right)\s*:|textAlign\s*:\s*['"](left|right)['"]|\b(borderTop|borderBottom)(Left|Right)Radius/;
 
@@ -42,9 +42,11 @@ describe('the scan patterns', () => {
     [COLOUR, "shadowColor: 'rgba(0, 0, 0, 0.2)'"],
     [COLOUR, "color: 'red',"],
     [COLOUR, "borderColor: active ? colors.border : 'white',"],
+    [COLOUR, 'color: `red`,'],
     [COLOUR, '<Icon color="black" />'],
     [SPACING, 'padding: 12,'],
     [SPACING, 'marginTop: -4,'],
+    [SPACING, 'lineHeight: .5,'],
     [SPACING, 'fontSize: 15 }'],
     [SIDED, 'marginLeft: space.md,'],
     [SIDED, 'left: 0,'],
