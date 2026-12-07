@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Field, message, Muted } from '../../../core/ui';
+import { Banner, Button, Field, message, Text } from '../../../core/ui';
 import { toDraft } from '../model';
 import type { Draft, PreferencesRecord } from '../model';
 
@@ -74,8 +74,14 @@ export function PreferencesForm({
         onPress={onSave}
         disabled={draft === null}
       />
-      {error ? <Muted testID="save-error">{error}</Muted> : null}
-      <Muted testID="version">version {prefs.version}</Muted>
+      {error ? (
+        <Banner testID="save-error" tone="error">
+          {error}
+        </Banner>
+      ) : null}
+      <Text variant="caption" tone="textMuted" testID="version">
+        version {prefs.version}
+      </Text>
     </>
   );
 }

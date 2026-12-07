@@ -10,6 +10,7 @@ The standards every change in this repo is reviewed against. The `code-review` s
 - gitleaks on the staged changes of every commit, per `.pre-commit-config.yaml` and `.gitleaks.toml`.
 - `tsc --noEmit` in each workspace member, and the backend's Vitest suite, which needs Postgres on 127.0.0.1:54322 (`pnpm db:start` locally).
 - In `apps/app`: its Vitest suite; dependency-cruiser for ADR 0013's import rules (`.dependency-cruiser.cjs`); and ESLint keeping `fetch` inside `core/api` (`eslint.config.mjs`). All three are pinned dev dependencies of the app.
+- In `apps/app`'s Vitest suite, two design-system checks (ADR 0014): `core/ui/tests/tokens-only.test.ts` fails on a colour literal outside `core/ui/tokens.ts`, a spacing, radius, border-width or type-size number outside `core/ui`, or a left/right style key anywhere; `core/ui/tests/contrast.test.ts` holds every text/background token pair to WCAG AA in both themes.
 - prettier and markdownlint-cli2 are pinned pnpm dev dependencies in the root `package.json`; the other tool versions are pinned in `.claude/hooks/cloud-setup.sh`.
 - All of it runs through `scripts/check.sh` (the harness): `edit` after every Edit or Write, `turn` at every stop, `full` in the local gate.
 
@@ -17,6 +18,7 @@ The standards every change in this repo is reviewed against. The `code-review` s
 
 - `GLOSSARY.md`: the ubiquitous language. A term a change introduces or renames lands here; prose elsewhere uses the glossary's spelling.
 - `docs/agents/domain.md`: how the glossary and the ADRs in `docs/adr/` are kept, single-context.
+- `DESIGN.md`: the app's visual direction. `core/ui`'s tokens and kit follow it; a screen builds from that kit and reads any other style value through `useTheme`.
 
 ## App layers
 

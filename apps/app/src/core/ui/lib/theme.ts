@@ -1,0 +1,64 @@
+import { Platform, useColorScheme } from 'react-native';
+import {
+  control,
+  elevation,
+  fonts,
+  grid,
+  iconSize,
+  opacity,
+  palettes,
+  radius,
+  scrim,
+  space,
+  typeScale,
+} from '../tokens';
+import type { Palette, Scheme, Weight } from '../tokens';
+
+export type Theme = {
+  scheme: Scheme;
+  colors: Palette;
+  scrim: string;
+  typeScale: typeof typeScale;
+  space: typeof space;
+  radius: typeof radius;
+  elevation: typeof elevation;
+  grid: typeof grid;
+  iconSize: number;
+  control: typeof control;
+  opacity: typeof opacity;
+};
+
+/** The tokens for the device's light/dark setting (ADR 0014). */
+export function useTheme(): Theme {
+  const scheme: Scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
+  return {
+    scheme,
+    colors: palettes[scheme],
+    scrim,
+    typeScale,
+    space,
+    radius,
+    elevation,
+    grid,
+    iconSize,
+    control,
+    opacity,
+  };
+}
+
+const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
+
+/**
+ * The font family for `text` at `weight`. A browser falls back per glyph, so the web gets both families in one
+ * stack; native platforms take one family per text, so any Arabic letter or digit there picks the Arabic face.
+ */
+export function fontFamily(
+  weight: Weight,
+  text?: string,
+  os: typeof Platform.OS = Platform.OS,
+): string {
+  const latin = fonts.latin[weight];
+  const arabic = fonts.arabic[weight];
+  if (os === 'web') return `${latin}, ${arabic}, system-ui, sans-serif`;
+  return text && ARABIC.test(text) ? arabic : latin;
+}
