@@ -32,8 +32,8 @@ set -uo pipefail
 # test passes is skipped; one with no done test always runs, so its command
 # must itself be a fast no-op when there is nothing to do (`uv sync --frozen`).
 # After the command runs the done test must pass.
-STEPS='actionlint|[[ " $(actionlint --version 2>&1) " == *[!0-9.]1.7.12[!0-9.-]* ]]|GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
-gitleaks|[[ " $(gitleaks version 2>&1) $(go version -m "$(command -v gitleaks)" 2>&1) " == *[!0-9.]8.30.1[!0-9.-]* ]]|GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1
+STEPS='actionlint|[[ " $(actionlint --version 2>&1) " == *[!0-9.]1.7.12[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12; else scripts/install-release.sh actionlint 1.7.12; fi
+gitleaks|[[ " $(gitleaks version 2>&1) $(go version -m "$(command -v gitleaks)" 2>&1) " == *[!0-9.]8.30.1[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else scripts/install-release.sh gitleaks 8.30.1; fi
 zizmor|[[ " $(zizmor --version 2>&1) " == *[!0-9.]1.33.1[!0-9.-]* ]]|uv tool install zizmor==1.33.1
 prek|[[ " $(prek --version 2>&1) " == *[!0-9.]0.5.12[!0-9.-]* ]]|uv tool install prek==0.5.12
 deps||scripts/check.sh deps
@@ -41,7 +41,7 @@ prek-hooks||prek install --prepare-hooks --allow-missing-config
 dockerd|docker info|setsid -f dockerd >"${TMPDIR:-/tmp}/dockerd.log" 2>&1 </dev/null; for i in $(seq 60); do docker info >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1
 postgres-image|docker image inspect postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9|docker pull postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
 shellcheck-image|docker image inspect koalaman/shellcheck@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d|docker pull koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
-postgres|docker exec hub-test-postgres pg_isready -h 127.0.0.1 -U postgres -q|docker rm -f hub-test-postgres >/dev/null 2>&1; docker run -d --name hub-test-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54322:5432 postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 && for i in $(seq 60); do docker exec hub-test-postgres pg_isready -h 127.0.0.1 -U postgres -q && exit 0; sleep 1; done; exit 1'
+postgres|: </dev/tcp/127.0.0.1/54322|docker rm -f hub-test-postgres >/dev/null 2>&1; docker run -d --name hub-test-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54322:5432 postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 && for i in $(seq 60); do docker exec hub-test-postgres pg_isready -h 127.0.0.1 -U postgres -q && exit 0; sleep 1; done; exit 1'
 # <<< setup-harness configuration
 : "${STEPS=}"
 
