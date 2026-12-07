@@ -23,4 +23,4 @@ ADR 0013 (`docs/adr/0013-the-expo-app-is-sliced-by-feature-over-a-small-core.md`
 - Only `core/auth` imports Supabase; only `core/api` calls `fetch` (`globalThis.fetch` and `window.fetch` included).
 - No context provider of the app's own for the database or the auth client until a test needs one; PowerSync's own `PowerSyncContext` is mounted by a provider component `core/sync` exports.
 - The backend owns business rules; the app keeps no copy of them.
-- Tests live in the module's `tests/`, import only its entry points, and nothing else imports a `tests/` folder.
+- Tests live in the module's `tests/`, import only its entry points and the shared `test-support/`, and nothing else imports a `tests/` folder or `test-support/`.

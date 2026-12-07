@@ -50,7 +50,7 @@ module.exports = {
       comment:
         "test-support/ holds the tests' shared helpers and Node stand-ins; only a tests/ folder imports it.",
       severity: 'error',
-      from: { pathNot: TESTS },
+      from: { pathNot: [TESTS, '^test-support/'] },
       to: { path: '^test-support/' },
     },
     {

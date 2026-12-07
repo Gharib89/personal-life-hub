@@ -41,7 +41,8 @@ describe('translations', () => {
 });
 
 describe('I18nProvider', () => {
-  let screen: Awaited<ReturnType<typeof render>>;
+  // Unset until a render succeeds.
+  let screen!: Awaited<ReturnType<typeof render>>;
   const byTestId = (id: string) =>
     screen.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 
@@ -56,7 +57,8 @@ describe('I18nProvider', () => {
     await db.execute('DELETE FROM preferences');
   });
 
-  afterEach(() => screen.unmount());
+  // Optional, so a failed render reports its own error rather than this one's.
+  afterEach(() => screen?.unmount());
 
   it('follows the language Preference, mirroring the layout right to left for Arabic', async () => {
     await db.execute(
