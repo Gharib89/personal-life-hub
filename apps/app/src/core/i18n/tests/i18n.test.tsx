@@ -6,7 +6,7 @@ import { useDatabase } from '../../sync';
 import { SyncProvider } from '../../sync/SyncProvider';
 import { I18nProvider } from '../I18nProvider';
 import { translations, useI18n, useLanguageSwitch } from '../index';
-import { render, renderHook } from './render';
+import { render, renderHook } from '../../../../test-support/render';
 
 const reloadAppAsync = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('expo', () => ({ reloadAppAsync }));

@@ -136,7 +136,7 @@ export function PreferencesForm({
       />
       {error ? (
         <Banner testID="save-error" tone="error">
-          {error}
+          {t('preferences.saveFailed', { reason: error })}
         </Banner>
       ) : null}
       <Text variant="caption" tone="textMuted" testID="version">

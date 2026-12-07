@@ -20,7 +20,7 @@ export function SignOutButton() {
       />
       {error ? (
         <Banner testID="sign-out-error" tone="error">
-          {error}
+          {t('preferences.signOutFailed', { reason: error })}
         </Banner>
       ) : null}
     </>

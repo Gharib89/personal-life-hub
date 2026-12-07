@@ -46,15 +46,15 @@ export const toDraft = (p: PreferencesRecord): Draft => ({
  * (Number('') would be 0, a valid Sunday) and is rejected there. The row holds a switch as 0 or 1.
  */
 export function toRow(edits: Partial<Draft>): PreferencesValues {
-  const value = (key: keyof Draft, v: string | boolean) => {
-    if (typeof v === 'boolean') return v ? 1 : 0;
+  const toColumnValue = (key: keyof Draft, field: string | boolean) => {
+    if (typeof field === 'boolean') return field ? 1 : 0;
     if (key === 'firstDay' || key === 'hijriAdjustment')
-      return v.trim() === '' ? null : Number(v);
-    return v;
+      return field.trim() === '' ? null : Number(field);
+    return field;
   };
   return Object.fromEntries(
     (Object.entries(edits) as [keyof Draft, string | boolean][]).map(
-      ([key, v]) => [columns[key], value(key, v)],
+      ([key, field]) => [columns[key], toColumnValue(key, field)],
     ),
   );
 }

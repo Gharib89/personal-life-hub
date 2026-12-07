@@ -6,7 +6,7 @@ import { Connector, useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import { usePreferences } from '../index';
 import type { Draft } from '../model';
-import { renderHook } from './render';
+import { renderHook } from '../../../../test-support/render';
 
 type Hook = Awaited<ReturnType<typeof mount>>;
 let hook: Hook;

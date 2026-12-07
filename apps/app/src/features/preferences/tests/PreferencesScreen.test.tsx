@@ -5,7 +5,7 @@ import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import PreferencesScreen from '../PreferencesScreen';
-import { render } from './render';
+import { render } from '../../../../test-support/render';
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -93,7 +93,9 @@ describe('PreferencesScreen save', () => {
     await pressSave();
 
     await vi.waitFor(() =>
-      expect(byTestId('save-error')?.textContent).toBe('disk full'),
+      expect(byTestId('save-error')?.textContent).toBe(
+        "Couldn't save: disk full",
+      ),
     );
     expect(nameInput().value).toBe('Alice');
   });

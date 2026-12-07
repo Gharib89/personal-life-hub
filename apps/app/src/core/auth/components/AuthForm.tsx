@@ -46,7 +46,13 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         onChangeText={setPassword}
         secureTextEntry
       />
-      {error ? <Banner tone="error">{error}</Banner> : null}
+      {error ? (
+        <Banner tone="error">
+          {t(signUp ? 'auth.signUpFailed' : 'auth.signInFailed', {
+            reason: error,
+          })}
+        </Banner>
+      ) : null}
       <Button
         testID="auth-submit"
         title={t(signUp ? 'auth.signUp' : 'auth.signIn')}

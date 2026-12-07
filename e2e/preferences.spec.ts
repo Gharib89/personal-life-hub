@@ -44,9 +44,10 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByRole('option', { name: 'العربية' }).click();
   await page.getByTestId('save').click();
   await expect(page.getByText('التفضيلات', { exact: true })).toBeVisible();
-  const row = await page.getByRole('switch').boundingBox();
+  // The switch's role sits on its whole row, label and track together.
+  const switchRow = await page.getByRole('switch').boundingBox();
   const label = await page
     .getByText('عرض التاريخ الهجري', { exact: true })
     .boundingBox();
-  expect(label!.x).toBeGreaterThan(row!.x + 20);
+  expect(label!.x).toBeGreaterThan(switchRow!.x + 20);
 });

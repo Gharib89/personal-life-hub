@@ -2,9 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import type { ViewProps } from 'react-native';
-import { useSyncedQuery } from '../sync';
-import { localeQuery } from './data/localeQuery';
-import type { LocaleRow } from './data/localeQuery';
+import { useLocaleRow } from './hooks/useLocaleRow';
 import { I18nContext, makeI18n } from './lib/context';
 import { applyDirection, deviceLanguage, deviceTimeZone } from './lib/device';
 
@@ -13,7 +11,7 @@ import { applyDirection, deviceLanguage, deviceTimeZone } from './lib/device';
  * before the first sync. Its own entry point, mounted by the root layout inside the sync provider.
  */
 export function I18nProvider({ children }: { children: ReactNode }) {
-  const row = useSyncedQuery<LocaleRow>(localeQuery)[0];
+  const row = useLocaleRow();
   const [started] = useState(deviceLanguage);
   const chosen =
     row?.language === 'ar' || row?.language === 'en' ? row.language : null;
