@@ -1,4 +1,4 @@
-# Personal Life Hub
+# Morrow
 
 One application for the things a person checks every day (calendar, tasks, notes, weather, prayer times, rates), arranged on a configurable dashboard and synchronised with the person's own Microsoft or Google account.
 
