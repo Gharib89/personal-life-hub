@@ -123,6 +123,10 @@ describe('PreferencesScreen language and dates', () => {
       "UPDATE preferences SET time_zone = 'Africa/Cairo', updated_at = '2026-12-01T08:00:00.000Z'",
     );
     await vi.waitFor(() => expect(zoneInput().value).toBe('Africa/Cairo'));
+    // I18nProvider reads the row through its own query, which can land after the form's.
+    await vi.waitFor(() =>
+      expect(today()).toBe('Today: Monday, December 7, 2026, 12:00 PM'),
+    );
   });
 
   const today = () => byTestId('today')?.textContent;
@@ -151,7 +155,6 @@ describe('PreferencesScreen language and dates', () => {
   });
 
   it('shows the hijri date beside the gregorian one when hijri display is on, shifted by the Hijri Adjustment', async () => {
-    expect(today()).toBe('Today: Monday, December 7, 2026, 12:00 PM');
     await changeRow(
       'UPDATE preferences SET hijri_display = 1, hijri_adjustment = 1',
     );
