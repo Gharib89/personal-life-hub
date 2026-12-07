@@ -16,7 +16,8 @@ function contrast(a: string, b: string) {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-// DESIGN.md's contrast list: every text colour on every background, plus each "on" colour on its fill.
+// DESIGN.md's contrast list: every text colour on every background, each "on" colour on its fill, and the
+// colours an inverse card writes in.
 const TEXT: (keyof Palette)[] = [
   'text',
   'textMuted',
@@ -34,6 +35,9 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ['onAccent', 'accent'],
   ['onAccentSoft', 'accentSoft'],
   ['surface', 'danger'],
+  ['onHighlight', 'highlight'],
+  ['onInverse', 'inverse'],
+  ['highlight', 'inverse'],
 ];
 
 describe('token contrast', () => {

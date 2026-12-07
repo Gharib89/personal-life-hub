@@ -19,41 +19,53 @@ export type Palette = {
   danger: string;
   success: string;
   warn: string;
+  highlight: string;
+  onHighlight: string;
+  inverse: string;
+  onInverse: string;
 };
 
 /** Every text colour passes WCAG AA on every background in its scheme (tests/contrast.test.ts). */
 export const palettes: Record<Scheme, Palette> = {
   light: {
-    bg: '#f8fafc',
+    bg: '#f4eee4',
     surface: '#ffffff',
-    surfaceAlt: '#f1f5f9',
-    border: '#e2e8f0',
-    text: '#0f172a',
-    textMuted: '#475569',
-    accent: '#2563eb',
+    surfaceAlt: '#faf6ef',
+    border: '#e6dccb',
+    text: '#14202e',
+    textMuted: '#5c6470',
+    accent: '#0f6b5c',
     onAccent: '#ffffff',
-    accentSoft: '#dbeafe',
-    onAccentSoft: '#1e3a8a',
-    signal: '#2563eb',
-    danger: '#b91c1c',
-    success: '#15803d',
-    warn: '#92400e',
+    accentSoft: '#fbe9d3',
+    onAccentSoft: '#7c3d0c',
+    signal: '#a14a06',
+    danger: '#b42318',
+    success: '#3f6212',
+    warn: '#854d0e',
+    highlight: '#ec9a3f',
+    onHighlight: '#13233a',
+    inverse: '#13233a',
+    onInverse: '#f4eee4',
   },
   dark: {
-    bg: '#0b1120',
-    surface: '#111827',
-    surfaceAlt: '#1e293b',
-    border: '#334155',
-    text: '#e2e8f0',
-    textMuted: '#94a3b8',
-    accent: '#60a5fa',
-    onAccent: '#0b1120',
-    accentSoft: '#1e3a5f',
-    onAccentSoft: '#dbeafe',
-    signal: '#60a5fa',
+    bg: '#0e1621',
+    surface: '#16212e',
+    surfaceAlt: '#1d2a39',
+    border: '#2c3a4b',
+    text: '#efe8dc',
+    textMuted: '#a3acb8',
+    accent: '#4cc2a9',
+    onAccent: '#0e1621',
+    accentSoft: '#3b2a16',
+    onAccentSoft: '#f8d9b0',
+    signal: '#f0a24b',
     danger: '#f87171',
-    success: '#4ade80',
+    success: '#a3e635',
     warn: '#facc15',
+    highlight: '#f0a24b',
+    onHighlight: '#0e1621',
+    inverse: '#22344b',
+    onInverse: '#efe8dc',
   },
 };
 
@@ -98,7 +110,7 @@ export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
 
 /** Cards rely on their 1 px border; the shadow only softens them, so dark needs no separate value. */
 export const elevation = {
-  card: '0px 1px 2px rgba(15, 23, 42, 0.06)',
+  card: '0px 1px 2px rgba(19, 35, 58, 0.06)',
   tab: '0px 1px 2px rgba(0, 0, 0, 0.12)',
 };
 

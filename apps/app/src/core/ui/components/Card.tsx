@@ -10,13 +10,15 @@ import { Text } from './Text';
 /**
  * A card, and the static Module frame #39 places on a Layout. Given a `frame` (the Module's size and the grid's
  * width), it takes the size ADR 0015 gives that span and height at the window's column count; otherwise it sizes
- * to content.
+ * to content. An `inverse` card is the page's one dark feature card (the daily briefing, the next prayer); its
+ * children write in `onInverse` and `highlight`.
  */
 export function Card({
   title,
   icon,
   action,
   frame,
+  tone = 'surface',
   children,
   testID,
 }: {
@@ -24,9 +26,11 @@ export function Card({
   icon?: IconName;
   action?: ReactNode;
   frame?: { size: ModuleSize; gridWidth: number };
+  tone?: 'surface' | 'inverse';
   children?: ReactNode;
   testID?: string;
 }) {
+  const inverse = tone === 'inverse';
   const { colors, space, radius, elevation, control } = useTheme();
   const columns = useGridColumns();
   const frameSize = frame
@@ -37,9 +41,9 @@ export function Card({
       testID={testID}
       style={{
         ...frameSize,
-        backgroundColor: colors.surface,
+        backgroundColor: inverse ? colors.inverse : colors.surface,
         borderWidth: control.hairline,
-        borderColor: colors.border,
+        borderColor: inverse ? colors.inverse : colors.border,
         borderRadius: radius.lg,
         padding: space.md,
         gap: space.sm,
@@ -51,8 +55,14 @@ export function Card({
         <View
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
         >
-          {icon ? <Icon name={icon} tone="accent" /> : null}
-          <Text variant="heading" style={{ flex: 1 }}>
+          {icon ? (
+            <Icon name={icon} tone={inverse ? 'highlight' : 'accent'} />
+          ) : null}
+          <Text
+            variant="heading"
+            tone={inverse ? 'onInverse' : 'text'}
+            style={{ flex: 1 }}
+          >
             {title}
           </Text>
           {action}

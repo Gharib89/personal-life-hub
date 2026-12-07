@@ -316,4 +316,21 @@ describe('display', () => {
     expect(card.style.height).toBe(`${3 * 80 + 2 * 20}px`);
     expect(root.textContent).toContain("Today's agenda");
   });
+
+  it('an inverse Card sits on `inverse` and writes its title in `onInverse`', async () => {
+    const root = await render(
+      <Card testID="card" title="Daily briefing" tone="inverse">
+        <Text tone="onInverse">Two meetings today.</Text>
+      </Card>,
+    );
+    const card = byTestId(root, 'card');
+    expect(card.style.backgroundColor).toBe(
+      rnWebColour(palettes.light.inverse),
+    );
+    // The innermost element holding the title is the Text; the rows around it hold the same text content.
+    const title = [...card.querySelectorAll<HTMLElement>('*')]
+      .filter((el) => el.textContent === 'Daily briefing')
+      .at(-1);
+    expect(title?.style.color).toBe(rnWebColour(palettes.light.onInverse));
+  });
 });

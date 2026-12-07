@@ -1,13 +1,13 @@
 # Morrow design: Calm
 
-The app's visual direction is **Calm**: slate surfaces, one blue accent, IBM Plex type and generous space. Karim chose it on 2026-12-06 from three prototype directions (#103). The prototype is on the throwaway branch `prototype/103-design-directions`, as `apps/app/src/features/design-prototype/`.
+The app's visual direction is **Calm**: warm cream surfaces, one teal accent, an orange highlight for what is happening now, IBM Plex type and generous space. Karim chose Calm on 2026-12-06 from three prototype directions (#103), and on 2026-12-07 swapped its slate-and-blue palette for this one, **Dawn**: cream, navy, teal and orange. The prototype is on the throwaway branch `prototype/103-design-directions`, as `apps/app/src/features/design-prototype/`; it still shows the slate palette.
 
 This file is the source for the token module and kit in `apps/app/src/core/ui/`. How the tokens reach components is in ADR 0014, and how Modules sit on the grid is in ADR 0015. When this file and the code disagree, fix one of them in the same change.
 
 ## Principles
 
 - **Reading first.** The dashboard reads like a calm morning page. The greeting and the Modules carry the screen, and actions stay quiet: one primary button per view, with ghost buttons for the rest.
-- **One accent.** Blue marks the primary action, the selected state and each Module's icon. Every other surface is slate.
+- **One accent, one highlight.** Teal marks the primary action, the selected state and each Module's icon. Orange marks what is happening now: the next prayer, the current time, the add button. Every other surface is cream or white, and one navy card per page carries the day's briefing.
 - **Air over density.** Spacing steps are large, and a card never fills edge to edge.
 - **Direction-neutral.** Every component lays out with start/end, never left/right, and works unchanged in Arabic.
 
@@ -17,26 +17,33 @@ Light/dark follows the device setting. Every token has a value in both themes.
 
 | Token          | Light     | Dark      | Use                                         |
 | -------------- | --------- | --------- | ------------------------------------------- |
-| `bg`           | `#f8fafc` | `#0b1120` | Screen background                           |
-| `surface`      | `#ffffff` | `#111827` | Cards, the top bar, inputs, sheets          |
-| `surfaceAlt`   | `#f1f5f9` | `#1e293b` | Secondary buttons, segmented track, badges  |
-| `border`       | `#e2e8f0` | `#334155` | Card and input borders, dividers            |
-| `text`         | `#0f172a` | `#e2e8f0` | Body and headings                           |
-| `textMuted`    | `#475569` | `#94a3b8` | Captions, labels, placeholders, dates       |
-| `accent`       | `#2563eb` | `#60a5fa` | Primary button, selection, Module icons     |
-| `onAccent`     | `#ffffff` | `#0b1120` | Text and icons on `accent`                  |
-| `accentSoft`   | `#dbeafe` | `#1e3a5f` | Selected rows, info banner, accent badge    |
-| `onAccentSoft` | `#1e3a8a` | `#dbeafe` | Text and icons on `accentSoft`              |
-| `signal`       | `#2563eb` | `#60a5fa` | "Due today" and other calls for attention   |
-| `danger`       | `#b91c1c` | `#f87171` | Destructive buttons, errors, falling values |
-| `success`      | `#15803d` | `#4ade80` | Done, rising values                         |
-| `warn`         | `#92400e` | `#facc15` | Warnings                                    |
+| `bg`           | `#f4eee4` | `#0e1621` | Screen background                           |
+| `surface`      | `#ffffff` | `#16212e` | Cards, the top bar, inputs, sheets          |
+| `surfaceAlt`   | `#faf6ef` | `#1d2a39` | Secondary buttons, segmented track, badges  |
+| `border`       | `#e6dccb` | `#2c3a4b` | Card and input borders, dividers            |
+| `text`         | `#14202e` | `#efe8dc` | Body and headings                           |
+| `textMuted`    | `#5c6470` | `#a3acb8` | Captions, labels, placeholders, dates       |
+| `accent`       | `#0f6b5c` | `#4cc2a9` | Primary button, selection, Module icons     |
+| `onAccent`     | `#ffffff` | `#0e1621` | Text and icons on `accent`                  |
+| `accentSoft`   | `#fbe9d3` | `#3b2a16` | Selected rows, info banner, accent badge    |
+| `onAccentSoft` | `#7c3d0c` | `#f8d9b0` | Text and icons on `accentSoft`              |
+| `signal`       | `#a14a06` | `#f0a24b` | "Due today" and other calls for attention   |
+| `danger`       | `#b42318` | `#f87171` | Destructive buttons, errors, falling values |
+| `success`      | `#3f6212` | `#a3e635` | Done, rising values                         |
+| `warn`         | `#854d0e` | `#facc15` | Warnings                                    |
+| `highlight`    | `#ec9a3f` | `#f0a24b` | The add button; "now" values on `inverse`   |
+| `onHighlight`  | `#13233a` | `#0e1621` | Text and icons on `highlight`               |
+| `inverse`      | `#13233a` | `#22344b` | The page's navy feature card                |
+| `onInverse`    | `#f4eee4` | `#efe8dc` | Text and icons on `inverse`                 |
+
+`highlight` is a fill and a colour on `inverse` only: on cream it falls below 4.5:1, so orange text on the light surfaces is `signal`. The add button's plus is `onHighlight` (navy), since white on orange is 2.3:1.
 
 **Contrast.** A unit test asserts WCAG AA (4.5:1) in both themes for:
 
 - each of `text`, `textMuted`, `accent`, `signal`, `danger`, `success` and `warn` on each of `bg`, `surface` and `surfaceAlt`;
-- `onAccent` on `accent`;
-- `onAccentSoft` on `accentSoft`.
+- `onAccent` on `accent`, `onAccentSoft` on `accentSoft`, `onHighlight` on `highlight` and `onInverse` on `inverse`;
+- `surface` on `danger`, the danger button's label;
+- `highlight` on `inverse`.
 
 All of these pairs pass today.
 
@@ -68,7 +75,7 @@ Text aligns to `auto`, so it follows the language direction.
 | `radius.md`      | 12                             |
 | `radius.lg`      | 16                             |
 | `radius.pill`    | 999                            |
-| `elevation.card` | `0 1px 2px rgba(15,23,42,.06)` |
+| `elevation.card` | `0 1px 2px rgba(19,35,58,.06)` |
 
 Cards rely on their 1 px `border`, and the shadow only softens them, so the dark theme needs no separate elevation.
 
@@ -105,6 +112,7 @@ All components read the tokens through `useTheme`.
   - `surface`, a 1 px `border`, `radius.lg`, `space.md` padding and `space.sm` gaps.
   - A title row with the icon in `accent` and the title in `heading`.
   - It fills its grid cell.
+  - The inverse tone, for the one feature card per page: on `inverse`, with its icon in `highlight` and its title in `onInverse`. Its children write in `onInverse`, with "now" values in `highlight`.
 - **Button:**
   - `radius.md`, `space.sm` × `space.md` padding, label in `body` 500, with an optional leading icon.
   - Kinds:
@@ -144,8 +152,8 @@ All components read the tokens through `useTheme`.
 The app is called **Morrow**. The Arabic transliteration **مورو** appears only in the wordmark. The launcher label and web title are "Morrow" in both languages.
 
 - **The mark:** a sun half-risen over the horizon, in a soft square.
-  - A 48-unit square with a 12-unit radius in `accent`.
-  - A half-disc sun and a horizon bar in `onAccent`.
+  - A 48-unit square with a 12-unit radius in `inverse`.
+  - A half-disc sun in `highlight`, and a horizon bar in `onInverse`.
   - A shorter second bar below at 60 % opacity.
   - Sources: [light](docs/design/morrow-mark-light.svg) and [dark](docs/design/morrow-mark-dark.svg).
   - #104 turns the mark into the app icon, the adaptive icon, the splash screen and the favicon.
