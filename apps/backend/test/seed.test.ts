@@ -31,6 +31,7 @@ afterAll(async () => {
 afterEach(async () => {
   clock.set(new Date(START));
   await pool.query('delete from ai_interactions');
+  await pool.query('delete from applied_changes');
   await pool.query('delete from task_lists');
   await pool.query('delete from calendars');
   await pool.query('delete from preferences');
@@ -140,6 +141,12 @@ describe('resetSeed', () => {
          values ($1, $2, 'capture', '{}', 'ok', '{}', $3)`,
         [randomUUID(), user, START],
       );
+    // And a change id each, applied by the write API during the demo.
+    for (const user of [PERSONA.id, other])
+      await pool.query(
+        "insert into applied_changes (user_id, change_id, version) values ($1, 'db-1:1', 2)",
+        [user],
+      );
 
     clock.set(new Date('2026-12-04T07:00:00Z'));
     await resetSeed(pool, clock, RESET_CONFIRMATION);
@@ -159,6 +166,9 @@ describe('resetSeed', () => {
     expect(
       await rows('select user_id from ai_interactions order by user_id'),
     ).toEqual([{ user_id: other }]);
+    expect(await rows('select user_id from applied_changes')).toEqual([
+      { user_id: other },
+    ]);
   });
 
   it("signs the persona's devices out where the database holds Supabase Auth sessions", async () => {

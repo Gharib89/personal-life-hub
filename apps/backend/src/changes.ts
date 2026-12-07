@@ -105,6 +105,15 @@ export async function applyChange(
   const base = change.baseVersion;
   if (typeof base !== 'number' || !Number.isInteger(base) || base < 1)
     return reject('missing_base_version');
+  // Optional while older app builds, which send none, are in the field.
+  const changeId = change.changeId;
+  if (
+    changeId !== undefined &&
+    (typeof changeId !== 'string' ||
+      changeId.length === 0 ||
+      changeId.length > 200)
+  )
+    return reject('malformed_request');
 
   const data = change.data;
   if (typeof data !== 'object' || data === null || Array.isArray(data))
@@ -130,6 +139,20 @@ export async function applyChange(
     );
     const row = found.rows[0] as { version: number } | undefined;
     if (!row) return reject('not_found');
+    // A change re-sent after it was applied (the app died before PowerSync marked it uploaded) still
+    // carries its old base: answer it as applied, whatever the row's version is now (ADR 0010).
+    if (changeId !== undefined) {
+      const applied = await client.query(
+        'select version from applied_changes where user_id = $1 and change_id = $2',
+        [userId, changeId],
+      );
+      const recorded = applied.rows[0] as { version: number } | undefined;
+      if (recorded)
+        return {
+          status: 200,
+          body: { outcome: 'applied', version: recorded.version },
+        };
+    }
     if (row.version !== base) {
       return {
         status: 409,
@@ -143,6 +166,11 @@ export async function applyChange(
        where id = $${params.length}`,
       params,
     );
+    if (changeId !== undefined)
+      await client.query(
+        'insert into applied_changes (user_id, change_id, version) values ($1, $2, $3)',
+        [userId, changeId, version],
+      );
     return { status: 200, body: { outcome: 'applied', version } };
   });
 }

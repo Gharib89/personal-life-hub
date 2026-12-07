@@ -102,6 +102,32 @@ describe('Connector', () => {
     expect(await db.getNextCrudTransaction()).not.toBeNull();
   });
 
+  it('gives each change an id from the database client id and the entry, the same when it is re-sent', async () => {
+    await downloaded('p1', 1);
+    await localWrite(db, 'preferences', 'p1', { display_name: 'Alice' });
+    await localWrite(db, 'preferences', 'p1', { time_zone: 'Asia/Tokyo' });
+    const server = backend({ p1: 1 });
+    let calls = 0;
+    // The backend applies the first change, but its answer is lost, as when the app is killed mid-upload.
+    const connector = connectorFor(async (change) => {
+      const answer = await server.sendChange(change);
+      return calls++ === 0
+        ? { outcome: 'transient', reason: 'connection lost' }
+        : answer;
+    });
+    await expect(connector.uploadData(db)).rejects.toThrow(/connection lost/);
+    await connector.uploadData(db);
+    await connector.uploadData(db);
+
+    const clientId = await db.getClientId();
+    const [first, resent, second] = server.received.map((c) => c.changeId);
+    expect(first).toMatch(new RegExp(`^${clientId}:\\d+$`));
+    expect(resent).toBe(first);
+    expect(second).toMatch(new RegExp(`^${clientId}:\\d+$`));
+    expect(second).not.toBe(first);
+    expect(await db.getNextCrudTransaction()).toBeNull();
+  });
+
   it('hands PowerSync the token for its credentials', async () => {
     const connector = connectorFor(async () => ({
       outcome: 'transient',

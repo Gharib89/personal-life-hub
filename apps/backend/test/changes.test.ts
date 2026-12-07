@@ -140,6 +140,64 @@ describe('POST /v1/changes Sync Conflict', () => {
   });
 });
 
+describe('POST /v1/changes re-sent', () => {
+  it('answers a change re-sent with the same change id as applied, with its version, and applies it once', async () => {
+    const u = await newUser();
+    const first = await patch(u, { display_name: 'A' }, 1, {
+      changeId: 'db-1:7',
+    });
+    const again = await patch(u, { display_name: 'A' }, 1, {
+      changeId: 'db-1:7',
+    });
+    expect(await first.json()).toEqual({ outcome: 'applied', version: 2 });
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual({ outcome: 'applied', version: 2 });
+    expect((await prefs(u.sub)).version).toBe(2);
+  });
+
+  it('still answers the repeat with its own version after the row moved on', async () => {
+    const u = await newUser();
+    await patch(u, { display_name: 'A' }, 1, { changeId: 'db-1:1' });
+    await patch(u, { display_name: 'B' }, 2, { changeId: 'db-1:2' });
+    const again = await patch(u, { display_name: 'A' }, 1, {
+      changeId: 'db-1:1',
+    });
+    expect(await again.json()).toEqual({ outcome: 'applied', version: 2 });
+    expect(await prefs(u.sub)).toMatchObject({ display_name: 'B', version: 3 });
+  });
+
+  it('answers a new change id from a stale base as a Sync Conflict', async () => {
+    const u = await newUser();
+    await patch(u, { display_name: 'A' }, 1, { changeId: 'db-1:1' });
+    const res = await patch(u, { display_name: 'B' }, 1, {
+      changeId: 'db-2:1',
+    });
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      outcome: 'sync_conflict',
+      currentVersion: 2,
+    });
+  });
+
+  it("keeps each User's change ids apart", async () => {
+    const ann = await newUser();
+    const bob = await newUser();
+    await patch(ann, { display_name: 'A' }, 1, { changeId: 'db-1:1' });
+    const res = await patch(bob, { display_name: 'B' }, 1, {
+      changeId: 'db-1:1',
+    });
+    expect(await res.json()).toEqual({ outcome: 'applied', version: 2 });
+    expect((await prefs(bob.sub)).display_name).toBe('B');
+  });
+
+  it('answers a repeat without a change id as today: a Sync Conflict', async () => {
+    const u = await newUser();
+    await patch(u, { display_name: 'A' }, 1);
+    const res = await patch(u, { display_name: 'A' }, 1);
+    expect(res.status).toBe(409);
+  });
+});
+
 describe('POST /v1/changes rejected', () => {
   async function rejected(res: Response, reason: string) {
     expect(res.status).toBe(422);
@@ -253,6 +311,18 @@ describe('POST /v1/changes rejected', () => {
     );
     await rejected(res, reason);
   });
+
+  it.each([[''], [42], ['x'.repeat(201)]])(
+    'rejects a change id of %j as malformed and leaves the row alone',
+    async (changeId) => {
+      const u = await newUser();
+      await rejected(
+        await patch(u, { display_name: 'x' }, 1, { changeId }),
+        'malformed_request',
+      );
+      expect((await prefs(u.sub)).version).toBe(1);
+    },
+  );
 
   it('rejects a body that is not a JSON object', async () => {
     const u = await newUser();
