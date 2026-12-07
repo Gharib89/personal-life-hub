@@ -53,7 +53,8 @@ FULL_RUN='prek run --all-files'
 # and an empty one runs <tests>. An empty command is no check.
 TURN_ROWS='|workspace|package.json pnpm-lock.yaml pnpm-workspace.yaml|||
 apps/app/|app|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit|pnpm exec vitest run|pnpm exec vitest related --run {files}
-apps/backend/|backend|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit|pnpm exec vitest run|pnpm exec vitest related --run {files}'
+apps/backend/|backend|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit|pnpm exec vitest run|pnpm exec vitest related --run {files}
+e2e/|e2e|*.ts||pnpm exec playwright test --list|'
 # Extra checks on `full` only, one per line: <name>|<command>, from the root.
 FULL_ROWS='br-coverage|node --test scripts/br-coverage.test.mts'
 # FULL_ROWS names the cloud cannot run (the profile's Local-only: parts),
