@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -8,9 +8,11 @@ import { describe, expect, it } from 'vitest';
 const SRC = fileURLToPath(new URL('../../..', import.meta.url));
 const TOKENS = 'core/ui/tokens.ts';
 
+// readdirSync joins with the platform separator; every check below compares '/' paths, so Windows needs them
+// rewritten or the tests/ folder and the token module are never recognised.
 const files = (readdirSync(SRC, { recursive: true }) as string[])
-  .filter((f) => /\.tsx?$/.test(f) && !f.split('/').includes('tests'))
-  .map((f) => relative(SRC, join(SRC, f)));
+  .map((f) => f.split(sep).join('/'))
+  .filter((f) => /\.tsx?$/.test(f) && !f.split('/').includes('tests'));
 
 // A colour written as hex, rgb(a) or hsl(a), or a named colour given to a colour key or prop; `transparent` is
 // not a palette colour, so it may be written as is.
