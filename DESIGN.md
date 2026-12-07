@@ -158,8 +158,9 @@ The app is called **Morrow**. The Arabic transliteration **مورو** appears on
   - Sources: [light](docs/design/morrow-mark-light.svg) and [dark](docs/design/morrow-mark-dark.svg).
   - The app icon, the Android adaptive icon's foreground, the light and dark splash images and the favicon are PNGs rendered from these sources into `apps/app/assets/images/`, which `apps/app/app.json` points at. Re-render them when the mark changes:
     - The 1024 px app icon is the light mark without its corner radius, because the OS masks the corners itself.
-    - The adaptive foreground is the light mark without its square, scaled so that the 48-unit mark spans 72 of the 108-unit canvas. That keeps it inside the 66-unit safe zone, over an `inverse` background.
-    - The splash images are the light and dark marks, on `bg` in each scheme.
+    - The adaptive foreground is the light mark's sun and bars without its square, at 1.5 × on the 108-unit canvas. The 32-unit-wide glyph then spans 48 units, well inside the 66-unit safe zone the launcher's mask never crops.
+    - The splash images are the light and dark marks, shown 120 wide.
+    - `app.json` copies three colours from the tokens, so change them with the tokens: the adaptive background is light `inverse`, and the splash backgrounds are `bg` in each scheme.
     - The favicon is the light mark at 64 px.
 - **The wordmark:** the mark, then "Morrow" in IBM Plex Sans 600 at 0.62 × the mark's size, with 0.2 letter spacing.
   - In Arabic the name reads "مورو" in IBM Plex Sans Arabic, with "Morrow" as a `caption` line under it.
