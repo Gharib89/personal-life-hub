@@ -19,8 +19,8 @@ function Probe() {
   return null;
 }
 
-let screen: Awaited<ReturnType<typeof render>>;
-afterEach(() => screen.unmount());
+let screen: Awaited<ReturnType<typeof render>> | undefined;
+afterEach(() => screen?.unmount());
 
 // Arabic, as the Preference sets it; a signed-out device would take its own language instead.
 async function renderInArabic(auth: ReactNode): Promise<HTMLElement> {

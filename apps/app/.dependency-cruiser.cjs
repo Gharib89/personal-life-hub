@@ -33,7 +33,7 @@ module.exports = {
     {
       name: 'tests-through-entrypoints',
       comment:
-        "Tests import entry points and their own tests/ helpers, never a module's internals, not even their own.",
+        "Tests import entry points, their own tests/ helpers and the shared test-support/, never a module's internals, not even their own.",
       severity: 'error',
       from: { path: `${MODULE}tests/` },
       to: { path: INTERNALS, pathNot: '^src/$1/tests/' },
@@ -44,6 +44,14 @@ module.exports = {
       severity: 'error',
       from: { pathNot: TESTS },
       to: { path: TESTS },
+    },
+    {
+      name: 'test-support-only-from-tests',
+      comment:
+        "test-support/ holds the tests' shared helpers and Node stand-ins; only a tests/ folder imports it.",
+      severity: 'error',
+      from: { pathNot: TESTS },
+      to: { path: '^test-support/' },
     },
     {
       name: 'core-never-imports-features',

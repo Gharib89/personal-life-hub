@@ -40,6 +40,7 @@ The Expo app (`apps/app/src/`) is sliced by feature over a small core, per ADR 0
 | A date, time or number a screen shows                                                               | `useI18n`'s `format`, which applies the User's language, time zone and hijri display                   |
 | Code a second feature needs                                                                         | the `core/` area it belongs to                                                                         |
 | A test                                                                                              | the module's `tests/`, importing only its entry points (a hook under test is exported from `index.ts`) |
+| A helper several modules' tests share, or a Node stand-in for a native package                      | `apps/app/test-support/`, which only a `tests/` folder imports                                         |
 
 ## Conventions a reviewer should know
 
