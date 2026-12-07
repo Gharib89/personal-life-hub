@@ -38,8 +38,8 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
     timeout: 30_000,
   });
 
-  // Switching to Arabic re-renders in place, right to left: the hijri switch's track moves to the row's
-  // start, now its left end, so its label begins past the track instead of at the row's left edge.
+  // Switching to Arabic re-renders in place, right to left: the hijri switch's track stays at the row's
+  // end, now its left end, so its label begins past the track instead of at the row's left edge.
   await page.getByRole('combobox', { name: 'Language' }).click();
   await page.getByRole('option', { name: 'العربية' }).click();
   await page.getByTestId('save').click();
