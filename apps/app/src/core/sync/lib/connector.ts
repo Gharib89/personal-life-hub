@@ -33,6 +33,9 @@ export class Connector implements PowerSyncBackendConnector {
   async uploadData(db: AbstractPowerSyncDatabase): Promise<void> {
     const tx = await db.getNextCrudTransaction();
     if (!tx) return;
+    // The database's client id joined with the entry's clientId names the change on every device and
+    // stays the same when this transaction is sent again after the app died mid-upload.
+    const dbClientId = await db.getClientId();
 
     for (const entry of tx.crud) {
       const baseVersion = entry.previousValues?.version;
@@ -45,6 +48,7 @@ export class Connector implements PowerSyncBackendConnector {
         id: entry.id,
         data,
         baseVersion: typeof baseVersion === 'number' ? baseVersion : undefined,
+        changeId: `${dbClientId}:${entry.clientId}`,
       });
       if (answer.outcome === 'transient')
         throw new Error(
