@@ -36,6 +36,8 @@ The Expo app (`apps/app/src/`) is sliced by feature over a small core, per ADR 0
 | A feature's types and pure helpers                                                                  | `features/<name>/model.ts`                                                                             |
 | What other features may use                                                                         | `features/<name>/index.ts` or another root file                                                        |
 | The HTTP client; sync, `useDatabase`, the reactive query hook and `localWrite`; sign-in; UI; config | `core/api`, `core/sync`, `core/auth`, `core/ui`, `core/config`                                         |
+| A string a screen shows                                                                             | a key in `core/i18n`'s English and Arabic translation files, read through `useI18n`'s `t`              |
+| A date, time or number a screen shows                                                               | `useI18n`'s `format`, which applies the User's language, time zone and hijri display                   |
 | Code a second feature needs                                                                         | the `core/` area it belongs to                                                                         |
 | A test                                                                                              | the module's `tests/`, importing only its entry points (a hook under test is exported from `index.ts`) |
 

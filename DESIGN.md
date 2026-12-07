@@ -50,7 +50,7 @@ All of these pairs pass today.
 ## Type
 
 - **Font:** IBM Plex Sans for Latin text and IBM Plex Sans Arabic for Arabic, in weights 400, 500 and 600. On the web the family stack is IBM Plex Sans, then IBM Plex Sans Arabic, so the browser picks the face per glyph. Android and iOS take one family per text, so a text in Arabic script takes the Arabic face. Each weight is its own font file, chosen by family name and never by `fontWeight`.
-- **Arabic numerals:** they follow the language formatting that #38 sets up.
+- **Arabic numerals:** Arabic text shows Arabic-Indic digits (٠١٢٣) and English text Latin digits, in numbers, dates and times alike. `core/i18n`'s formatters pin them, so the web and Android agree.
 
 | Style     | Size | Line height | Weight | Use                                     |
 | --------- | ---- | ----------- | ------ | --------------------------------------- |
