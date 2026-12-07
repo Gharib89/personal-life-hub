@@ -2,13 +2,16 @@ import type { PreferencesRecord } from '../../core/sync';
 
 export type { PreferencesRecord };
 
-/** The form's text for each field the User can edit. */
+/** The form's value for each field the User can edit: text as typed, a choice as its value, a switch as on/off. */
 export type Draft = {
   displayName: string;
   timeZone: string;
   firstDay: string;
   unit: string;
   currency: string;
+  language: string;
+  hijriDisplay: boolean;
+  hijriAdjustment: string;
 };
 
 type Column = keyof Omit<PreferencesRecord, 'id' | 'version' | 'updated_at'>;
@@ -22,6 +25,9 @@ const columns: Record<keyof Draft, Column> = {
   firstDay: 'first_day_of_week',
   unit: 'temperature_unit',
   currency: 'base_currency',
+  language: 'language',
+  hijriDisplay: 'hijri_display',
+  hijriAdjustment: 'hijri_adjustment',
 };
 
 export const toDraft = (p: PreferencesRecord): Draft => ({
@@ -30,17 +36,25 @@ export const toDraft = (p: PreferencesRecord): Draft => ({
   firstDay: String(p.first_day_of_week ?? ''),
   unit: p.temperature_unit ?? '',
   currency: p.base_currency ?? '',
+  language: p.language ?? '',
+  hijriDisplay: p.hijri_display === 1,
+  hijriAdjustment: String(p.hijri_adjustment ?? 0),
 });
 
 /**
  * The row values for the edited fields. Validation is the backend's, so an empty first day goes up as null
- * (Number('') would be 0, a valid Sunday) and is rejected there.
+ * (Number('') would be 0, a valid Sunday) and is rejected there. The row holds a switch as 0 or 1.
  */
 export function toRow(edits: Partial<Draft>): PreferencesValues {
+  const value = (key: keyof Draft, v: string | boolean) => {
+    if (typeof v === 'boolean') return v ? 1 : 0;
+    if (key === 'firstDay' || key === 'hijriAdjustment')
+      return v.trim() === '' ? null : Number(v);
+    return v;
+  };
   return Object.fromEntries(
-    (Object.entries(edits) as [keyof Draft, string][]).map(([key, value]) => [
-      columns[key],
-      key === 'firstDay' ? (value.trim() === '' ? null : Number(value)) : value,
-    ]),
+    (Object.entries(edits) as [keyof Draft, string | boolean][]).map(
+      ([key, v]) => [columns[key], value(key, v)],
+    ),
   );
 }

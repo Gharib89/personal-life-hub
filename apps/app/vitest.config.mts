@@ -18,6 +18,13 @@ export default defineConfig({
           new URL('./test-support/feather.tsx', import.meta.url),
         ),
       },
+      // The `expo` package cannot load on Node either: a stand-in exports the reload core/i18n calls.
+      {
+        find: /^expo$/,
+        replacement: fileURLToPath(
+          new URL('./test-support/expo.ts', import.meta.url),
+        ),
+      },
       // Screens render through react-native-web, as the web build does, so core/ui reads the layout direction
       // the way the web build does too.
       { find: /^(.*\/lib\/direction)$/, replacement: '$1.web' },

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { createApiClient } from '../../api';
+import { deviceLanguage } from '../../i18n';
 import { connectSync } from '../../sync/connection';
 import { message } from '../../ui';
 import { accessToken, supabase } from './supabase';
@@ -26,7 +27,11 @@ export function useProvisioning(
         try {
           const { data } = await supabase.auth.getSession();
           if (!data.session) return;
-          const provisioned = await api.provisionAccount(deviceTimeZone());
+          // The language the sign-in screens showed, which before the first sync is the device's.
+          const provisioned = await api.provisionAccount(
+            deviceTimeZone(),
+            deviceLanguage(),
+          );
           if (provisioned.outcome !== 'applied')
             throw new Error(provisioned.reason);
           await connectSync(

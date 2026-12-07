@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import PreferencesScreen from '../PreferencesScreen';
@@ -18,10 +19,15 @@ const byTestId = (id: string) =>
   screen.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const nameInput = () =>
   screen.container.querySelector<HTMLInputElement>('input') as HTMLInputElement;
+const zoneInput = () =>
+  screen.container.querySelector<HTMLInputElement>(
+    'input[aria-label="Time zone"]',
+  ) as HTMLInputElement;
+
+const typeName = (value: string) => typeInto(nameInput(), value);
 
 // Types into a react-native-web TextInput the way the browser does, so React's onChange sees it.
-async function typeName(value: string) {
-  const input = nameInput();
+async function typeInto(input: HTMLInputElement, value: string) {
   const setValue = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,
     'value',
@@ -38,10 +44,16 @@ const pressSave = () =>
   });
 
 beforeEach(async () => {
+  // Noon in Cairo on Monday 7 December 2026, which Umm al-Qura counts as 27 Jumada II 1448. Only Date is
+  // fixed, so the database's own timers still run.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
   screen = await render(
     <SyncProvider>
-      <Probe />
-      <PreferencesScreen />
+      <I18nProvider>
+        <Probe />
+        <PreferencesScreen />
+      </I18nProvider>
     </SyncProvider>,
   );
   await db.execute('DELETE FROM preferences');
@@ -53,8 +65,15 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
   await screen.unmount();
 });
+
+// A change to the local row, as a download or another screen would make it.
+const changeRow = (sql: string) =>
+  act(async () => {
+    await db.execute(sql);
+  });
 
 // Fails only the local write's UPDATE (the one statement `localWrite` in core/sync runs), so the screen's
 // reactive query keeps reading the real store.
@@ -93,5 +112,66 @@ describe('PreferencesScreen save', () => {
       expect(byTestId('version')?.textContent).toBe('version 2'),
     );
     expect(nameInput().value).toBe('Alice');
+  });
+});
+
+describe('PreferencesScreen language and dates', () => {
+  beforeEach(async () => {
+    await changeRow(
+      "UPDATE preferences SET time_zone = 'Africa/Cairo', updated_at = '2026-12-01T08:00:00.000Z'",
+    );
+    await vi.waitFor(() => expect(zoneInput().value).toBe('Africa/Cairo'));
+  });
+
+  const today = () => byTestId('today')?.textContent;
+
+  it('shows every string in Arabic, with Arabic digits, when the language Preference is Arabic', async () => {
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await vi.waitFor(() =>
+      expect(screen.container.textContent).toContain('التفضيلات'),
+    );
+    expect(today()).toBe('اليوم: الاثنين، ٧ ديسمبر ٢٠٢٦، ١٢:٠٠ م');
+    expect(byTestId('version')?.textContent).toBe('الإصدار ١');
+    // Text inputs hold the User's own values, which stay as typed; everything the screen writes is Arabic.
+    expect(screen.container.textContent).not.toMatch(/[A-Za-z0-9]/);
+  });
+
+  it('switches the web to Arabic on Save, right to left, with no reload', async () => {
+    await act(async () => byTestId('language')?.click());
+    await act(async () => byTestId('language-option-ar')?.click());
+    await pressSave();
+    await vi.waitFor(() =>
+      expect(byTestId('version')?.textContent).toBe('الإصدار ٢'),
+    );
+    expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
+      'rtl',
+    );
+  });
+
+  it('shows the hijri date beside the gregorian one when hijri display is on, shifted by the Hijri Adjustment', async () => {
+    expect(today()).toBe('Today: Monday, December 7, 2026, 12:00 PM');
+    await changeRow(
+      'UPDATE preferences SET hijri_display = 1, hijri_adjustment = 1',
+    );
+    await vi.waitFor(() =>
+      expect(today()).toBe(
+        'Today: Monday, December 7, 2026 · Jumada II 28, 1448 AH, 12:00 PM',
+      ),
+    );
+  });
+
+  it('BR-01: re-renders times for a new time zone without changing any stored instant', async () => {
+    await typeInto(zoneInput(), 'Asia/Dubai');
+    await pressSave();
+    await vi.waitFor(() =>
+      expect(today()).toBe('Today: Monday, December 7, 2026, 2:00 PM'),
+    );
+    const [row] = await db.getAll<{ time_zone: string; updated_at: string }>(
+      'SELECT time_zone, updated_at FROM preferences',
+    );
+    expect(row).toEqual({
+      time_zone: 'Asia/Dubai',
+      updated_at: '2026-12-01T08:00:00.000Z',
+    });
   });
 });

@@ -1,5 +1,6 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
+import { useI18n } from '../../i18n';
 import { Banner, Button, Field, Screen, Text, message } from '../../ui';
 import { supabase } from '../lib/supabase';
 
@@ -8,6 +9,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useI18n();
   const signUp = mode === 'sign-up';
 
   async function submit() {
@@ -30,16 +32,16 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   return (
     <Screen width="form" centered>
       <Text variant="title" testID="auth-title">
-        {signUp ? 'Create account' : 'Sign in'}
+        {t(signUp ? 'auth.signUpTitle' : 'auth.signInTitle')}
       </Text>
       <Field
-        label="Email"
+        label={t('auth.email')}
         value={email}
         onChangeText={setEmail}
         keyboardType="email-address"
       />
       <Field
-        label="Password"
+        label={t('auth.password')}
         value={password}
         onChangeText={setPassword}
         secureTextEntry
@@ -47,13 +49,13 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       {error ? <Banner tone="error">{error}</Banner> : null}
       <Button
         testID="auth-submit"
-        title={signUp ? 'Sign up' : 'Sign in'}
+        title={t(signUp ? 'auth.signUp' : 'auth.signIn')}
         onPress={submit}
         disabled={busy}
       />
       <Link href={signUp ? '/sign-in' : '/sign-up'}>
         <Text tone="accent">
-          {signUp ? 'Have an account? Sign in' : 'New here? Create an account'}
+          {t(signUp ? 'auth.toSignIn' : 'auth.toSignUp')}
         </Text>
       </Link>
     </Screen>

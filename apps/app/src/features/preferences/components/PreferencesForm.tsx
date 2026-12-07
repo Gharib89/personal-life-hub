@@ -1,7 +1,21 @@
 import { useState } from 'react';
-import { Banner, Button, Field, message, Text } from '../../../core/ui';
+import { useI18n, useLanguageSwitch } from '../../../core/i18n';
+import type { Language } from '../../../core/i18n';
+import {
+  Banner,
+  Button,
+  Field,
+  message,
+  Select,
+  Switch,
+  Text,
+} from '../../../core/ui';
 import { toDraft } from '../model';
 import type { Draft, PreferencesRecord } from '../model';
+
+const LANGUAGES: Language[] = ['en', 'ar'];
+const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
+const ADJUSTMENTS = [-2, -1, 0, 1, 2];
 
 export function PreferencesForm({
   prefs,
@@ -10,6 +24,8 @@ export function PreferencesForm({
   prefs: PreferencesRecord;
   save: (edits: Partial<Draft>) => Promise<void>;
 }) {
+  const { t, format } = useI18n();
+  const languageSwitch = useLanguageSwitch();
   // The draft holds only the fields the User edited; the rest show the synced row as it changes. Saving only
   // those keeps a field another device changed meanwhile from being written back with the value seen earlier.
   const [draft, setDraft] = useState<Partial<Draft> | null>(null);
@@ -22,6 +38,12 @@ export function PreferencesForm({
 
   async function onSave() {
     const saved: Partial<Draft> = draft ?? {};
+    const language =
+      saved.language !== undefined && saved.language !== prefs.language
+        ? (saved.language as Language)
+        : null;
+    // On mobile a new language reloads the app, so it asks first; a cancelled switch keeps the draft.
+    if (language && !(await languageSwitch.confirm())) return;
     setError(null);
     try {
       await save(saved);
@@ -29,6 +51,7 @@ export function PreferencesForm({
       setError(message(err));
       return;
     }
+    if (language) await languageSwitch.apply(language);
     // Keep any edit made while the write was pending: drop only the fields this save wrote, as it wrote them.
     setDraft((current) => {
       const left = Object.entries(current ?? {}).filter(
@@ -41,36 +64,73 @@ export function PreferencesForm({
   return (
     <>
       <Field
-        label="Display name"
+        label={t('preferences.displayName')}
         value={shown.displayName}
         onChangeText={(v) => edit({ displayName: v })}
         autoCapitalize="words"
       />
+      <Select
+        testID="language"
+        label={t('preferences.language')}
+        value={shown.language}
+        options={LANGUAGES.map((l) => ({
+          value: l,
+          label: t(`language.${l}`),
+        }))}
+        onChange={(v) => edit({ language: v })}
+      />
       <Field
-        label="Time zone"
+        label={t('preferences.timeZone')}
         value={shown.timeZone}
         onChangeText={(v) => edit({ timeZone: v })}
       />
-      <Field
-        label="First day of week (0 = Sunday)"
+      <Select
+        testID="first-day"
+        label={t('preferences.firstDay')}
         value={shown.firstDay}
-        onChangeText={(v) => edit({ firstDay: v })}
-        keyboardType="number-pad"
+        options={WEEKDAYS.map((d) => ({
+          value: String(d),
+          label: format.weekday(d),
+        }))}
+        onChange={(v) => edit({ firstDay: v })}
       />
-      <Field
-        label="Temperature unit (celsius / fahrenheit)"
+      <Select
+        testID="unit"
+        label={t('preferences.unit')}
         value={shown.unit}
-        onChangeText={(v) => edit({ unit: v })}
+        options={[
+          { value: 'celsius', label: t('preferences.celsius') },
+          { value: 'fahrenheit', label: t('preferences.fahrenheit') },
+        ]}
+        onChange={(v) => edit({ unit: v })}
       />
       <Field
-        label="Base currency"
+        label={t('preferences.currency')}
         value={shown.currency}
         onChangeText={(v) => edit({ currency: v })}
         autoCapitalize="characters"
       />
+      <Switch
+        testID="hijri"
+        label={t('preferences.hijri')}
+        value={shown.hijriDisplay}
+        onValueChange={(v) => edit({ hijriDisplay: v })}
+      />
+      {shown.hijriDisplay ? (
+        <Select
+          testID="hijri-adjustment"
+          label={t('preferences.hijriAdjustment')}
+          value={shown.hijriAdjustment}
+          options={ADJUSTMENTS.map((n) => ({
+            value: String(n),
+            label: format.number(n, { signDisplay: 'exceptZero' }),
+          }))}
+          onChange={(v) => edit({ hijriAdjustment: v })}
+        />
+      ) : null}
       <Button
         testID="save"
-        title="Save"
+        title={t('preferences.save')}
         onPress={onSave}
         disabled={draft === null}
       />
@@ -80,7 +140,7 @@ export function PreferencesForm({
         </Banner>
       ) : null}
       <Text variant="caption" tone="textMuted" testID="version">
-        version {prefs.version}
+        {t('preferences.version', { n: format.number(prefs.version ?? 0) })}
       </Text>
     </>
   );

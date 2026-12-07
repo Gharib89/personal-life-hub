@@ -72,6 +72,17 @@ describe('usePreferences', () => {
     expect(tx?.crud[0].opData).toMatchObject({ first_day_of_week: null });
   });
 
+  it('saves the language, hijri display and Hijri Adjustment as the row holds them', async () => {
+    await save({ language: 'ar', hijriDisplay: true, hijriAdjustment: '-1' });
+    const tx = await hook.current().db.getNextCrudTransaction();
+    expect(tx?.crud[0].opData).toEqual({
+      language: 'ar',
+      hijri_display: 1,
+      hijri_adjustment: -1,
+      version: 2,
+    });
+  });
+
   it('uploads two saves queued before the first download lands, neither lost', async () => {
     const versions: Record<string, number> = { p1: 1 };
     const received: Change[] = [];

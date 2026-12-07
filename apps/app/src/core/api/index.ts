@@ -24,9 +24,13 @@ export type ChangeOutcome =
 export type Transient = { outcome: 'transient'; reason: string };
 
 export type ApiClient = {
-  /** Idempotent: creates the User, default Preferences and the first containers on the first call only. */
+  /**
+   * Idempotent: creates the User, default Preferences and the first containers on the first call only. The
+   * Preferences start in the device's time zone and the language the app is showing.
+   */
   provisionAccount(
     timeZone: string,
+    language: string,
   ): Promise<{ outcome: 'applied' } | Transient>;
   sendChange(change: Change): Promise<ChangeOutcome>;
 };
@@ -78,8 +82,8 @@ export function createApiClient({
   }
 
   return {
-    provisionAccount: (timeZone) =>
-      post('/v1/account', { timeZone }, async (res) =>
+    provisionAccount: (timeZone, language) =>
+      post('/v1/account', { timeZone, language }, async (res) =>
         res.ok
           ? { outcome: 'applied' as const }
           : {

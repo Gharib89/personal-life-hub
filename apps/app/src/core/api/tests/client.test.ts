@@ -103,23 +103,23 @@ describe('sendChange', () => {
 });
 
 describe('provisionAccount', () => {
-  it('posts the time zone and is applied on success', async () => {
+  it('posts the time zone and language and is applied on success', async () => {
     const fetchMock = answer(200);
     vi.stubGlobal('fetch', fetchMock);
-    expect(await client().provisionAccount('Africa/Cairo')).toEqual({
+    expect(await client().provisionAccount('Africa/Cairo', 'ar')).toEqual({
       outcome: 'applied',
     });
     expect(fetchMock).toHaveBeenCalledWith(
       'https://api.hub.example/v1/account',
       expect.objectContaining({
-        body: JSON.stringify({ timeZone: 'Africa/Cairo' }),
+        body: JSON.stringify({ timeZone: 'Africa/Cairo', language: 'ar' }),
       }),
     );
   });
 
   it('is transient on a failed status', async () => {
     vi.stubGlobal('fetch', answer(500));
-    expect(await client().provisionAccount('UTC')).toEqual({
+    expect(await client().provisionAccount('UTC', 'en')).toEqual({
       outcome: 'transient',
       reason: 'provisioning failed: 500',
     });

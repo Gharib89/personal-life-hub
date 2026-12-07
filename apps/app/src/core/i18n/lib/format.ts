@@ -1,0 +1,91 @@
+/** The languages the app has translation files for. */
+export type Language = 'en' | 'ar';
+
+/** The Preferences that decide how dates, times and numbers read. */
+export type LocaleSettings = {
+  language: Language;
+  /** An IANA zone; one the runtime does not know renders in UTC. */
+  timeZone: string;
+  hijri: boolean;
+  /** Whole days, -2 to +2 (GLOSSARY: Hijri Adjustment). */
+  hijriAdjustment: number;
+};
+
+export type Format = {
+  /** The gregorian date in the User's zone, then the hijri date when hijri display is on. */
+  date(instant: Date): string;
+  time(instant: Date): string;
+  number(n: number, options?: Intl.NumberFormatOptions): string;
+  /** 0 is Sunday, as `first_day_of_week` counts. */
+  weekday(day: number): string;
+};
+
+// Arabic pins Arabic-Indic digits: CLDR's default numbering for plain `ar` has moved to Latin digits, and the
+// web's ICU and Hermes's need not agree on which they ship. Unicode extension tags rather than the newer
+// `calendar` and `numberingSystem` options, which older Intl implementations ignore.
+const tags: Record<Language, { plain: string; hijri: string }> = {
+  en: { plain: 'en', hijri: 'en-u-ca-islamic-umalqura' },
+  ar: { plain: 'ar-u-nu-arab', hijri: 'ar-u-ca-islamic-umalqura-nu-arab' },
+};
+
+const DAY = { year: 'numeric', month: 'numeric', day: 'numeric' } as const;
+
+function knownZone(timeZone: string): string {
+  try {
+    return new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions()
+      .timeZone;
+  } catch {
+    return 'UTC';
+  }
+}
+
+/** Formatters for `settings`. Each renders an instant as it is; none changes or stores one (BR-01). */
+export function localeFormat(settings: LocaleSettings): Format {
+  const tag = tags[settings.language];
+  const timeZone = knownZone(settings.timeZone);
+  const gregorian = new Intl.DateTimeFormat(tag.plain, {
+    dateStyle: 'full',
+    timeZone,
+  });
+  const time = new Intl.DateTimeFormat(tag.plain, {
+    timeStyle: 'short',
+    timeZone,
+  });
+  const wallDay = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
+    ...DAY,
+    timeZone,
+  });
+  // The hijri date of the User's day: that day's gregorian date, moved by the adjustment in whole days and
+  // converted at noon UTC, so neither the zone's offset nor a summer-time change can move it to another day.
+  const hijri = new Intl.DateTimeFormat(tag.hijri, {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  });
+  const hijriDate = (instant: Date) => {
+    const part = (type: string) =>
+      Number(
+        wallDay.formatToParts(instant).find((p) => p.type === type)?.value,
+      );
+    const day = Date.UTC(
+      part('year'),
+      part('month') - 1,
+      part('day') + settings.hijriAdjustment,
+      12,
+    );
+    return hijri.format(day);
+  };
+  const weekday = new Intl.DateTimeFormat(tag.plain, {
+    weekday: 'long',
+    timeZone: 'UTC',
+  });
+  return {
+    date: (instant) =>
+      settings.hijri
+        ? `${gregorian.format(instant)} · ${hijriDate(instant)}`
+        : gregorian.format(instant),
+    time: (instant) => time.format(instant),
+    number: (n, options) => new Intl.NumberFormat(tag.plain, options).format(n),
+    // 1 January 2023 was a Sunday.
+    weekday: (day) => weekday.format(Date.UTC(2023, 0, 1 + day)),
+  };
+}
