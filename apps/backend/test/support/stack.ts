@@ -2,6 +2,9 @@ import { generateKeyPair, exportJWK, SignJWT, createLocalJWKSet } from 'jose';
 import type { JWK } from 'jose';
 import pg from 'pg';
 import { PgBoss } from 'pg-boss';
+import { ScriptedAi } from '../../src/ai/adapters/scripted-ai.ts';
+import { createAssistant } from '../../src/ai/assistant.ts';
+import type { Assistant } from '../../src/ai/assistant.ts';
 import { createApp } from '../../src/app.ts';
 import { createJwtVerifier } from '../../src/auth.ts';
 import { FixedClock } from '../../src/clock/adapters/fixed-clock.ts';
@@ -19,6 +22,9 @@ export type Stack = {
   pool: pg.Pool;
   clock: FixedClock;
   jobs: Jobs;
+  // The AI port's scripted fake, and the assistant every AI feature calls through it.
+  ai: ScriptedAi;
+  assistant: Assistant;
   db: TestDatabase;
   token: (
     sub: string,
@@ -59,6 +65,9 @@ export async function createStack(
   await boss.start();
   const jobs = createJobs({ boss, clock, deferred: false });
 
+  const ai = new ScriptedAi();
+  const assistant = createAssistant({ pool, clock, ai });
+
   const app = createApp({
     clock,
     pool,
@@ -87,6 +96,8 @@ export async function createStack(
     pool,
     clock,
     jobs,
+    ai,
+    assistant,
     db,
     token: sign(privateKey),
     tokenSignedByStranger: (sub) => sign(stranger.privateKey)(sub),

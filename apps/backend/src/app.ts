@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type pg from 'pg';
 import { provisionAccount } from './account.ts';
+import { listInteractions } from './ai/interactions.ts';
 import { applyChange } from './changes.ts';
 import type { TokenVerifier } from './auth.ts';
 import type { Clock } from './clock/clock.ts';
@@ -72,6 +73,12 @@ export function createApp(deps: AppDeps) {
     );
     return c.json(result.body, result.status);
   });
+
+  v1.get('/ai-interactions', async (c) =>
+    c.json({
+      interactions: await listInteractions(deps.pool, c.get('userId')),
+    }),
+  );
 
   app.route('/v1', v1);
 

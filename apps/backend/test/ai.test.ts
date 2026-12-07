@@ -73,3 +73,132 @@ describe('the AI switch', () => {
     });
   });
 });
+
+const capture = {
+  sentence: 'dentist next Tuesday at 4 for an hour',
+  timeContext: {
+    now: '2026-12-03T07:00:00.000Z',
+    timeZone: 'Africa/Cairo',
+    firstDayOfWeek: 6,
+  },
+  containerNames: { calendars: ['Calendar'], taskLists: ['Tasks'] },
+};
+const proposal = {
+  kind: 'event' as const,
+  fields: { title: 'Dentist', start: '2026-12-08T16:00', durationMinutes: 60 },
+  phrases: ['next Tuesday at 4', 'for an hour'],
+  ambiguities: [],
+};
+
+async function interactions(u: { token: string }) {
+  const res = await s.call('GET', '/v1/ai-interactions', undefined, u.token);
+  expect(res.status).toBe(200);
+  return ((await res.json()) as { interactions: Record<string, unknown>[] })
+    .interactions;
+}
+
+async function aiOnUser() {
+  const u = await newUser();
+  await setAi(u, 1);
+  return u;
+}
+
+describe('reaching AI through the port', () => {
+  it('BR-22: with AI off no AI port operation is called and nothing is logged', async () => {
+    const u = await newUser();
+    s.ai.reset();
+    s.ai.answer('interpretCapture', { outcome: 'ok', value: proposal });
+    s.ai.answer('composeBriefing', {
+      outcome: 'ok',
+      value: { statements: [] },
+    });
+
+    expect(await s.assistant.interpretCapture(u.sub, capture)).toEqual({
+      outcome: 'off',
+    });
+    expect(
+      await s.assistant.composeBriefing(u.sub, {
+        language: 'en',
+        facts: [{ id: 'f1', text: 'Dentist at 16:00' }],
+      }),
+    ).toEqual({ outcome: 'off' });
+
+    expect(s.ai.calls).toEqual([]);
+    expect(await interactions(u)).toEqual([]);
+  });
+
+  it('with AI on, sends the request and logs it as an AI Interaction at the Clock time', async () => {
+    const u = await aiOnUser();
+    s.ai.reset();
+    s.ai.answer('interpretCapture', { outcome: 'ok', value: proposal });
+    s.clock.set(new Date('2026-12-03T08:30:00Z'));
+
+    const result = await s.assistant.interpretCapture(u.sub, capture);
+
+    expect(result).toMatchObject({ outcome: 'ok', value: proposal });
+    expect(s.ai.calls).toEqual([
+      { operation: 'interpretCapture', request: capture },
+    ]);
+    expect(await interactions(u)).toEqual([
+      {
+        id: (result as { interactionId: string }).interactionId,
+        feature: 'capture',
+        sent: capture,
+        outcome: 'ok',
+        received: proposal,
+        itemIds: [],
+        confirmed: null,
+        confirmedAt: null,
+        createdAt: '2026-12-03T08:30:00.000Z',
+      },
+    ]);
+  });
+
+  it('logs the Items a call referred to', async () => {
+    const u = await aiOnUser();
+    const item = randomUUID();
+    const briefing = {
+      language: 'en',
+      facts: [{ id: 'f1', text: 'Dentist at 16:00' }],
+    };
+    const draft = {
+      statements: [{ text: 'Dentist at four.', factIds: ['f1'] }],
+    };
+    s.ai.answer('composeBriefing', { outcome: 'ok', value: draft });
+
+    await s.assistant.composeBriefing(u.sub, briefing, [item]);
+
+    expect(await interactions(u)).toMatchObject([
+      { feature: 'briefing', sent: briefing, received: draft, itemIds: [item] },
+    ]);
+  });
+
+  it.each([
+    { outcome: 'refused' as const, reason: 'the model declined' },
+    { outcome: 'unavailable' as const, reason: 'timeout' },
+  ])('logs a $outcome call too', async (answer) => {
+    const u = await aiOnUser();
+    s.ai.answer('interpretCapture', answer);
+
+    const result = await s.assistant.interpretCapture(u.sub, capture);
+
+    expect(result).toMatchObject(answer);
+    expect(await interactions(u)).toMatchObject([
+      {
+        feature: 'capture',
+        outcome: answer.outcome,
+        received: { reason: answer.reason },
+      },
+    ]);
+  });
+
+  it('logs an adapter that throws as unavailable', async () => {
+    const u = await aiOnUser();
+    s.ai.answer('interpretCapture', new Error('socket hang up'));
+
+    const result = await s.assistant.interpretCapture(u.sub, capture);
+
+    expect(result).toMatchObject({ outcome: 'unavailable' });
+    expect(await interactions(u)).toMatchObject([{ outcome: 'unavailable' }]);
+  });
+});
