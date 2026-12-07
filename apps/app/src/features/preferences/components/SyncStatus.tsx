@@ -7,10 +7,12 @@ export function SyncStatus() {
   const label = useSyncStatus();
   const { syncError } = useSessionState();
   const { t } = useI18n();
+  const status = t(`sync.${label}`);
   return (
     <Text variant="caption" tone="textMuted" testID="sync-status">
-      {t('sync.status', { status: t(`sync.${label}`) })}
-      {syncError ? ` (${syncError})` : ''}
+      {syncError
+        ? t('sync.statusWithError', { status, reason: syncError })
+        : t('sync.status', { status })}
     </Text>
   );
 }

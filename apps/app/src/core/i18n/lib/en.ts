@@ -30,6 +30,7 @@ export const en = {
   'preferences.signOut': 'Sign out',
   'preferences.signOutFailed': "Couldn't sign out: {reason}",
   'sync.status': 'sync: {status}',
+  'sync.statusWithError': 'sync: {status} ({reason})',
   'sync.uploading': 'uploading',
   'sync.connected': 'connected',
   'sync.connecting': 'connecting',

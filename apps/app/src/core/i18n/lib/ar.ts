@@ -31,6 +31,7 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.signOut': 'تسجيل الخروج',
   'preferences.signOutFailed': 'تعذّر تسجيل الخروج: {reason}',
   'sync.status': 'المزامنة: {status}',
+  'sync.statusWithError': 'المزامنة: {status} ({reason})',
   'sync.uploading': 'جارٍ الرفع',
   'sync.connected': 'متصل',
   'sync.connecting': 'جارٍ الاتصال',
