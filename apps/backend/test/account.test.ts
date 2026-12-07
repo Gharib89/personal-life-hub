@@ -34,6 +34,7 @@ describe('POST /v1/account', () => {
       first_day_of_week: 1,
       temperature_unit: 'celsius',
       base_currency: 'USD',
+      ai_enabled: false,
       language: 'en',
       hijri_display: false,
       hijri_adjustment: 0,

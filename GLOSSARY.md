@@ -167,6 +167,10 @@ _Avoid_: Moon-sighting offset, hijri correction
 
 ## AI assistance
 
+**AI switch**:
+The **Preference** that turns AI on or off for a **User**. It is off until the User turns it on, which first shows what is sent and to whom. With it off nothing goes to an AI service, and every **Module** still works.
+_Avoid_: AI toggle, AI consent
+
 **Daily Briefing**:
 A written summary of one day, drawn from today's **Events**, the **Tasks** due or overdue, the weather and any **Weather Notice** for the **Default Location**, and the next prayer, from enabled **Modules** only. Every statement in it links to what it rests on. With AI off it is still shown, written from a fixed template.
 _Avoid_: Digest, daily summary, morning report
@@ -180,7 +184,7 @@ The one question **Capture** asks when a sentence has more than one plausible re
 _Avoid_: Follow-up, disambiguation prompt
 
 **AI Interaction**:
-The record of one request to the AI service: the feature, what was sent, what came back, the **Items** it referred to, and whether the User confirmed it. The User can see their own, and each lapses after 90 days.
+The record of one request to the AI service, refused and unavailable ones included: the feature, what was sent, what came back, the **Items** it referred to, and whether the User confirmed it and when. The User can see and delete their own, and each lapses after 90 days.
 _Avoid_: AI log entry, prompt history
 
 **Note Answer**:

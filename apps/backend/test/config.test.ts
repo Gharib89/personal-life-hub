@@ -34,6 +34,14 @@ describe('config', () => {
     );
   });
 
+  it('takes the AI provider key from the environment only, with no default', () => {
+    expect(loadConfig({}).anthropicApiKey).toBeNull();
+    expect(loadConfig({ ANTHROPIC_API_KEY: '' }).anthropicApiKey).toBeNull();
+    expect(loadConfig({ ANTHROPIC_API_KEY: 'sk-test' }).anthropicApiKey).toBe(
+      'sk-test',
+    );
+  });
+
   it('takes the JWKS URL, issuer and port from the environment', () => {
     const c = loadConfig({
       SUPABASE_JWKS_URL: 'https://x/jwks',

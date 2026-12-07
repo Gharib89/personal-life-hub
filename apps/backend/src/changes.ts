@@ -7,8 +7,8 @@ import {
   validDisplayName,
   validFirstDayOfWeek,
   validHijriAdjustment,
-  validHijriDisplay,
   validLanguage,
+  validSwitch,
   validTemperatureUnit,
   validTimeZone,
 } from './validation.ts';
@@ -27,6 +27,7 @@ export type RejectionReason =
   | 'invalid_first_day_of_week'
   | 'invalid_temperature_unit'
   | 'invalid_base_currency'
+  | 'invalid_ai_enabled'
   | 'invalid_language'
   | 'invalid_hijri_display'
   | 'invalid_hijri_adjustment';
@@ -73,10 +74,11 @@ const preferenceColumns: Column[] = [
     check: validBaseCurrency,
     reason: 'invalid_base_currency',
   },
+  { name: 'ai_enabled', check: validSwitch, reason: 'invalid_ai_enabled' },
   { name: 'language', check: validLanguage, reason: 'invalid_language' },
   {
     name: 'hijri_display',
-    check: validHijriDisplay,
+    check: validSwitch,
     reason: 'invalid_hijri_display',
   },
   {

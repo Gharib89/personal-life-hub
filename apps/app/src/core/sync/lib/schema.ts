@@ -9,6 +9,7 @@ const preferences = new Table(
     first_day_of_week: column.integer,
     temperature_unit: column.text,
     base_currency: column.text,
+    ai_enabled: column.integer,
     language: column.text,
     hijri_display: column.integer,
     hijri_adjustment: column.integer,

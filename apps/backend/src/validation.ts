@@ -45,8 +45,9 @@ export function validLanguage(value: unknown): 'en' | 'ar' | null {
   return value === 'en' || value === 'ar' ? value : null;
 }
 
-// PowerSync stores a boolean as an integer, so the device uploads 0 or 1.
-export function validHijriDisplay(value: unknown): boolean | null {
+// A switch Preference (ai_enabled, hijri_display). PowerSync stores a boolean as an
+// integer, so a device uploads 0 or 1.
+export function validSwitch(value: unknown): boolean | null {
   if (value === 0 || value === false) return false;
   if (value === 1 || value === true) return true;
   return null;

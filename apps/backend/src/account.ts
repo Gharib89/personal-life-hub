@@ -11,6 +11,7 @@ export type NewPreferences = {
   firstDayOfWeek: number;
   temperatureUnit: 'celsius' | 'fahrenheit';
   baseCurrency: string;
+  aiEnabled: boolean;
   language: 'en' | 'ar';
   hijriDisplay: boolean;
 };
@@ -36,6 +37,7 @@ export async function provisionAccount(
       firstDayOfWeek: 1,
       temperatureUnit: 'celsius',
       baseCurrency: 'USD',
+      aiEnabled: false, // AI is off until the User turns it on (BR-22).
       language,
       hijriDisplay: false,
     }),
@@ -60,9 +62,9 @@ export async function provisionUser(
   if (created) {
     await client.query(
       `insert into preferences
-         (id, display_name, time_zone, first_day_of_week, temperature_unit, base_currency, language,
-          hijri_display, hijri_adjustment, version, updated_at)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, 0, 1, $9)`,
+         (id, display_name, time_zone, first_day_of_week, temperature_unit, base_currency, ai_enabled,
+          language, hijri_display, hijri_adjustment, version, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 0, 1, $10)`,
       [
         userId,
         prefs.displayName,
@@ -70,6 +72,7 @@ export async function provisionUser(
         prefs.firstDayOfWeek,
         prefs.temperatureUnit,
         prefs.baseCurrency,
+        prefs.aiEnabled,
         prefs.language,
         prefs.hijriDisplay,
         now,

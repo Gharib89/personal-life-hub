@@ -45,7 +45,7 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByTestId('save').click();
   await expect(page.getByText('التفضيلات', { exact: true })).toBeVisible();
   // The switch's role sits on its whole row, label and track together.
-  const switchRow = await page.getByRole('switch').boundingBox();
+  const switchRow = await page.getByTestId('hijri').boundingBox();
   const label = await page
     .getByText('عرض التاريخ الهجري', { exact: true })
     .boundingBox();

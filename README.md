@@ -5,7 +5,7 @@ One Expo app (web and Android) on a TypeScript backend, with Supabase for Postgr
 ## Layout
 
 - `apps/app`: the Expo app (Expo Router). Every device reads and writes its local PowerSync SQLite store.
-- `apps/backend`: the Node service. It provisions a new User (`POST /v1/account`) and is the write API every signed-in device's change goes through (`POST /v1/changes`, [ADR 0010](docs/adr/0010-queued-changes-carry-their-base-and-a-rule-failure-is-parked.md)). Domain time comes from its Clock port ([ADR 0012](docs/adr/0012-the-backend-reads-time-through-a-clock-port.md)).
+- `apps/backend`: the Node service. It provisions a new User (`POST /v1/account`) and is the write API every signed-in device's change goes through (`POST /v1/changes`, [ADR 0010](docs/adr/0010-queued-changes-carry-their-base-and-a-rule-failure-is-parked.md)). Domain time comes from its Clock port ([ADR 0012](docs/adr/0012-the-backend-reads-time-through-a-clock-port.md)). It reaches AI only through its AI port (`src/ai/`: Claude, or a scripted fake in the tests), never for a User whose AI is off, and logs each call as an **AI Interaction** the User lists and deletes at `/v1/ai-interactions`; a daily job removes each after 90 days.
 - `supabase/`: the Supabase CLI project and its migrations.
 - `powersync/`: the sync streams, plus the local PowerSync service that runs them.
 
@@ -28,6 +28,8 @@ To run on Android, start an emulator and forward the local ports to it, then bui
 for port in 8081 54321 8080 8787; do adb reverse tcp:$port tcp:$port; done
 pnpm android
 ```
+
+The backend reads the AI provider's key from `ANTHROPIC_API_KEY` in its own environment; the key is a secret, never in a committed file or the app.
 
 Start the backend with `HUB_CLOCK_FIXED_AT=<ISO instant>` to fix its Clock. Then `POST /test/clock` and `POST /test/clock/advance` set the Clock and run the jobs that have come due. These routes exist only while the Clock is fixed.
 

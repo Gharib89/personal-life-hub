@@ -2,6 +2,7 @@ import { serve } from '@hono/node-server';
 import { createRemoteJWKSet } from 'jose';
 import pg from 'pg';
 import { PgBoss } from 'pg-boss';
+import { registerAiLapse } from './ai/lapse.ts';
 import { createApp } from './app.ts';
 import { createJwtVerifier } from './auth.ts';
 import { FixedClock } from './clock/adapters/fixed-clock.ts';
@@ -24,6 +25,7 @@ await boss.start();
 // With the system Clock pg-boss holds each job until its due time and workers poll.
 // With a fixed Clock jobs run only through POST /test/clock/advance.
 const jobs = createJobs({ boss, clock, deferred: !fixedClock });
+await registerAiLapse(jobs, pool, clock);
 if (!fixedClock) await jobs.startWorkers();
 
 const verifier = createJwtVerifier({

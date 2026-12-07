@@ -29,6 +29,21 @@ export const en = {
   'preferences.version': 'version {n}',
   'preferences.signOut': 'Sign out',
   'preferences.signOutFailed': "Couldn't sign out: {reason}",
+  'preferences.ai': 'AI assistance',
+  'preferences.aiFailed': "Couldn't change AI assistance: {reason}",
+  'ai.disclosureTitle': 'Turn on AI assistance?',
+  'ai.disclosureWho':
+    'AI features send what they need to Anthropic, the company that makes the Claude models, and nothing else.',
+  'ai.disclosureCapture':
+    "Capture sends the sentence you type, today's date and time in your time zone, the day your week starts, and the names of your calendars and task lists.",
+  'ai.disclosureBriefing':
+    "The Daily Briefing sends today's events and tasks, the weather and the next prayer time.",
+  'ai.disclosureNever':
+    'Note bodies, event descriptions, attendees and your account details are never sent.',
+  'ai.disclosureLog':
+    'Each request is kept as an AI Interaction you can see and delete. Each one is removed after 90 days.',
+  'ai.turnOn': 'Turn AI on',
+  'ai.notNow': 'Not now',
   'sync.status': 'sync: {status}',
   'sync.statusWithError': 'sync: {status} ({reason})',
   'sync.uploading': 'uploading',

@@ -30,6 +30,7 @@ afterAll(async () => {
 });
 afterEach(async () => {
   clock.set(new Date(START));
+  await pool.query('delete from ai_interactions');
   await pool.query('delete from task_lists');
   await pool.query('delete from calendars');
   await pool.query('delete from preferences');
@@ -64,6 +65,7 @@ describe('seed', () => {
       first_day_of_week: 6,
       temperature_unit: 'celsius',
       base_currency: 'EGP',
+      ai_enabled: true,
       language: 'en',
       hijri_display: true,
       hijri_adjustment: 0,
@@ -131,6 +133,13 @@ describe('resetSeed', () => {
       'select id from calendars where user_id = $1',
       [other],
     );
+    // An AI Interaction each, logged during the demo.
+    for (const user of [PERSONA.id, other])
+      await pool.query(
+        `insert into ai_interactions (id, user_id, feature, sent, outcome, received, created_at)
+         values ($1, $2, 'capture', '{}', 'ok', '{}', $3)`,
+        [randomUUID(), user, START],
+      );
 
     clock.set(new Date('2026-12-04T07:00:00Z'));
     await resetSeed(pool, clock, RESET_CONFIRMATION);
@@ -147,6 +156,9 @@ describe('resetSeed', () => {
     expect(
       await rows('select id from preferences where id = $1', [other]),
     ).toHaveLength(1);
+    expect(
+      await rows('select user_id from ai_interactions order by user_id'),
+    ).toEqual([{ user_id: other }]);
   });
 
   it("signs the persona's devices out where the database holds Supabase Auth sessions", async () => {

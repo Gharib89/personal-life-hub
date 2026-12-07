@@ -30,6 +30,21 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.version': 'الإصدار {n}',
   'preferences.signOut': 'تسجيل الخروج',
   'preferences.signOutFailed': 'تعذّر تسجيل الخروج: {reason}',
+  'preferences.ai': 'المساعدة بالذكاء الاصطناعي',
+  'preferences.aiFailed': 'تعذّر تغيير المساعدة بالذكاء الاصطناعي: {reason}',
+  'ai.disclosureTitle': 'تشغيل المساعدة بالذكاء الاصطناعي؟',
+  'ai.disclosureWho':
+    'ترسل ميزات الذكاء الاصطناعي ما تحتاجه إلى أنثروبيك، الشركة المطوّرة لنماذج كلود، ولا شيء غيره.',
+  'ai.disclosureCapture':
+    'ترسل ميزة الالتقاط الجملة التي تكتبها، وتاريخ اليوم ووقته في منطقتك الزمنية، واليوم الذي يبدأ به أسبوعك، وأسماء تقويماتك وقوائم مهامك.',
+  'ai.disclosureBriefing':
+    'يرسل الموجز اليومي أحداث اليوم ومهامه، والطقس، وموعد الصلاة التالية.',
+  'ai.disclosureNever':
+    'لا تُرسل أبدًا نصوص الملاحظات، ولا أوصاف الأحداث، ولا الحضور، ولا بيانات حسابك.',
+  'ai.disclosureLog':
+    'يُحفظ كل طلب كتفاعل مع الذكاء الاصطناعي يمكنك الاطلاع عليه وحذفه. ويُحذف كل منها بعد ٩٠ يومًا.',
+  'ai.turnOn': 'تشغيل الذكاء الاصطناعي',
+  'ai.notNow': 'ليس الآن',
   'sync.status': 'المزامنة: {status}',
   'sync.statusWithError': 'المزامنة: {status} ({reason})',
   'sync.uploading': 'جارٍ الرفع',

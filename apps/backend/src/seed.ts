@@ -60,6 +60,9 @@ export async function resetSeed(
   const ids = [...SEEDED_USER_IDS];
   await withTransaction(pool, async (client) => {
     // Children first, so no foreign key blocks a delete.
+    await client.query('delete from ai_interactions where user_id = any($1)', [
+      ids,
+    ]);
     await client.query('delete from task_lists where user_id = any($1)', [ids]);
     await client.query('delete from calendars where user_id = any($1)', [ids]);
     await client.query('delete from preferences where id = any($1)', [ids]);
@@ -85,6 +88,7 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
     firstDayOfWeek: 6, // Saturday
     temperatureUnit: 'celsius',
     baseCurrency: 'EGP',
+    aiEnabled: true, // A seeded demo account starts with AI on.
     language: 'en',
     hijriDisplay: true,
   });
