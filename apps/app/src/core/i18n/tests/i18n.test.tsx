@@ -25,6 +25,11 @@ function Probe() {
   );
 }
 
+function DatabaseProbe() {
+  db = useDatabase();
+  return null;
+}
+
 describe('translations', () => {
   it('has an Arabic entry for every English one, and the reverse', () => {
     expect(Object.keys(translations.ar).sort()).toEqual(
@@ -91,7 +96,27 @@ describe('useLanguageSwitch', () => {
     reloadAppAsync.mockClear();
   });
 
-  const mount = () => renderHook(useLanguageSwitch, (children) => children);
+  // Empties the upload queue, as completed uploads would.
+  async function drainUploads() {
+    for (
+      let tx = await db.getNextCrudTransaction();
+      tx;
+      tx = await db.getNextCrudTransaction()
+    )
+      await tx.complete();
+  }
+
+  // Starts from an empty queue, whatever earlier tests wrote.
+  async function mount() {
+    const hook = await renderHook(useLanguageSwitch, (children) => (
+      <SyncProvider>
+        <DatabaseProbe />
+        {children}
+      </SyncProvider>
+    ));
+    await drainUploads();
+    return hook;
+  }
 
   it('switches on the web at once, with no confirmation and no reload', async () => {
     const alert = vi.spyOn(Alert, 'alert');
@@ -119,6 +144,29 @@ describe('useLanguageSwitch', () => {
     });
     expect(forceRTL).toHaveBeenCalledWith(true);
     expect(reloadAppAsync).toHaveBeenCalledOnce();
+    await hook.unmount();
+  });
+
+  it('on mobile, reloads only once the upload queue is empty, so a reload never cuts an upload short', async () => {
+    Platform.OS = 'android';
+    const hook = await mount();
+    await db.execute(
+      "INSERT INTO preferences (id, language, version) VALUES ('p2', 'ar', 1)",
+    );
+    let applied = false;
+    const apply = act(async () => {
+      await hook.current().apply('ar');
+      applied = true;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(applied).toBe(false);
+    expect(reloadAppAsync).not.toHaveBeenCalled();
+
+    await drainUploads();
+    await apply;
+    expect(reloadAppAsync).toHaveBeenCalledOnce();
+    await db.execute("DELETE FROM preferences WHERE id = 'p2'");
+    await drainUploads();
     await hook.unmount();
   });
 
