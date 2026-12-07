@@ -82,6 +82,23 @@ describe('POST /v1/changes applied', () => {
     });
   });
 
+  it('applies the language and hijri display, the switch as the integer PowerSync uploads', async () => {
+    const u = await newUser();
+    const res = await patch(u, {
+      language: 'ar',
+      hijri_display: 1,
+      hijri_adjustment: -2,
+    });
+    expect(res.status).toBe(200);
+    expect(await prefs(u.sub)).toMatchObject({
+      language: 'ar',
+      hijri_display: true,
+      hijri_adjustment: -2,
+    });
+    await patch(u, { hijri_display: 0 }, 2);
+    expect(await prefs(u.sub)).toMatchObject({ hijri_display: false });
+  });
+
   it('keeps bumping: a second change against the new version applies too', async () => {
     const u = await newUser();
     await patch(u, { display_name: 'A' }, 1);
@@ -141,6 +158,14 @@ describe('POST /v1/changes rejected', () => {
     ['invalid_base_currency', { base_currency: 'ZZZ' }],
     ['invalid_display_name', { display_name: 'x'.repeat(81) }],
     ['invalid_display_name', { display_name: 5 }],
+    ['invalid_language', { language: 'fr' }],
+    ['invalid_language', { language: 'AR' }],
+    ['invalid_hijri_display', { hijri_display: 2 }],
+    ['invalid_hijri_display', { hijri_display: 'yes' }],
+    ['invalid_hijri_adjustment', { hijri_adjustment: 3 }],
+    ['invalid_hijri_adjustment', { hijri_adjustment: -3 }],
+    ['invalid_hijri_adjustment', { hijri_adjustment: 0.5 }],
+    ['invalid_hijri_adjustment', { hijri_adjustment: '1' }],
     ['unknown_field', { favourite_colour: 'blue' }],
     ['unknown_field', { version: 99 }],
     ['unknown_field', { id: randomUUID() }],

@@ -85,6 +85,8 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
     firstDayOfWeek: 6, // Saturday
     temperatureUnit: 'celsius',
     baseCurrency: 'EGP',
+    language: 'en',
+    hijriDisplay: true,
   });
 }
 

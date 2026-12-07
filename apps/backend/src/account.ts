@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
-import { validTimeZone } from './validation.ts';
+import { validLanguage, validTimeZone } from './validation.ts';
 
 /** The Preferences a new User starts with, apart from the ids and timestamps. */
 export type NewPreferences = {
@@ -11,6 +11,8 @@ export type NewPreferences = {
   firstDayOfWeek: number;
   temperatureUnit: 'celsius' | 'fahrenheit';
   baseCurrency: string;
+  language: 'en' | 'ar';
+  hijriDisplay: boolean;
 };
 
 // Provisioning is idempotent: the first call for a User creates the User, default
@@ -21,9 +23,12 @@ export async function provisionAccount(
   clock: Clock,
   userId: string,
   deviceTimeZone: unknown,
+  deviceLanguage: unknown,
 ): Promise<{ created: boolean }> {
   const now = clock.now();
   const timeZone = validTimeZone(deviceTimeZone) ?? 'UTC';
+  // The language the app was showing at sign-up, so the first sync keeps it rather than switching it.
+  const language = validLanguage(deviceLanguage) ?? 'en';
   return withTransaction(pool, (client) =>
     provisionUser(client, now, userId, {
       displayName: '',
@@ -31,6 +36,8 @@ export async function provisionAccount(
       firstDayOfWeek: 1,
       temperatureUnit: 'celsius',
       baseCurrency: 'USD',
+      language,
+      hijriDisplay: false,
     }),
   );
 }
@@ -53,8 +60,9 @@ export async function provisionUser(
   if (created) {
     await client.query(
       `insert into preferences
-         (id, display_name, time_zone, first_day_of_week, temperature_unit, base_currency, version, updated_at)
-       values ($1, $2, $3, $4, $5, $6, 1, $7)`,
+         (id, display_name, time_zone, first_day_of_week, temperature_unit, base_currency, language,
+          hijri_display, hijri_adjustment, version, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, 0, 1, $9)`,
       [
         userId,
         prefs.displayName,
@@ -62,6 +70,8 @@ export async function provisionUser(
         prefs.firstDayOfWeek,
         prefs.temperatureUnit,
         prefs.baseCurrency,
+        prefs.language,
+        prefs.hijriDisplay,
         now,
       ],
     );
