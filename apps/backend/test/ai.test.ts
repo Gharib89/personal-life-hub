@@ -202,3 +202,110 @@ describe('reaching AI through the port', () => {
     expect(await interactions(u)).toMatchObject([{ outcome: 'unavailable' }]);
   });
 });
+
+async function logged(u: { sub: string }, n: number): Promise<string[]> {
+  const ids: string[] = [];
+  for (let i = 0; i < n; i++) {
+    s.ai.answer('interpretCapture', { outcome: 'ok', value: proposal });
+    const r = await s.assistant.interpretCapture(u.sub, capture);
+    ids.push((r as { interactionId: string }).interactionId);
+  }
+  return ids;
+}
+
+const confirmation = (
+  u: { token: string },
+  id: string | undefined,
+  body: unknown,
+) => s.call('POST', `/v1/ai-interactions/${id}/confirmation`, body, u.token);
+
+describe('the User and their AI Interactions', () => {
+  it('lists only their own', async () => {
+    const mine = await aiOnUser();
+    const theirs = await aiOnUser();
+    await logged(theirs, 1);
+    expect(await interactions(mine)).toEqual([]);
+  });
+
+  it('deletes one', async () => {
+    const u = await aiOnUser();
+    const [first, second] = await logged(u, 2);
+    const res = await s.call(
+      'DELETE',
+      `/v1/ai-interactions/${first}`,
+      undefined,
+      u.token,
+    );
+    expect(res.status).toBe(204);
+    expect((await interactions(u)).map((i) => i.id)).toEqual([second]);
+  });
+
+  it("deletes all of theirs and no one else's", async () => {
+    const u = await aiOnUser();
+    const other = await aiOnUser();
+    await logged(u, 2);
+    await logged(other, 1);
+    const res = await s.call(
+      'DELETE',
+      '/v1/ai-interactions',
+      undefined,
+      u.token,
+    );
+    expect(res.status).toBe(204);
+    expect(await interactions(u)).toEqual([]);
+    expect(await interactions(other)).toHaveLength(1);
+  });
+
+  it("cannot delete another User's, and finds no such one", async () => {
+    const u = await aiOnUser();
+    const other = await aiOnUser();
+    const [id] = await logged(other, 1);
+    for (const target of [id, randomUUID(), 'not-a-uuid']) {
+      const res = await s.call(
+        'DELETE',
+        `/v1/ai-interactions/${target}`,
+        undefined,
+        u.token,
+      );
+      expect(res.status).toBe(404);
+    }
+    expect(await interactions(other)).toHaveLength(1);
+  });
+
+  it.each([true, false])(
+    'records it confirmed %s, with the Clock time',
+    async (confirmed) => {
+      const u = await aiOnUser();
+      const [id] = await logged(u, 1);
+      s.clock.set(new Date('2026-12-03T09:15:00Z'));
+      const res = await confirmation(u, id, { confirmed });
+      expect(res.status).toBe(204);
+      expect(await interactions(u)).toMatchObject([
+        { id, confirmed, confirmedAt: '2026-12-03T09:15:00.000Z' },
+      ]);
+    },
+  );
+
+  it('confirms once: a second answer is refused and the first stands', async () => {
+    const u = await aiOnUser();
+    const [id] = await logged(u, 1);
+    expect((await confirmation(u, id, { confirmed: true })).status).toBe(204);
+    expect((await confirmation(u, id, { confirmed: false })).status).toBe(409);
+    expect(await interactions(u)).toMatchObject([{ confirmed: true }]);
+  });
+
+  it("refuses a confirmation that is not true or false, or of another User's", async () => {
+    const u = await aiOnUser();
+    const other = await aiOnUser();
+    const [mine] = await logged(u, 1);
+    const [theirs] = await logged(other, 1);
+    expect((await confirmation(u, mine, { confirmed: 'yes' })).status).toBe(
+      400,
+    );
+    expect((await confirmation(u, mine, {})).status).toBe(400);
+    expect((await confirmation(u, theirs, { confirmed: true })).status).toBe(
+      404,
+    );
+    expect(await interactions(other)).toMatchObject([{ confirmed: null }]);
+  });
+});

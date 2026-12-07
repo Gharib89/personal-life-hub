@@ -2,7 +2,12 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type pg from 'pg';
 import { provisionAccount } from './account.ts';
-import { listInteractions } from './ai/interactions.ts';
+import {
+  confirmInteraction,
+  deleteAllInteractions,
+  deleteInteraction,
+  listInteractions,
+} from './ai/interactions.ts';
 import { applyChange } from './changes.ts';
 import type { TokenVerifier } from './auth.ts';
 import type { Clock } from './clock/clock.ts';
@@ -79,6 +84,39 @@ export function createApp(deps: AppDeps) {
       interactions: await listInteractions(deps.pool, c.get('userId')),
     }),
   );
+
+  v1.delete('/ai-interactions', async (c) => {
+    await deleteAllInteractions(deps.pool, c.get('userId'));
+    return c.body(null, 204);
+  });
+
+  v1.delete('/ai-interactions/:id', async (c) =>
+    (await deleteInteraction(deps.pool, c.get('userId'), c.req.param('id')))
+      ? c.body(null, 204)
+      : c.json({ error: 'not_found' }, 404),
+  );
+
+  // Capture's Save confirms the Interaction that proposed the Item, and Cancel does not.
+  v1.post('/ai-interactions/:id/confirmation', async (c) => {
+    const body: unknown = await c.req.json().catch(() => undefined);
+    const confirmed =
+      typeof body === 'object' && body !== null
+        ? (body as { confirmed?: unknown }).confirmed
+        : undefined;
+    if (typeof confirmed !== 'boolean')
+      return c.json({ error: 'confirmed must be true or false' }, 400);
+    const result = await confirmInteraction(
+      deps.pool,
+      c.get('userId'),
+      c.req.param('id'),
+      confirmed,
+      deps.clock.now(),
+    );
+    if (result === 'not_found') return c.json({ error: 'not_found' }, 404);
+    if (result === 'already')
+      return c.json({ error: 'already_confirmed' }, 409);
+    return c.body(null, 204);
+  });
 
   app.route('/v1', v1);
 
