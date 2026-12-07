@@ -1,0 +1,41 @@
+name: Keep-alive
+
+# Keeps the free Supabase project and PowerSync Cloud instance of the demo
+# environment from pausing after about a week idle (spec #33; docs/runbook.md,
+# Keep-alive): signs in as its own service User, makes an explicit Supabase call
+# and runs one headless PowerSync sync. A red run is a pause warning.
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: demo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --filter @hub/backend
+      - name: Sign in, call Supabase, sync once
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          POWERSYNC_URL: ${{ secrets.POWERSYNC_URL }}
+          HUB_KEEPALIVE_PASSWORD: ${{ secrets.HUB_KEEPALIVE_PASSWORD }}
+        run: pnpm --filter @hub/backend keep-alive

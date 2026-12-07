@@ -1,0 +1,10 @@
+# Image builds (deploy/*.Dockerfile) install their own dependencies.
+**/node_modules
+**/.expo
+apps/app/dist
+apps/app/public/@powersync
+.git
+.claude
+e2e
+.env
+.env.*

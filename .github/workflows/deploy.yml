@@ -1,0 +1,187 @@
+name: Deploy
+
+# Each phase-end tag (p1 to p7) redeploys the demo environment and publishes the
+# phase's APK (spec #33, Deployment; docs/runbook.md, Deploy). Images go to GHCR,
+# the env file is written from the `demo` GitHub Environment, and deploy/deploy.sh
+# on the VM runs the migrations before bringing the stack up. Running this
+# workflow by hand with the previous tag is the rollback: it redeploys that tag
+# without its migrations and builds no APK.
+on:
+  push:
+    tags: ['p[1-7]']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Phase tag to redeploy, e.g. p1 (the rollback: the previous tag)'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: demo
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      prefix: ${{ steps.prefix.outputs.prefix }}
+    steps:
+      - name: Check the tag
+        run: |
+          case $TAG in p[1-7]) ;; *) echo "not a phase tag: $TAG" >&2; exit 1 ;; esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - id: prefix
+        # GHCR names are lower case.
+        run: echo "prefix=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/backend.Dockerfile
+          push: true
+          tags: ${{ steps.prefix.outputs.prefix }}-backend:${{ env.TAG }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/migrate.Dockerfile
+          push: true
+          tags: ${{ steps.prefix.outputs.prefix }}-migrate:${{ env.TAG }}
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/web.Dockerfile
+          push: true
+          tags: ${{ steps.prefix.outputs.prefix }}-web:${{ env.TAG }}
+          # Public values: they are compiled into the web bundle.
+          build-args: |
+            EXPO_PUBLIC_SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+            EXPO_PUBLIC_SUPABASE_KEY=${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+            EXPO_PUBLIC_POWERSYNC_URL=${{ secrets.POWERSYNC_URL }}
+            EXPO_PUBLIC_BACKEND_URL=https://${{ vars.SITE_ADDRESS }}
+
+  deploy:
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: demo
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+      - name: Write the env file
+        env:
+          HUB_IMAGE_PREFIX: ${{ needs.images.outputs.prefix }}
+          SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        # Single quotes keep compose from expanding a `$` in a value, so a value
+        # holding a single quote is refused rather than written broken.
+        run: |
+          umask 077
+          line() {
+            case $2 in *"'"*) echo "$1 holds a single quote" >&2; exit 1 ;; esac
+            printf "%s='%s'\n" "$1" "$2"
+          }
+          {
+            line HUB_IMAGE_PREFIX "$HUB_IMAGE_PREFIX"
+            line HUB_IMAGE_TAG "$TAG"
+            line SITE_ADDRESS "$SITE_ADDRESS"
+            line DATABASE_URL "$DATABASE_URL"
+            line SUPABASE_URL "$SUPABASE_URL"
+            line CORS_ORIGINS "https://$SITE_ADDRESS"
+            line ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
+          } > deploy/.env
+      - name: Set up SSH
+        env:
+          VM_SSH_KEY: ${{ secrets.VM_SSH_KEY }}
+          VM_SSH_KNOWN_HOSTS: ${{ secrets.VM_SSH_KNOWN_HOSTS }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VM_SSH_KEY" > ~/.ssh/id_deploy
+          printf '%s\n' "$VM_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/id_deploy ~/.ssh/known_hosts
+      - name: Deploy
+        env:
+          VM: ${{ secrets.VM_USER }}@${{ secrets.VM_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # A hand-run redeploy is the rollback: an older tag's migrations are not re-run.
+          FLAGS: ${{ github.event_name == 'workflow_dispatch' && '--no-migrate' || '' }}
+        run: |
+          ssh_vm() { ssh -i ~/.ssh/id_deploy -o BatchMode=yes "$VM" "$@"; }
+          ssh_vm 'install -d -m 700 hub-demo'
+          scp -p -i ~/.ssh/id_deploy -o BatchMode=yes deploy/compose.yaml deploy/deploy.sh "$VM:hub-demo/"
+          scp -p -i ~/.ssh/id_deploy -o BatchMode=yes deploy/.env "$VM:hub-demo/.env"
+          ssh_vm 'chmod 600 hub-demo/.env'
+          printf '%s' "$GHCR_TOKEN" | ssh_vm "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
+          ssh_vm "hub-demo/deploy.sh $FLAGS"
+
+  apk:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: demo
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: pnpm install --frozen-lockfile --filter @hub/app
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # 9.0.2
+        with:
+          eas-version: 28.2.0
+          token: ${{ secrets.EXPO_TOKEN }}
+      - name: Give the build its public config
+        working-directory: apps/app
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          EXPO_PUBLIC_POWERSYNC_URL: ${{ secrets.POWERSYNC_URL }}
+          EXPO_PUBLIC_BACKEND_URL: https://${{ vars.SITE_ADDRESS }}
+        # EAS builds in its own cloud, which reads the profile's env from eas.json.
+        run: |
+          jq '.build.apk.env = ($ENV | with_entries(select(.key | startswith("EXPO_PUBLIC_"))))' \
+            eas.json > eas.json.new
+          mv eas.json.new eas.json
+      - name: Build the APK on EAS
+        working-directory: apps/app
+        run: eas build --platform android --profile apk --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+      - name: Attach the APK to the tag's Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          url=$(jq -er '.[0].artifacts.buildUrl' "$RUNNER_TEMP/build.json")
+          apk="$RUNNER_TEMP/morrow-$TAG.apk"
+          curl -fsSL -o "$apk" "$url"
+          gh release view "$TAG" >/dev/null 2>&1 \
+            || gh release create "$TAG" --verify-tag --title "Phase ${TAG#p}" --notes "Phase ${TAG#p} demo build."
+          gh release upload "$TAG" "$apk" --clobber

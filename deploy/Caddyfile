@@ -1,0 +1,19 @@
+# The demo's one origin (docs/runbook.md, Deploy). SITE_ADDRESS is the Azure DNS
+# label, e.g. morrow-demo.westeurope.cloudapp.azure.com; Caddy gets its
+# certificate automatically. No COOP or COEP headers: the web store uses
+# PowerSync's OPFS VFS (apps/app/src/core/sync/lib/db.web.ts), which needs no
+# cross-origin isolation.
+{$SITE_ADDRESS} {
+	encode zstd gzip
+
+	handle /v1/* {
+		reverse_proxy backend:8787
+	}
+
+	# The web build is a single-page app: every other path serves index.html.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

@@ -1,0 +1,38 @@
+# The demo stack on the Azure VM (ADR 0005; docs/runbook.md, Deploy). The Deploy
+# workflow copies this file, deploy.sh and a .env (mode 600) to the VM, then runs
+# deploy.sh. Postgres and sign-in are Supabase's, and sync is PowerSync Cloud's,
+# so only the backend and the web build run here.
+name: hub-demo
+
+services:
+  # One-shot: deploy.sh runs it before `up`, and `up` never starts it.
+  migrate:
+    image: ${HUB_IMAGE_PREFIX}-migrate:${HUB_IMAGE_TAG}
+    profiles: [migrate]
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+
+  backend:
+    image: ${HUB_IMAGE_PREFIX}-backend:${HUB_IMAGE_TAG}
+    restart: unless-stopped
+    env_file: .env
+
+  # Caddy: HTTPS on the Azure DNS label, the web build, and /v1 to the backend.
+  web:
+    image: ${HUB_IMAGE_PREFIX}-web:${HUB_IMAGE_TAG}
+    restart: unless-stopped
+    depends_on: [backend]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  # Caddy's certificates: kept across deploys, so a redeploy never asks Let's Encrypt again.
+  caddy-data:
+  caddy-config:
