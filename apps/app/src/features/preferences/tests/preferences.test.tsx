@@ -66,6 +66,20 @@ describe('usePreferences', () => {
     ]);
   });
 
+  it.each([
+    [true, 1],
+    [false, 0],
+  ])(
+    'saves the AI switch %s as %i, the integer PowerSync holds a boolean as',
+    async (on, stored) => {
+      await act(() => hook.current().setAi(on));
+      const tx = await hook.current().db.getNextCrudTransaction();
+      expect(tx?.crud.map((e) => e.opData)).toEqual([
+        { ai_enabled: stored, version: 2 },
+      ]);
+    },
+  );
+
   it('sends an empty first day as null, for the backend to reject', async () => {
     await save({ firstDay: ' ' });
     const tx = await hook.current().db.getNextCrudTransaction();
