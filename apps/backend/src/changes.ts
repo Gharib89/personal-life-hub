@@ -3,13 +3,12 @@ import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
 import {
   isUuid,
-  validAiEnabled,
   validBaseCurrency,
   validDisplayName,
   validFirstDayOfWeek,
   validHijriAdjustment,
-  validHijriDisplay,
   validLanguage,
+  validSwitch,
   validTemperatureUnit,
   validTimeZone,
 } from './validation.ts';
@@ -75,11 +74,11 @@ const preferenceColumns: Column[] = [
     check: validBaseCurrency,
     reason: 'invalid_base_currency',
   },
-  { name: 'ai_enabled', check: validAiEnabled, reason: 'invalid_ai_enabled' },
+  { name: 'ai_enabled', check: validSwitch, reason: 'invalid_ai_enabled' },
   { name: 'language', check: validLanguage, reason: 'invalid_language' },
   {
     name: 'hijri_display',
-    check: validHijriDisplay,
+    check: validSwitch,
     reason: 'invalid_hijri_display',
   },
   {
