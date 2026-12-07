@@ -40,6 +40,13 @@ export function validTemperatureUnit(
   return value === 'celsius' || value === 'fahrenheit' ? value : null;
 }
 
+// The AI switch. PowerSync holds a boolean as an integer, so a device uploads 1 or 0.
+export function validAiEnabled(value: unknown): boolean | null {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  return null;
+}
+
 // Trimmed, at most 80 characters. Empty is allowed (the default).
 export function validDisplayName(value: unknown): string | null {
   if (typeof value !== 'string') return null;

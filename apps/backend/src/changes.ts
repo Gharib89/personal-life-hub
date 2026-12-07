@@ -3,6 +3,7 @@ import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
 import {
   isUuid,
+  validAiEnabled,
   validBaseCurrency,
   validDisplayName,
   validFirstDayOfWeek,
@@ -23,7 +24,8 @@ export type RejectionReason =
   | 'invalid_time_zone'
   | 'invalid_first_day_of_week'
   | 'invalid_temperature_unit'
-  | 'invalid_base_currency';
+  | 'invalid_base_currency'
+  | 'invalid_ai_enabled';
 
 // The write API's three answers (ADR 0010). A transient fault is none of them:
 // it is thrown, and the HTTP layer turns it into a 5xx.
@@ -67,6 +69,7 @@ const preferenceColumns: Column[] = [
     check: validBaseCurrency,
     reason: 'invalid_base_currency',
   },
+  { name: 'ai_enabled', check: validAiEnabled, reason: 'invalid_ai_enabled' },
 ];
 
 export async function applyChange(
