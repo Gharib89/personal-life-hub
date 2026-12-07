@@ -75,6 +75,8 @@ describe('the Claude adapter', () => {
       value: draft,
     });
     expect(sent[0]).toMatchObject({ model: 'claude-sonnet-5-5' });
+    // A refusal stays refused, so the Briefing falls back to its template, never to another model.
+    expect(sent[0]).not.toHaveProperty('fallbacks');
   });
 
   it('answers refused when the model refuses', async () => {
@@ -103,6 +105,10 @@ describe('the Claude adapter', () => {
       'a connection failure',
       () =>
         Promise.reject(new Anthropic.APIConnectionError({ message: 'down' })),
+    ],
+    [
+      'any other failure of the client',
+      () => Promise.reject(new TypeError('fetch failed')),
     ],
     [
       'a reply cut off at max_tokens',

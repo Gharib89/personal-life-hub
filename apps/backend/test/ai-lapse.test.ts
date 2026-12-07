@@ -81,4 +81,17 @@ describe('the AI Interaction lapse', () => {
     await registerAiLapse(s.jobs, s.pool, s.clock);
     expect(await s.jobs.pending('ai-interactions-lapse')).toBe(1);
   });
+
+  it('folds a second daily chain back into one, as after a restart killed a run mid-way', async () => {
+    // The killed run is retried while startup has already queued a fresh one: two chains.
+    const now = s.clock.now();
+    await s.jobs.schedule('ai-interactions-lapse', now, {
+      dueAt: now.toISOString(),
+    });
+    expect(await s.jobs.pending('ai-interactions-lapse')).toBe(2);
+
+    await advance(new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString());
+
+    expect(await s.jobs.pending('ai-interactions-lapse')).toBe(1);
+  });
 });

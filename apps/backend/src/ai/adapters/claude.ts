@@ -7,11 +7,11 @@ import type {
 } from '../ai.ts';
 
 /** The part of the SDK client the adapter calls; a test passes a stand-in. */
-export type ClaudeMessages = Pick<Anthropic['beta']['messages'], 'create'>;
+export type ClaudeMessages = Pick<Anthropic['messages'], 'create'>;
 
 /** The SDK's messages client, reading the key the backend's secrets hold. */
 export function claudeMessages(apiKey: string): ClaudeMessages {
-  return new Anthropic({ apiKey, timeout: 30_000 }).beta.messages;
+  return new Anthropic({ apiKey, timeout: 30_000 }).messages;
 }
 
 const CAPTURE_MODEL = 'claude-haiku-5-5';
@@ -67,8 +67,9 @@ const BRIEFING_SCHEMA = {
 
 /**
  * The AI port on Claude: Haiku 5.5 for Capture, Sonnet 5.5 for the Daily Briefing,
- * each answering JSON to a schema. A refusal is `refused`; an API or connection error,
- * a cut-off or unreadable reply is `unavailable`.
+ * each answering JSON to a schema. A refusal is `refused`, with no fallback model, so
+ * the feature's own fallback stands in; any failure of the call, or a cut-off or
+ * unreadable reply, is `unavailable`.
  */
 export function createClaudeAi(messages: ClaudeMessages): AiPort {
   async function ask<T>(
@@ -78,9 +79,11 @@ export function createClaudeAi(messages: ClaudeMessages): AiPort {
     try {
       response = await messages.create(params);
     } catch (err) {
-      if (err instanceof Anthropic.APIError)
-        return { outcome: 'unavailable', reason: err.message };
-      throw err;
+      // The port never throws: an API, connection or client failure is unavailable.
+      return {
+        outcome: 'unavailable',
+        reason: err instanceof Error ? err.message : String(err),
+      };
     }
     if (response.stop_reason === 'refusal')
       return { outcome: 'refused', reason: 'the model refused' };
@@ -133,9 +136,6 @@ export function createClaudeAi(messages: ClaudeMessages): AiPort {
         output_config: {
           format: { type: 'json_schema', schema: BRIEFING_SCHEMA },
         },
-        // A safety decline is retried on the fallback model the server picks.
-        betas: ['server-side-fallback-2026-07-01'],
-        fallbacks: 'default',
         messages: [{ role: 'user', content: JSON.stringify(request) }],
       });
     },

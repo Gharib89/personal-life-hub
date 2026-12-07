@@ -9,7 +9,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Registers the daily job that removes every AI Interaction more than 90 days old by
  * the Clock, and schedules its first run now unless one is already queued (a restart).
  * Each run schedules the next one a day after its own due time, skipping days the
- * Clock has already passed.
+ * Clock has already passed, unless another run is already queued: a run killed by a
+ * restart is retried beside the one startup queued, and this folds the two back into one.
  */
 export async function registerAiLapse(
   jobs: Jobs,
@@ -22,6 +23,7 @@ export async function registerAiLapse(
       "delete from ai_interactions where created_at < $1::timestamptz - interval '90 days'",
       [now],
     );
+    if ((await jobs.pending(KIND)) > 0) return;
     let next =
       new Date((payload as { dueAt: string }).dueAt).getTime() + DAY_MS;
     while (next <= now.getTime()) next += DAY_MS;

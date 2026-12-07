@@ -2,7 +2,6 @@ import { generateKeyPair, exportJWK, SignJWT, createLocalJWKSet } from 'jose';
 import type { JWK } from 'jose';
 import pg from 'pg';
 import { PgBoss } from 'pg-boss';
-import { ScriptedAi } from '../../src/ai/adapters/scripted-ai.ts';
 import { createAssistant } from '../../src/ai/assistant.ts';
 import type { Assistant } from '../../src/ai/assistant.ts';
 import { createApp } from '../../src/app.ts';
@@ -12,6 +11,7 @@ import { loadConfig } from '../../src/config.ts';
 import { createJobs } from '../../src/jobs.ts';
 import type { Jobs } from '../../src/jobs.ts';
 import { createTestDatabase } from './db.ts';
+import { ScriptedAi } from './scripted-ai.ts';
 import type { TestDatabase } from './db.ts';
 
 export const ISSUER = 'http://localhost:54321/auth/v1';

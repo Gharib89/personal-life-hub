@@ -5,11 +5,12 @@ import { isUuid } from '../validation.ts';
 // The AI Interaction log: one row per request to the AI service. A User sees and
 // deletes only their own; each lapses after 90 days by the Clock.
 
-export type Feature = 'capture' | 'briefing';
+/** The hub feature that made an AI call (not an app slice). */
+export type AiFeature = 'capture' | 'briefing';
 
 export type Interaction = {
   id: string;
-  feature: Feature;
+  feature: AiFeature;
   sent: unknown;
   outcome: 'ok' | 'refused' | 'unavailable';
   received: unknown;
@@ -23,7 +24,7 @@ export async function recordInteraction(
   pool: pg.Pool,
   i: {
     userId: string;
-    feature: Feature;
+    feature: AiFeature;
     sent: unknown;
     outcome: Interaction['outcome'];
     received: unknown;

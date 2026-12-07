@@ -167,6 +167,10 @@ _Avoid_: Moon-sighting offset, hijri correction
 
 ## AI assistance
 
+**AI switch**:
+The **Preference** that turns AI on or off for a **User**. It is off until the User turns it on, which first shows what is sent and to whom. With it off nothing goes to an AI service, and every **Module** still works.
+_Avoid_: AI toggle, AI consent
+
 **Daily Briefing**:
 A written summary of one day, drawn from today's **Events**, the **Tasks** due or overdue, the weather and any **Weather Notice** for the **Default Location**, and the next prayer, from enabled **Modules** only. Every statement in it links to what it rests on. With AI off it is still shown, written from a fixed template.
 _Avoid_: Digest, daily summary, morning report

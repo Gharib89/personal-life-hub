@@ -1,6 +1,11 @@
-import type { AiOperation, AiOutcome, AiPort } from '../ai.ts';
+import type { AiOperation, AiOutcome, AiPort } from '../../src/ai/ai.ts';
 
 type Answer = AiOutcome<unknown> | Error;
+
+const noAnswers = (): Record<AiOperation, Answer[]> => ({
+  interpretCapture: [],
+  composeBriefing: [],
+});
 
 /**
  * The AI port's test double: each operation answers what was scripted for it, in
@@ -9,10 +14,7 @@ type Answer = AiOutcome<unknown> | Error;
  */
 export class ScriptedAi implements AiPort {
   calls: { operation: AiOperation; request: unknown }[] = [];
-  private answers: Record<AiOperation, Answer[]> = {
-    interpretCapture: [],
-    composeBriefing: [],
-  };
+  private answers = noAnswers();
 
   answer(operation: AiOperation, answer: Answer): void {
     this.answers[operation].push(answer);
@@ -21,7 +23,7 @@ export class ScriptedAi implements AiPort {
   /** Forgets the calls and any answer not yet given. */
   reset(): void {
     this.calls = [];
-    this.answers = { interpretCapture: [], composeBriefing: [] };
+    this.answers = noAnswers();
   }
 
   interpretCapture: AiPort['interpretCapture'] = (request) =>

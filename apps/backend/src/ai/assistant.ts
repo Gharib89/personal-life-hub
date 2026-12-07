@@ -1,7 +1,6 @@
 import type pg from 'pg';
 import type { Clock } from '../clock/clock.ts';
 import type {
-  AiOperation,
   AiOutcome,
   AiPort,
   BriefingDraft,
@@ -10,7 +9,7 @@ import type {
   CaptureRequest,
 } from './ai.ts';
 import { recordInteraction } from './interactions.ts';
-import type { Feature } from './interactions.ts';
+import type { AiFeature } from './interactions.ts';
 
 /** A call's answer and the AI Interaction that logged it; `off` when the User's AI is off. */
 export type AssistantResult<T> =
@@ -41,12 +40,12 @@ export function createAssistant(deps: {
 }): Assistant {
   const { pool, clock, ai } = deps;
 
-  async function call<Req, T>(
+  async function call<T>(
     userId: string,
-    feature: Feature,
-    operation: AiOperation,
-    request: Req,
+    feature: AiFeature,
+    request: unknown,
     itemIds: string[],
+    operation: () => Promise<AiOutcome<T>>,
   ): Promise<AssistantResult<T>> {
     const { rows } = await pool.query(
       'select ai_enabled from preferences where id = $1',
@@ -56,13 +55,10 @@ export function createAssistant(deps: {
 
     let answer: AiOutcome<T>;
     try {
-      answer = await (ai[operation] as (r: Req) => Promise<AiOutcome<T>>).call(
-        ai,
-        request,
-      );
+      answer = await operation();
     } catch (err) {
       // An adapter should answer unavailable rather than throw; one that throws is logged as that.
-      console.error('ai', operation, err);
+      console.error('ai', feature, err);
       answer = {
         outcome: 'unavailable',
         reason: err instanceof Error ? err.message : String(err),
@@ -83,8 +79,12 @@ export function createAssistant(deps: {
 
   return {
     interpretCapture: (userId, request, itemIds = []) =>
-      call(userId, 'capture', 'interpretCapture', request, itemIds),
+      call(userId, 'capture', request, itemIds, () =>
+        ai.interpretCapture(request),
+      ),
     composeBriefing: (userId, request, itemIds = []) =>
-      call(userId, 'briefing', 'composeBriefing', request, itemIds),
+      call(userId, 'briefing', request, itemIds, () =>
+        ai.composeBriefing(request),
+      ),
   };
 }
