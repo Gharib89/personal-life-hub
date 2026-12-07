@@ -1,11 +1,15 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
+import { Alert, I18nManager, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import PreferencesScreen from '../PreferencesScreen';
 import { render } from '../../../../test-support/render';
+
+const reloadAppAsync = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('expo', () => ({ reloadAppAsync }));
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -38,6 +42,16 @@ async function typeInto(input: HTMLInputElement, value: string) {
   });
 }
 
+const mount = () =>
+  render(
+    <SyncProvider>
+      <I18nProvider>
+        <Probe />
+        <PreferencesScreen />
+      </I18nProvider>
+    </SyncProvider>,
+  );
+
 const pressSave = () =>
   act(async () => {
     byTestId('save')?.click();
@@ -48,14 +62,7 @@ beforeEach(async () => {
   // fixed, so the database's own timers still run.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
-  screen = await render(
-    <SyncProvider>
-      <I18nProvider>
-        <Probe />
-        <PreferencesScreen />
-      </I18nProvider>
-    </SyncProvider>,
-  );
+  screen = await mount();
   await db.execute('DELETE FROM preferences');
   await db.execute(
     "INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, version) VALUES ('p1', 'Ann', 'UTC', 1, 1)",
@@ -178,5 +185,54 @@ describe('PreferencesScreen language and dates', () => {
       time_zone: 'Asia/Dubai',
       updated_at: '2026-12-01T08:00:00.000Z',
     });
+  });
+});
+
+describe('PreferencesScreen language switch on mobile', () => {
+  const os = Platform.OS;
+  beforeEach(async () => {
+    // A device that started left to right, remounted so the provider reads the platform afresh.
+    Platform.OS = 'android';
+    await screen.unmount();
+    screen = await mount();
+    await vi.waitFor(() => expect(nameInput()?.value).toBe('Ann'));
+    // Presses the dialog's last button, Reload.
+    vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) =>
+      buttons?.at(-1)?.onPress?.(),
+    );
+    // No upload is pending; core/i18n's own test covers the wait for one.
+    vi.spyOn(db, 'getUploadQueueStats').mockResolvedValue({
+      count: 0,
+    } as Awaited<ReturnType<typeof db.getUploadQueueStats>>);
+  });
+  afterEach(() => {
+    Platform.OS = os;
+    reloadAppAsync.mockClear();
+  });
+
+  const chooseArabic = async () => {
+    await act(async () => byTestId('language')?.click());
+    await act(async () => byTestId('language-option-ar')?.click());
+  };
+
+  it('offers Arabic, saved on another device, until this device has reloaded into it', async () => {
+    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await vi.waitFor(() => expect(forceRTL).toHaveBeenCalledWith(true));
+    // The screen stays in the language it started in, and the picker says so rather than the saved one.
+    expect(byTestId('language')?.textContent).toContain('English');
+
+    await chooseArabic();
+    await pressSave();
+    await vi.waitFor(() => expect(reloadAppAsync).toHaveBeenCalledOnce());
+  });
+
+  it('does not reload when the save fails, and keeps the choice for a retry', async () => {
+    failWrites(new Error('disk full'));
+    await chooseArabic();
+    await pressSave();
+    await vi.waitFor(() => expect(byTestId('save-error')).not.toBeNull());
+    expect(reloadAppAsync).not.toHaveBeenCalled();
+    expect(byTestId('language')?.textContent).toContain('العربية');
   });
 });

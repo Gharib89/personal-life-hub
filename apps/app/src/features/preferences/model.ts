@@ -1,3 +1,4 @@
+import type { Language } from '../../core/i18n';
 import type { PreferencesRecord } from '../../core/sync';
 
 export type { PreferencesRecord };
@@ -9,7 +10,7 @@ export type Draft = {
   firstDay: string;
   unit: string;
   currency: string;
-  language: string;
+  language: Language;
   hijriDisplay: boolean;
   hijriAdjustment: string;
 };
@@ -36,7 +37,7 @@ export const toDraft = (p: PreferencesRecord): Draft => ({
   firstDay: String(p.first_day_of_week ?? ''),
   unit: p.temperature_unit ?? '',
   currency: p.base_currency ?? '',
-  language: p.language ?? '',
+  language: p.language === 'ar' ? 'ar' : 'en',
   hijriDisplay: p.hijri_display === 1,
   hijriAdjustment: String(p.hijri_adjustment ?? 0),
 });

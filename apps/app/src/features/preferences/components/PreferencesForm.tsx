@@ -24,12 +24,14 @@ export function PreferencesForm({
   prefs: PreferencesRecord;
   save: (edits: Partial<Draft>) => Promise<void>;
 }) {
-  const { t, format } = useI18n();
+  const { t, format, language: inEffect } = useI18n();
   const languageSwitch = useLanguageSwitch();
   // The draft holds only the fields the User edited; the rest show the synced row as it changes. Saving only
   // those keeps a field another device changed meanwhile from being written back with the value seen earlier.
   const [draft, setDraft] = useState<Partial<Draft> | null>(null);
-  const shown = { ...toDraft(prefs), ...draft };
+  // The language shown is the one the app is in: on mobile a language saved on another device applies only
+  // from the next start, so until then choosing it is a switch that reloads.
+  const shown = { ...toDraft(prefs), language: inEffect, ...draft };
   const edit = (patch: Partial<Draft>) =>
     setDraft((current) => ({ ...current, ...patch }));
 
@@ -39,8 +41,8 @@ export function PreferencesForm({
   async function onSave() {
     const saved: Partial<Draft> = draft ?? {};
     const language =
-      saved.language !== undefined && saved.language !== prefs.language
-        ? (saved.language as Language)
+      saved.language !== undefined && saved.language !== inEffect
+        ? saved.language
         : null;
     // On mobile a new language reloads the app, so it asks first; a cancelled switch keeps the draft.
     if (language && !(await languageSwitch.confirm())) return;
@@ -77,7 +79,8 @@ export function PreferencesForm({
           value: l,
           label: t(`language.${l}`),
         }))}
-        onChange={(v) => edit({ language: v })}
+        // Select answers with one of the option values above, all languages.
+        onChange={(v) => edit({ language: v as Language })}
       />
       <Field
         label={t('preferences.timeZone')}
