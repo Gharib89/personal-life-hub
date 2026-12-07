@@ -1,5 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createClaudeAi } from '../src/ai/adapters/claude.ts';
 import type { ClaudeMessages } from '../src/ai/adapters/claude.ts';
 
@@ -38,6 +38,10 @@ const reply = (json: unknown, stop_reason = 'end_turn') =>
   });
 
 describe('the Claude adapter', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('interprets a capture on Haiku 5.5 and answers ok with the proposal', async () => {
     const { sent, ai } = stub(() =>
       reply({
@@ -100,19 +104,23 @@ describe('the Claude adapter', () => {
             new Headers(),
           ),
         ),
+      false,
     ],
     [
       'a connection failure',
       () =>
         Promise.reject(new Anthropic.APIConnectionError({ message: 'down' })),
+      false,
     ],
     [
       'any other failure of the client',
       () => Promise.reject(new TypeError('fetch failed')),
+      true,
     ],
     [
       'a reply cut off at max_tokens',
       () => reply({ kind: 'event' }, 'max_tokens'),
+      false,
     ],
     [
       'a reply that is not JSON',
@@ -121,11 +129,17 @@ describe('the Claude adapter', () => {
           stop_reason: 'end_turn',
           content: [{ type: 'text', text: 'Sure! Here it is' }],
         }),
+      false,
     ],
-  ])('answers unavailable on %s', async (_, answer) => {
-    const { ai } = stub(answer);
-    expect(await ai.composeBriefing(briefing)).toMatchObject({
-      outcome: 'unavailable',
-    });
-  });
+  ])(
+    'answers unavailable on %s, logging only what may be a bug',
+    async (_, answer, logged) => {
+      const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const { ai } = stub(answer);
+      expect(await ai.composeBriefing(briefing)).toMatchObject({
+        outcome: 'unavailable',
+      });
+      expect(log.mock.calls.length > 0).toBe(logged);
+    },
+  );
 });

@@ -79,8 +79,12 @@ export function createAssistant(deps: {
 
   return {
     interpretCapture: (userId, request, itemIds = []) =>
-      call(userId, 'capture', request, itemIds, (r) => ai.interpretCapture(r)),
+      call(userId, 'capture', request, itemIds, (sent) =>
+        ai.interpretCapture(sent),
+      ),
     composeBriefing: (userId, request, itemIds = []) =>
-      call(userId, 'briefing', request, itemIds, (r) => ai.composeBriefing(r)),
+      call(userId, 'briefing', request, itemIds, (sent) =>
+        ai.composeBriefing(sent),
+      ),
   };
 }
