@@ -27,19 +27,17 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  # Only a pushed tag builds: a rollback reuses the images that tag shipped, since
+  # a rebuild from unpinned base images would overwrite them.
   images:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: demo
     permissions:
       contents: read
       packages: write
-    outputs:
-      prefix: ${{ steps.prefix.outputs.prefix }}
     steps:
-      - name: Check the tag
-        run: |
-          case $TAG in p[1-7]) ;; *) echo "not a phase tag: $TAG" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ env.TAG }}
@@ -80,6 +78,8 @@ jobs:
 
   deploy:
     needs: images
+    # Runs after the build on a push, and alone on a rollback, where images is skipped.
+    if: ${{ !cancelled() && (needs.images.result == 'success' || needs.images.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: demo
@@ -87,27 +87,30 @@ jobs:
       contents: read
       packages: read
     steps:
+      - name: Check the tag
+        run: |
+          case $TAG in p[1-7]) ;; *) echo "not a phase tag: $TAG" >&2; exit 1 ;; esac
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ env.TAG }}
           persist-credentials: false
       - name: Write the env file
         env:
-          HUB_IMAGE_PREFIX: ${{ needs.images.outputs.prefix }}
           SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         # Single quotes keep compose from expanding a `$` in a value, so a value
-        # holding a single quote is refused rather than written broken.
+        # holding a single quote or a newline is refused rather than written broken.
         run: |
           umask 077
           line() {
-            case $2 in *"'"*) echo "$1 holds a single quote" >&2; exit 1 ;; esac
+            case $2 in *"'"* | *$'\n'*) echo "$1 holds a single quote or a newline" >&2; exit 1 ;; esac
             printf "%s='%s'\n" "$1" "$2"
           }
           {
-            line HUB_IMAGE_PREFIX "$HUB_IMAGE_PREFIX"
+            # GHCR names are lower case.
+            line HUB_IMAGE_PREFIX "ghcr.io/${GITHUB_REPOSITORY,,}"
             line HUB_IMAGE_TAG "$TAG"
             line SITE_ADDRESS "$SITE_ADDRESS"
             line DATABASE_URL "$DATABASE_URL"
@@ -136,7 +139,7 @@ jobs:
           scp -p -i ~/.ssh/id_deploy -o BatchMode=yes deploy/compose.yaml deploy/deploy.sh "$VM:hub-demo/"
           scp -p -i ~/.ssh/id_deploy -o BatchMode=yes deploy/.env "$VM:hub-demo/.env"
           ssh_vm 'chmod 600 hub-demo/.env'
-          printf '%s' "$GHCR_TOKEN" | ssh_vm "docker login ghcr.io -u $GITHUB_ACTOR --password-stdin"
+          printf '%s' "$GHCR_TOKEN" | ssh_vm "docker login ghcr.io -u '$GITHUB_ACTOR' --password-stdin"
           ssh_vm "hub-demo/deploy.sh $FLAGS"
 
   apk:

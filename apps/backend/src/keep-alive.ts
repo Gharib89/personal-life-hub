@@ -17,6 +17,8 @@ export type KeepAliveOptions = {
   secretKey: string;
   password: string;
   powersyncUrl: string;
+  /** How long the sync may take to reach a complete checkpoint; one minute by default. */
+  syncTimeoutMs?: number;
 };
 
 export async function keepAlive(
@@ -63,7 +65,12 @@ export async function keepAlive(
     );
   await call.body?.cancel();
 
-  return syncOnce(opts.powersyncUrl, token, fetcher);
+  return syncOnce(
+    opts.powersyncUrl,
+    token,
+    fetcher,
+    opts.syncTimeoutMs ?? 60_000,
+  );
 }
 
 // Opens the sync stream (newline-delimited JSON) and reads it until the first complete
@@ -72,6 +79,7 @@ async function syncOnce(
   powersyncUrl: string,
   token: string,
   fetcher: Fetcher,
+  timeoutMs: number,
 ): Promise<{ lastOpId: string }> {
   const res = await fetcher(`${powersyncUrl}/sync/stream`, {
     method: 'POST',
@@ -80,6 +88,8 @@ async function syncOnce(
       'content-type': 'application/json',
     },
     body: JSON.stringify({ raw_data: true, include_checksum: true }),
+    // A stalled sync fails the run red, rather than timing the job out as cancelled.
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok || !res.body)
     throw new Error(

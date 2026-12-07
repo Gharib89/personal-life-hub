@@ -84,6 +84,25 @@ describe('keepAlive', () => {
     );
   });
 
+  it('fails, rather than hangs, when no checkpoint arrives in time', async () => {
+    const { fetcher: services } = fakeServices(synced);
+    // A stream that stays open with no lines until the request is aborted.
+    const fetcher = async (url: string, init: RequestInit) => {
+      if (!url.endsWith('/sync/stream')) return services(url, init);
+      const body = new ReadableStream({
+        start(controller) {
+          init.signal?.addEventListener('abort', () =>
+            controller.error(init.signal?.reason),
+          );
+        },
+      });
+      return new Response(body);
+    };
+    await expect(
+      keepAlive({ ...opts, syncTimeoutMs: 50 }, fetcher),
+    ).rejects.toThrow();
+  });
+
   it('fails on a refused sign-in', async () => {
     const { fetcher } = fakeServices(synced, {
       '/auth/v1/token': new Response('bad password', { status: 400 }),

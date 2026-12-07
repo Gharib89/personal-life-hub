@@ -70,7 +70,7 @@ The web app is then at `https://<SITE_ADDRESS>`, and Caddy sends `/v1` to the ba
 
 ### Rollback
 
-Run the **Deploy** workflow by hand (Actions, Deploy, Run workflow) with the previous phase tag. It rebuilds that tag's images and redeploys them with `deploy.sh --no-migrate`, and builds no APK; the previous Release keeps its own APK. Migrations are not re-run because an older tag's migrations are a subset of what the database holds, and `supabase db push` refuses a database holding migrations it does not know. Migrations are additive within a phase, so the older backend runs on the newer schema.
+Run the **Deploy** workflow by hand (Actions, Deploy, Run workflow) with the previous phase tag. It builds nothing: it redeploys the images that tag pushed to GHCR with `deploy.sh --no-migrate`, and the previous Release keeps its own APK. A hand run never migrates, so a migration fix ships as a new tag. Migrations are not re-run because an older tag's migrations are a subset of what the database holds, and `supabase db push` refuses a database holding migrations it does not know. Migrations are additive within a phase, so the older backend runs on the newer schema.
 
 ## Keep-alive
 
