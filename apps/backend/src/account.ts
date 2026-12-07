@@ -11,6 +11,7 @@ export type NewPreferences = {
   firstDayOfWeek: number;
   temperatureUnit: 'celsius' | 'fahrenheit';
   baseCurrency: string;
+  aiEnabled: boolean;
 };
 
 // Provisioning is idempotent: the first call for a User creates the User, default
@@ -31,6 +32,7 @@ export async function provisionAccount(
       firstDayOfWeek: 1,
       temperatureUnit: 'celsius',
       baseCurrency: 'USD',
+      aiEnabled: false, // AI is off until the User turns it on (BR-22).
     }),
   );
 }
@@ -53,8 +55,8 @@ export async function provisionUser(
   if (created) {
     await client.query(
       `insert into preferences
-         (id, display_name, time_zone, first_day_of_week, temperature_unit, base_currency, version, updated_at)
-       values ($1, $2, $3, $4, $5, $6, 1, $7)`,
+         (id, display_name, time_zone, first_day_of_week, temperature_unit, base_currency, ai_enabled, version, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, 1, $8)`,
       [
         userId,
         prefs.displayName,
@@ -62,6 +64,7 @@ export async function provisionUser(
         prefs.firstDayOfWeek,
         prefs.temperatureUnit,
         prefs.baseCurrency,
+        prefs.aiEnabled,
         now,
       ],
     );
