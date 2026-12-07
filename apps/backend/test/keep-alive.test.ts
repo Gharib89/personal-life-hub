@@ -100,7 +100,7 @@ describe('keepAlive', () => {
     };
     await expect(
       keepAlive({ ...opts, syncTimeoutMs: 50 }, fetcher),
-    ).rejects.toThrow();
+    ).rejects.toThrow('the sync reached no complete checkpoint in 50 ms');
   });
 
   it('fails on a refused sign-in', async () => {

@@ -65,12 +65,17 @@ export async function keepAlive(
     );
   await call.body?.cancel();
 
-  return syncOnce(
-    opts.powersyncUrl,
-    token,
-    fetcher,
-    opts.syncTimeoutMs ?? 60_000,
-  );
+  const timeoutMs = opts.syncTimeoutMs ?? 60_000;
+  try {
+    return await syncOnce(opts.powersyncUrl, token, fetcher, timeoutMs);
+  } catch (err) {
+    if ((err as { name?: string }).name === 'TimeoutError')
+      throw new Error(
+        `the sync reached no complete checkpoint in ${timeoutMs} ms`,
+        { cause: err },
+      );
+    throw err;
+  }
 }
 
 // Opens the sync stream (newline-delimited JSON) and reads it until the first complete
