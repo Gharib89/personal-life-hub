@@ -2,6 +2,8 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 
+// Rendering helpers the modules' tests share; no module may import another's tests/ folder.
+
 // React reports updates outside act() unless the environment says it is a test.
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -25,10 +27,6 @@ export async function renderHook<T>(
     latest = useHook();
     return null;
   }
-  const root = createRoot(document.createElement('div'));
-  await act(async () => root.render(wrapper(<Probe />)));
-  return {
-    current: () => latest as T,
-    unmount: () => act(async () => root.unmount()),
-  };
+  const { unmount } = await render(wrapper(<Probe />));
+  return { current: () => latest as T, unmount };
 }
