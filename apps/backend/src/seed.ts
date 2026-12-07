@@ -89,6 +89,8 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
     temperatureUnit: 'celsius',
     baseCurrency: 'EGP',
     aiEnabled: true, // A seeded demo account starts with AI on.
+    language: 'en',
+    hijriDisplay: true,
   });
 }
 

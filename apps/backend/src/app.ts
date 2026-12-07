@@ -54,16 +54,17 @@ export function createApp(deps: AppDeps) {
 
   v1.post('/account', async (c) => {
     const body: unknown = await c.req.json().catch(() => ({}));
-    const timeZone =
+    const { timeZone, language } =
       typeof body === 'object' && body !== null
-        ? (body as { timeZone?: unknown }).timeZone
-        : undefined;
+        ? (body as { timeZone?: unknown; language?: unknown })
+        : {};
     const userId = c.get('userId');
     const { created } = await provisionAccount(
       deps.pool,
       deps.clock,
       userId,
       timeZone,
+      language,
     );
     return c.json({ userId, created }, created ? 201 : 200);
   });

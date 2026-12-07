@@ -66,6 +66,9 @@ describe('seed', () => {
       temperature_unit: 'celsius',
       base_currency: 'EGP',
       ai_enabled: true,
+      language: 'en',
+      hijri_display: true,
+      hijri_adjustment: 0,
       version: 1,
     });
     expect(s.preferences[0].updated_at.toISOString()).toBe(START);
@@ -125,7 +128,7 @@ describe('resetSeed', () => {
       [randomUUID(), PERSONA.id, START],
     );
     const other = randomUUID();
-    await provisionAccount(pool, clock, other, 'UTC');
+    await provisionAccount(pool, clock, other, 'UTC', 'en');
     const otherBefore = await rows(
       'select id from calendars where user_id = $1',
       [other],

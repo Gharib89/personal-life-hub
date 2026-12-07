@@ -7,6 +7,9 @@ import {
   validBaseCurrency,
   validDisplayName,
   validFirstDayOfWeek,
+  validHijriAdjustment,
+  validHijriDisplay,
+  validLanguage,
   validTemperatureUnit,
   validTimeZone,
 } from './validation.ts';
@@ -25,7 +28,10 @@ export type RejectionReason =
   | 'invalid_first_day_of_week'
   | 'invalid_temperature_unit'
   | 'invalid_base_currency'
-  | 'invalid_ai_enabled';
+  | 'invalid_ai_enabled'
+  | 'invalid_language'
+  | 'invalid_hijri_display'
+  | 'invalid_hijri_adjustment';
 
 // The write API's three answers (ADR 0010). A transient fault is none of them:
 // it is thrown, and the HTTP layer turns it into a 5xx.
@@ -70,6 +76,17 @@ const preferenceColumns: Column[] = [
     reason: 'invalid_base_currency',
   },
   { name: 'ai_enabled', check: validAiEnabled, reason: 'invalid_ai_enabled' },
+  { name: 'language', check: validLanguage, reason: 'invalid_language' },
+  {
+    name: 'hijri_display',
+    check: validHijriDisplay,
+    reason: 'invalid_hijri_display',
+  },
+  {
+    name: 'hijri_adjustment',
+    check: validHijriAdjustment,
+    reason: 'invalid_hijri_adjustment',
+  },
 ];
 
 export async function applyChange(

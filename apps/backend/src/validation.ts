@@ -47,6 +47,28 @@ export function validAiEnabled(value: unknown): boolean | null {
   return null;
 }
 
+// The languages the app has translation files for.
+export function validLanguage(value: unknown): 'en' | 'ar' | null {
+  return value === 'en' || value === 'ar' ? value : null;
+}
+
+// PowerSync stores a boolean as an integer, so the device uploads 0 or 1.
+export function validHijriDisplay(value: unknown): boolean | null {
+  if (value === 0 || value === false) return false;
+  if (value === 1 || value === true) return true;
+  return null;
+}
+
+// Whole days, -2 to +2 (GLOSSARY: Hijri Adjustment).
+export function validHijriAdjustment(value: unknown): number | null {
+  return typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= -2 &&
+    value <= 2
+    ? value
+    : null;
+}
+
 // Trimmed, at most 80 characters. Empty is allowed (the default).
 export function validDisplayName(value: unknown): string | null {
   if (typeof value !== 'string') return null;

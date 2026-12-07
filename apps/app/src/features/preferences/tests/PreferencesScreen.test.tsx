@@ -1,10 +1,15 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
+import { Alert, I18nManager, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import PreferencesScreen from '../PreferencesScreen';
-import { render } from './render';
+import { render } from '../../../../test-support/render';
+
+const reloadAppAsync = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('expo', () => ({ reloadAppAsync }));
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -18,10 +23,15 @@ const byTestId = (id: string) =>
   screen.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const nameInput = () =>
   screen.container.querySelector<HTMLInputElement>('input') as HTMLInputElement;
+const zoneInput = () =>
+  screen.container.querySelector<HTMLInputElement>(
+    'input[aria-label="Time zone"]',
+  ) as HTMLInputElement;
+
+const typeName = (value: string) => typeInto(nameInput(), value);
 
 // Types into a react-native-web TextInput the way the browser does, so React's onChange sees it.
-async function typeName(value: string) {
-  const input = nameInput();
+async function typeInto(input: HTMLInputElement, value: string) {
   const setValue = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,
     'value',
@@ -32,18 +42,27 @@ async function typeName(value: string) {
   });
 }
 
+const mount = () =>
+  render(
+    <SyncProvider>
+      <I18nProvider>
+        <Probe />
+        <PreferencesScreen />
+      </I18nProvider>
+    </SyncProvider>,
+  );
+
 const pressSave = () =>
   act(async () => {
     byTestId('save')?.click();
   });
 
 beforeEach(async () => {
-  screen = await render(
-    <SyncProvider>
-      <Probe />
-      <PreferencesScreen />
-    </SyncProvider>,
-  );
+  // Noon in Cairo on Monday 7 December 2026, which Umm al-Qura counts as 27 Jumada II 1448. Only Date is
+  // fixed, so the database's own timers still run.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
+  screen = await mount();
   await db.execute('DELETE FROM preferences');
   await db.execute(
     "INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, version) VALUES ('p1', 'Ann', 'UTC', 1, 1)",
@@ -53,8 +72,15 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
   await screen.unmount();
 });
+
+// A change to the local row, as a download or another screen would make it.
+const changeRow = (sql: string) =>
+  act(async () => {
+    await db.execute(sql);
+  });
 
 // Fails only the local write's UPDATE (the one statement `localWrite` in core/sync runs), so the screen's
 // reactive query keeps reading the real store.
@@ -141,7 +167,9 @@ describe('PreferencesScreen AI switch', () => {
     await press(inDocument('ai-turn-on'));
 
     await vi.waitFor(() =>
-      expect(byTestId('ai-error')?.textContent).toBe('disk full'),
+      expect(byTestId('ai-error')?.textContent).toBe(
+        "Couldn't change AI assistance: disk full",
+      ),
     );
   });
 });
@@ -153,7 +181,9 @@ describe('PreferencesScreen save', () => {
     await pressSave();
 
     await vi.waitFor(() =>
-      expect(byTestId('save-error')?.textContent).toBe('disk full'),
+      expect(byTestId('save-error')?.textContent).toBe(
+        "Couldn't save: disk full",
+      ),
     );
     expect(nameInput().value).toBe('Alice');
   });
@@ -172,5 +202,131 @@ describe('PreferencesScreen save', () => {
       expect(byTestId('version')?.textContent).toBe('version 2'),
     );
     expect(nameInput().value).toBe('Alice');
+  });
+});
+
+describe('PreferencesScreen language and dates', () => {
+  beforeEach(async () => {
+    await changeRow(
+      "UPDATE preferences SET time_zone = 'Africa/Cairo', updated_at = '2026-12-01T08:00:00.000Z'",
+    );
+    await vi.waitFor(() => expect(zoneInput().value).toBe('Africa/Cairo'));
+    // I18nProvider reads the row through its own query, which can land after the form's.
+    await vi.waitFor(() =>
+      expect(today()).toBe('Today: Monday, December 7, 2026, 12:00 PM'),
+    );
+  });
+
+  const today = () => byTestId('today')?.textContent;
+
+  it('shows every string in Arabic, with Arabic digits, when the language Preference is Arabic', async () => {
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await vi.waitFor(() =>
+      expect(screen.container.textContent).toContain('التفضيلات'),
+    );
+    expect(today()).toBe('اليوم: الاثنين، ٧ ديسمبر ٢٠٢٦، ١٢:٠٠ م');
+    expect(byTestId('version')?.textContent).toBe('الإصدار ١');
+    // Text inputs hold the User's own values, which stay as typed; everything the screen writes is Arabic.
+    expect(screen.container.textContent).not.toMatch(/[A-Za-z0-9]/);
+  });
+
+  it('switches the web to Arabic on Save, right to left, with no reload', async () => {
+    await act(async () => byTestId('language')?.click());
+    await act(async () => byTestId('language-option-ar')?.click());
+    await pressSave();
+    await vi.waitFor(() =>
+      expect(byTestId('version')?.textContent).toBe('الإصدار ٢'),
+    );
+    expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
+      'rtl',
+    );
+  });
+
+  it('shows the hijri date beside the gregorian one when hijri display is on, shifted by the Hijri Adjustment', async () => {
+    await changeRow(
+      'UPDATE preferences SET hijri_display = 1, hijri_adjustment = 1',
+    );
+    await vi.waitFor(() =>
+      expect(today()).toBe(
+        'Today: Monday, December 7, 2026 · Jumada II 28, 1448 AH, 12:00 PM',
+      ),
+    );
+  });
+
+  it('BR-01: re-renders times for a new time zone without changing any stored instant', async () => {
+    await typeInto(zoneInput(), 'Asia/Dubai');
+    await pressSave();
+    await vi.waitFor(() =>
+      expect(today()).toBe('Today: Monday, December 7, 2026, 2:00 PM'),
+    );
+    const [row] = await db.getAll<{ time_zone: string; updated_at: string }>(
+      'SELECT time_zone, updated_at FROM preferences',
+    );
+    expect(row).toEqual({
+      time_zone: 'Asia/Dubai',
+      updated_at: '2026-12-01T08:00:00.000Z',
+    });
+  });
+});
+
+describe('PreferencesScreen language switch on mobile', () => {
+  const os = Platform.OS;
+  beforeEach(async () => {
+    // A device that started left to right, remounted so the provider reads the platform afresh.
+    Platform.OS = 'android';
+    await screen.unmount();
+    screen = await mount();
+    await vi.waitFor(() => expect(nameInput()?.value).toBe('Ann'));
+    // Presses the dialog's last button, Reload.
+    vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) =>
+      buttons?.at(-1)?.onPress?.(),
+    );
+    // An empty upload queue. Without it the language switch's wait for uploads would never end here, since only
+    // Date is faked and its deadline never passes; core/i18n's own test covers that wait.
+    vi.spyOn(db, 'getUploadQueueStats').mockResolvedValue({
+      count: 0,
+    } as Awaited<ReturnType<typeof db.getUploadQueueStats>>);
+  });
+  afterEach(() => {
+    Platform.OS = os;
+    reloadAppAsync.mockClear();
+  });
+
+  const chooseArabic = async () => {
+    await act(async () => byTestId('language')?.click());
+    await act(async () => byTestId('language-option-ar')?.click());
+  };
+
+  it('offers Arabic, saved on another device, until this device has reloaded into it', async () => {
+    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await vi.waitFor(() => expect(forceRTL).toHaveBeenCalledWith(true));
+    // The screen stays in the language it started in, and the picker says so rather than the saved one.
+    expect(byTestId('language')?.textContent).toContain('English');
+
+    await chooseArabic();
+    await pressSave();
+    await vi.waitFor(() => expect(reloadAppAsync).toHaveBeenCalledOnce());
+  });
+
+  it('keeps English on this device over Arabic saved on another, from the next start', async () => {
+    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await vi.waitFor(() => expect(forceRTL).toHaveBeenLastCalledWith(true));
+
+    await act(async () => byTestId('language')?.click());
+    await act(async () => byTestId('language-option-en')?.click());
+    await pressSave();
+    await vi.waitFor(() => expect(forceRTL).toHaveBeenLastCalledWith(false));
+    expect(reloadAppAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not reload when the save fails, and keeps the choice for a retry', async () => {
+    failWrites(new Error('disk full'));
+    await chooseArabic();
+    await pressSave();
+    await vi.waitFor(() => expect(byTestId('save-error')).not.toBeNull());
+    expect(reloadAppAsync).not.toHaveBeenCalled();
+    expect(byTestId('language')?.textContent).toContain('العربية');
   });
 });

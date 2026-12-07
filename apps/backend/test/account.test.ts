@@ -34,6 +34,9 @@ describe('POST /v1/account', () => {
       first_day_of_week: 1,
       temperature_unit: 'celsius',
       base_currency: 'USD',
+      language: 'en',
+      hijri_display: false,
+      hijri_adjustment: 0,
       version: 1,
     });
     expect(prefs.updated_at.toISOString()).toBe(START);
@@ -64,6 +67,30 @@ describe('POST /v1/account', () => {
     );
     expect(prefs.time_zone).toBe('Africa/Cairo');
   });
+
+  it.each([
+    ['ar', 'ar'],
+    ['en', 'en'],
+    ['fr', 'en'],
+    [7, 'en'],
+  ])(
+    'takes the device language %j from the body, falling back to English: %s',
+    async (language, stored) => {
+      const sub = randomUUID();
+      const res = await s.call(
+        'POST',
+        '/v1/account',
+        { language },
+        await s.token(sub),
+      );
+      expect(res.status).toBe(201);
+      const [prefs] = await rows(
+        'select language from preferences where id = $1',
+        [sub],
+      );
+      expect(prefs.language).toBe(stored);
+    },
+  );
 
   it('falls back to UTC when the device time zone is not a real zone', async () => {
     const sub = randomUUID();
