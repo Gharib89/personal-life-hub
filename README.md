@@ -1,4 +1,4 @@
-# Personal Life Hub
+# Morrow
 
 One Expo app (web and Android) on a TypeScript backend, with Supabase for Postgres and sign-in and PowerSync for sync ([ADR 0005](docs/adr/0005-one-expo-app-on-free-tier-supabase-and-powersync.md)). The domain language is in [GLOSSARY.md](GLOSSARY.md) and the decisions are in [docs/adr/](docs/adr/).
 

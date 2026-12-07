@@ -1,24 +1,42 @@
 {
   "expo": {
-    "name": "Personal Life Hub",
-    "slug": "personal-life-hub",
+    "name": "Morrow",
+    "slug": "morrow",
     "version": "1.0.0",
-    "scheme": "personallifehub",
+    "scheme": "morrow",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
+    "icon": "./assets/images/icon.png",
     "android": {
-      "package": "com.gharib89.personallifehub"
+      "package": "com.itworx.morrow",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundColor": "#13233a"
+      }
     },
     "ios": {
-      "bundleIdentifier": "com.gharib89.personallifehub"
+      "bundleIdentifier": "com.itworx.morrow"
     },
     "web": {
       "bundler": "metro",
-      "output": "single"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#f4eee4",
+          "dark": {
+            "image": "./assets/images/splash-icon-dark.png",
+            "backgroundColor": "#0e1621"
+          }
+        }
+      ]
     ]
   }
 }
