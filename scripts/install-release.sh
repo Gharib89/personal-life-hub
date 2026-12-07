@@ -8,16 +8,17 @@
 #
 # ~/.local/bin is also uv's tool directory, so a tool lands on PATH wherever
 # uv's tools (zizmor, prek) already are, Windows included.
-# exit: 0 installed · 1 a failed download, checksum or unpack · 2 usage
+# exit: 0 installed · 1 an unsupported OS or architecture, or a checksum
+#       mismatch · 2 usage · a failed curl, tar or unzip exits with its own code
 set -euo pipefail
 
 tool=${1:-} version=${2:-}
+[ -n "$version" ] || tool=
 case $tool in
   actionlint) repo=rhysd/actionlint amd64=amd64 ;;
   gitleaks) repo=gitleaks/gitleaks amd64=x64 ;;
   *) echo "usage: $0 <actionlint|gitleaks> <version>" >&2; exit 2 ;;
 esac
-[ -n "$version" ] || { echo "usage: $0 <actionlint|gitleaks> <version>" >&2; exit 2; }
 
 case $(uname -s) in
   Linux) os=linux ext=tar.gz ;;

@@ -11,7 +11,9 @@ One Expo app (web and Android) on a TypeScript backend, with Supabase for Postgr
 
 ## Run it locally
 
-You need Node 22.18 or later (the backend runs its TypeScript through Node's type stripping), pnpm, Docker (Docker Desktop, OrbStack or Colima), and gitleaks, which the pre-commit hooks run to refuse a commit that holds a secret. For Android you also need the Android SDK with an emulator, and `ANDROID_HOME` set.
+You need Node 22.18 or later (the backend runs its TypeScript through Node's type stripping), pnpm, uv, and Docker (Docker Desktop, OrbStack or Colima). For Android you also need the Android SDK with an emulator, and `ANDROID_HOME` set.
+
+`.claude/hooks/cloud-setup.sh --local` (in Git Bash on Windows, with Docker running) installs the tools the pre-commit hooks and the local gate run (gitleaks, actionlint, zizmor, prek) into `~/.local/bin`, with or without Go, and starts a Postgres on 54322 for the backend tests unless `pnpm db:start` already serves that port.
 
 ```sh
 pnpm install

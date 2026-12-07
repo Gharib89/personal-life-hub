@@ -32,6 +32,8 @@ set -uo pipefail
 # test passes is skipped; one with no done test always runs, so its command
 # must itself be a fast no-op when there is nothing to do (`uv sync --frozen`).
 # After the command runs the done test must pass.
+# actionlint and gitleaks download a GitHub release (scripts/install-release.sh)
+# only where Go is absent, which a cloud sandbox never is.
 STEPS='actionlint|[[ " $(actionlint --version 2>&1) " == *[!0-9.]1.7.12[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12; else scripts/install-release.sh actionlint 1.7.12; fi
 gitleaks|[[ " $(gitleaks version 2>&1) $(go version -m "$(command -v gitleaks)" 2>&1) " == *[!0-9.]8.30.1[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else scripts/install-release.sh gitleaks 8.30.1; fi
 zizmor|[[ " $(zizmor --version 2>&1) " == *[!0-9.]1.33.1[!0-9.-]* ]]|uv tool install zizmor==1.33.1
