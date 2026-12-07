@@ -37,4 +37,16 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await expect(page.getByLabel('Time zone')).toHaveValue('Africa/Cairo', {
     timeout: 30_000,
   });
+
+  // Switching to Arabic re-renders in place, right to left: the hijri switch's track moves to the row's
+  // start, now its left end, so its label begins past the track instead of at the row's left edge.
+  await page.getByRole('combobox', { name: 'Language' }).click();
+  await page.getByRole('option', { name: 'العربية' }).click();
+  await page.getByTestId('save').click();
+  await expect(page.getByText('التفضيلات', { exact: true })).toBeVisible();
+  const row = await page.getByRole('switch').boundingBox();
+  const label = await page
+    .getByText('عرض التاريخ الهجري', { exact: true })
+    .boundingBox();
+  expect(label!.x).toBeGreaterThan(row!.x + 20);
 });
