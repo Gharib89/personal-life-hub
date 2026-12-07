@@ -16,12 +16,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const chosen =
     row?.language === 'ar' || row?.language === 'en' ? row.language : null;
   const web = Platform.OS === 'web';
-  // Native lays out in the direction it started in, so it keeps the language it started with. A Preference
-  // that differs, saved on another device, applies from the next start; a switch on this device reloads.
+  // Native lays out in the direction it started in, so it keeps the language it started with. The next start
+  // follows the saved Preference, whichever device saved it, so a saved return to the started language also
+  // undoes a direction another device's choice set; a switch on this device reloads.
   const language = web ? (chosen ?? started) : started;
   useEffect(() => {
-    if (!web && chosen && chosen !== started) applyDirection(chosen);
-  }, [web, chosen, started]);
+    if (!web && chosen) applyDirection(chosen);
+  }, [web, chosen]);
 
   const timeZone = row?.time_zone || deviceTimeZone();
   const hijri = row?.hijri_display === 1;

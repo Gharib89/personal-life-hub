@@ -200,7 +200,8 @@ describe('PreferencesScreen language switch on mobile', () => {
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) =>
       buttons?.at(-1)?.onPress?.(),
     );
-    // No upload is pending; core/i18n's own test covers the wait for one.
+    // An empty upload queue. Without it the language switch's wait for uploads would never end here, since only
+    // Date is faked and its deadline never passes; core/i18n's own test covers that wait.
     vi.spyOn(db, 'getUploadQueueStats').mockResolvedValue({
       count: 0,
     } as Awaited<ReturnType<typeof db.getUploadQueueStats>>);
@@ -225,6 +226,18 @@ describe('PreferencesScreen language switch on mobile', () => {
     await chooseArabic();
     await pressSave();
     await vi.waitFor(() => expect(reloadAppAsync).toHaveBeenCalledOnce());
+  });
+
+  it('keeps English on this device over Arabic saved on another, from the next start', async () => {
+    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await vi.waitFor(() => expect(forceRTL).toHaveBeenLastCalledWith(true));
+
+    await act(async () => byTestId('language')?.click());
+    await act(async () => byTestId('language-option-en')?.click());
+    await pressSave();
+    await vi.waitFor(() => expect(forceRTL).toHaveBeenLastCalledWith(false));
+    expect(reloadAppAsync).not.toHaveBeenCalled();
   });
 
   it('does not reload when the save fails, and keeps the choice for a retry', async () => {
