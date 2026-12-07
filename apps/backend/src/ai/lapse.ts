@@ -11,6 +11,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * Each run schedules the next one a day after its own due time, skipping days the
  * Clock has already passed, unless another run is already queued: a run killed by a
  * restart is retried beside the one startup queued, and this folds the two back into one.
+ * The fold assumes one worker runs these jobs one at a time, as jobs.ts's worker does; a
+ * queued retry that finally fails leaves no chain until the next startup queues one.
  */
 export async function registerAiLapse(
   jobs: Jobs,

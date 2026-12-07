@@ -80,6 +80,8 @@ export function createClaudeAi(messages: ClaudeMessages): AiPort {
       response = await messages.create(params);
     } catch (err) {
       // The port never throws: an API, connection or client failure is unavailable.
+      // Anything but an API error may be a bug here, so its stack is logged.
+      if (!(err instanceof Anthropic.APIError)) console.error('claude', err);
       return {
         outcome: 'unavailable',
         reason: err instanceof Error ? err.message : String(err),

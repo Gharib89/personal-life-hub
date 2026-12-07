@@ -40,12 +40,12 @@ export function createAssistant(deps: {
 }): Assistant {
   const { pool, clock, ai } = deps;
 
-  async function call<T>(
+  async function call<Req, T>(
     userId: string,
     feature: AiFeature,
-    request: unknown,
+    request: Req,
     itemIds: string[],
-    operation: () => Promise<AiOutcome<T>>,
+    operation: (request: Req) => Promise<AiOutcome<T>>,
   ): Promise<AssistantResult<T>> {
     const { rows } = await pool.query(
       'select ai_enabled from preferences where id = $1',
@@ -55,7 +55,7 @@ export function createAssistant(deps: {
 
     let answer: AiOutcome<T>;
     try {
-      answer = await operation();
+      answer = await operation(request);
     } catch (err) {
       // An adapter should answer unavailable rather than throw; one that throws is logged as that.
       console.error('ai', feature, err);
@@ -79,12 +79,8 @@ export function createAssistant(deps: {
 
   return {
     interpretCapture: (userId, request, itemIds = []) =>
-      call(userId, 'capture', request, itemIds, () =>
-        ai.interpretCapture(request),
-      ),
+      call(userId, 'capture', request, itemIds, (r) => ai.interpretCapture(r)),
     composeBriefing: (userId, request, itemIds = []) =>
-      call(userId, 'briefing', request, itemIds, () =>
-        ai.composeBriefing(request),
-      ),
+      call(userId, 'briefing', request, itemIds, (r) => ai.composeBriefing(r)),
   };
 }
