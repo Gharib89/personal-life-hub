@@ -170,6 +170,18 @@ describe('useLanguageSwitch', () => {
     await hook.unmount();
   });
 
+  it('on mobile, still reloads when the upload queue cannot be read', async () => {
+    Platform.OS = 'android';
+    const hook = await mount();
+    vi.spyOn(db, 'getUploadQueueStats').mockRejectedValue(new Error('closed'));
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    await act(async () => {
+      await hook.current().apply('ar');
+    });
+    expect(reloadAppAsync).toHaveBeenCalledOnce();
+    await hook.unmount();
+  });
+
   it('on mobile, a cancelled confirmation answers false', async () => {
     Platform.OS = 'android';
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) =>
