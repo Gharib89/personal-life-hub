@@ -7,6 +7,8 @@ export type Config = {
   fixedClockAt: Date | null;
   // Browser origins allowed to call /v1 (CORS_ORIGINS, comma-separated).
   corsOrigins: string[];
+  // The AI provider's key (ANTHROPIC_API_KEY), held only in the backend's secrets. Unset => null.
+  anthropicApiKey: string | null;
 };
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -34,5 +36,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       .split(',')
       .map((o) => o.trim())
       .filter((o) => o !== ''),
+    anthropicApiKey: env.ANTHROPIC_API_KEY || null,
   };
 }
