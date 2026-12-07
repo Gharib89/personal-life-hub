@@ -63,7 +63,8 @@ export function AiSwitch({
           </Text>
           <Text>
             Capture sends the sentence you type, today&apos;s date and time in
-            your time zone, and the names of your calendars and task lists.
+            your time zone, the day your week starts, and the names of your
+            calendars and task lists.
           </Text>
           <Text>
             The Daily Briefing sends today&apos;s events and tasks, the weather
