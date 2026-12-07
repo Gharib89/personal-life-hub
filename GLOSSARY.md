@@ -184,7 +184,7 @@ The one question **Capture** asks when a sentence has more than one plausible re
 _Avoid_: Follow-up, disambiguation prompt
 
 **AI Interaction**:
-The record of one request to the AI service: the feature, what was sent, what came back, the **Items** it referred to, and whether the User confirmed it. The User can see their own, and each lapses after 90 days.
+The record of one request to the AI service, refused and unavailable ones included: the feature, what was sent, what came back, the **Items** it referred to, and whether the User confirmed it and when. The User can see and delete their own, and each lapses after 90 days.
 _Avoid_: AI log entry, prompt history
 
 **Note Answer**:
