@@ -1,3 +1,4 @@
+import type { TranslationKey } from '../../core/i18n';
 import type { IconName, ModuleSize } from '../../core/ui';
 import type { LayoutRecord, ModuleRecord } from '../../core/sync';
 
@@ -35,6 +36,73 @@ export const MODULES: readonly ModuleDefinition[] = [
 
 const byKey = new Map(MODULES.map((m) => [m.key, m]));
 export const moduleDefinition = (key: ModuleKey) => byKey.get(key)!;
+
+export type DestinationKey = 'home' | 'calendar' | 'tasks' | 'notes';
+
+/**
+ * Where the app's navigation goes: the one list the tab bar, the top bar's links and the Add chooser read.
+ * `module` is the Module whose being disabled hides the destination (Home has none); `addKey` names what Add
+ * creates there, and is null where nothing can be created.
+ */
+export type Destination = {
+  key: DestinationKey;
+  href: '/' | '/calendar' | '/tasks' | '/notes';
+  icon: IconName;
+  labelKey: TranslationKey;
+  module: ModuleKey | null;
+  addKey: TranslationKey | null;
+};
+
+export const DESTINATIONS: readonly Destination[] = [
+  {
+    key: 'home',
+    href: '/',
+    icon: 'home',
+    labelKey: 'dashboard.title',
+    module: null,
+    addKey: null,
+  },
+  {
+    key: 'calendar',
+    href: '/calendar',
+    icon: 'calendar',
+    labelKey: 'module.calendar',
+    module: 'calendar',
+    addKey: 'dashboard.addEvent',
+  },
+  {
+    key: 'tasks',
+    href: '/tasks',
+    icon: 'tasks',
+    labelKey: 'module.tasks',
+    module: 'tasks',
+    addKey: 'dashboard.addTask',
+  },
+  {
+    key: 'notes',
+    href: '/notes',
+    icon: 'note',
+    labelKey: 'module.notes',
+    module: 'notes',
+    addKey: 'dashboard.addNote',
+  },
+];
+
+/** Which greeting an hour of the User's day (0 to 23) gets: morning before 12:00, afternoon before 17:00. */
+export const greetingKey = (
+  hour: number,
+): 'dashboard.morning' | 'dashboard.afternoon' | 'dashboard.evening' =>
+  hour < 12
+    ? 'dashboard.morning'
+    : hour < 17
+      ? 'dashboard.afternoon'
+      : 'dashboard.evening';
+
+/** The destinations whose Module is enabled, Home always among them. */
+export const visibleDestinations = (
+  enabled: ReadonlySet<ModuleKey>,
+): Destination[] =>
+  DESTINATIONS.filter((d) => d.module === null || enabled.has(d.module));
 
 /** The grid's largest Module: every column by 8 rows (ADR 0015). */
 export const MAX_SIZE: ModuleSize = { span: 4, rows: 8 };

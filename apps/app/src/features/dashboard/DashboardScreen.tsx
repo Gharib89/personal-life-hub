@@ -1,14 +1,16 @@
-import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { View } from 'react-native';
-import type { LayoutRectangle } from 'react-native';
+import type { HostInstance, LayoutRectangle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useI18n } from '../../core/i18n';
 import {
   Banner,
   Button,
+  Fab,
   LoadingState,
+  Menu,
   Screen,
+  SegmentedTabs,
   Sheet,
   Switch,
   Text,
@@ -18,9 +20,17 @@ import {
   useIsRTL,
   useTheme,
 } from '../../core/ui';
+import { CreateRows } from './components/CreateRows';
+import { Greeting } from './components/Greeting';
 import { ModuleCard } from './components/ModuleCard';
 import { useDashboard } from './hooks/useDashboard';
-import { MODULES, dragResize, dropMove, moduleDefinition } from './model';
+import {
+  MODULES,
+  dragResize,
+  dropMove,
+  moduleDefinition,
+  visibleDestinations,
+} from './model';
 import type { LayoutAction, ModuleKey } from './model';
 
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
@@ -28,9 +38,13 @@ export default function DashboardScreen() {
   const { ready, enabled, shown, hidden, act, setEnabled } = useDashboard();
   const { t } = useI18n();
   const rtl = useIsRTL();
-  const { space, grid } = useTheme();
+  const { space, grid, control } = useTheme();
   const columns = useGridColumns();
-  const router = useRouter();
+  const compact = columns === 1;
+  const destinations = visibleDestinations(enabled);
+  const addAnchor = useRef<HostInstance>(null);
+  const [range, setRange] = useState('today');
+  const [adding, setAdding] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [choosing, setChoosing] = useState(false);
   const [failed, setFailed] = useState<string>();
@@ -52,6 +66,7 @@ export default function DashboardScreen() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Screen>
+        <Greeting />
         <View
           style={{
             flexDirection: 'row',
@@ -60,30 +75,37 @@ export default function DashboardScreen() {
             gap: space.sm,
           }}
         >
-          {/* Grows to push the buttons to the end, never shrinks: on a narrow screen they wrap below. */}
-          <Text variant="title" style={{ flexGrow: 1, flexShrink: 0 }}>
-            {t('dashboard.title')}
-          </Text>
+          <SegmentedTabs
+            testID="range"
+            value={range}
+            onChange={setRange}
+            options={[
+              { value: 'today', label: t('dashboard.today') },
+              { value: 'week', label: t('dashboard.week') },
+              { value: 'month', label: t('dashboard.month') },
+            ]}
+          />
+          {/* From 768 px, grows to push the buttons to the end; below it, Arrange sits beside the range. */}
+          {compact ? null : <View style={{ flexGrow: 1 }} />}
           <Button
             kind={arranging ? 'primary' : 'ghost'}
+            icon="grid"
+            iconOnly={compact}
             title={t(arranging ? 'dashboard.done' : 'dashboard.arrange')}
             onPress={() => setArranging(!arranging)}
             testID="arrange"
           />
-          <Button
-            kind="secondary"
-            title={t('dashboard.modules')}
-            onPress={() => setChoosing(true)}
-            testID="modules"
-          />
-          <Button
-            kind="ghost"
-            icon="settings"
-            iconOnly
-            title={t('preferences.title')}
-            onPress={() => router.push('/preferences')}
-            testID="open-preferences"
-          />
+          {compact ? null : (
+            <View ref={addAnchor} collapsable={false}>
+              <Button
+                kind="highlight"
+                icon="plus"
+                title={t('dashboard.add')}
+                onPress={() => setAdding(true)}
+                testID="add"
+              />
+            </View>
+          )}
         </View>
         {failed ? (
           <Banner tone="error" testID="dashboard-failed">
@@ -156,15 +178,52 @@ export default function DashboardScreen() {
                 testID={`add-${module}`}
               />
             ))}
-            <Button
-              kind="ghost"
-              title={t('arrange.reset')}
-              onPress={() => arrangeBy({ kind: 'reset' })}
-              testID="reset"
-            />
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              <Button
+                kind="ghost"
+                title={t('arrange.reset')}
+                onPress={() => arrangeBy({ kind: 'reset' })}
+                testID="reset"
+              />
+              <Button
+                kind="secondary"
+                title={t('dashboard.modules')}
+                onPress={() => setChoosing(true)}
+                testID="modules"
+              />
+            </View>
           </View>
         ) : null}
+        {/* Room to scroll the last Module clear of the floating Add. */}
+        {compact ? <View style={{ height: control.fab }} /> : null}
       </Screen>
+      {compact ? (
+        <Fab
+          label={t('dashboard.add')}
+          onPress={() => setAdding(true)}
+          testID="add"
+        />
+      ) : null}
+      {compact ? (
+        <Sheet
+          visible={adding}
+          title={t('dashboard.create')}
+          closeLabel={t('dashboard.close')}
+          onClose={() => setAdding(false)}
+        >
+          <CreateRows destinations={destinations} />
+        </Sheet>
+      ) : (
+        <Menu
+          visible={adding}
+          anchor={addAnchor}
+          title={t('dashboard.create')}
+          closeLabel={t('dashboard.close')}
+          onClose={() => setAdding(false)}
+        >
+          <CreateRows destinations={destinations} />
+        </Menu>
+      )}
       <Sheet
         visible={choosing}
         title={t('dashboard.modules')}

@@ -7,6 +7,7 @@ import type { Palette } from '../tokens';
 const GLYPHS = {
   alert: 'alert-triangle',
   arrow: 'arrow-right',
+  back: 'chevron-left',
   bell: 'bell',
   calendar: 'calendar',
   check: 'check',
@@ -33,7 +34,11 @@ const GLYPHS = {
 export type IconName = keyof typeof GLYPHS;
 
 /** Icons that point along the reading direction, so they flip in right-to-left layout. */
-const DIRECTIONAL: ReadonlySet<IconName> = new Set(['arrow', 'chevron']);
+const DIRECTIONAL: ReadonlySet<IconName> = new Set([
+  'arrow',
+  'back',
+  'chevron',
+]);
 
 export function Icon({
   name,

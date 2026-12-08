@@ -16,16 +16,22 @@ export default function PreferencesScreen() {
   const router = useRouter();
   return (
     <Screen width="form" centered>
-      <View style={{ alignItems: 'flex-start' }}>
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+      >
         <Button
           kind="ghost"
-          icon="home"
-          title={t('dashboard.title')}
-          onPress={() => router.navigate('/')}
-          testID="open-dashboard"
+          icon="back"
+          iconOnly
+          title={t('preferences.back')}
+          // Replace, not navigate: navigate would push Home over this screen and keep it mounted, hidden.
+          onPress={() =>
+            router.canGoBack() ? router.back() : router.replace('/')
+          }
+          testID="back"
         />
+        <Text variant="title">{t('preferences.title')}</Text>
       </View>
-      <Text variant="title">{t('preferences.title')}</Text>
       <Today />
       {prefs ? (
         <>

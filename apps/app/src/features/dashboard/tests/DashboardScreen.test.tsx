@@ -6,9 +6,7 @@ import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import DashboardScreen from '../DashboardScreen';
 import { render } from '../../../../test-support/render';
-
-const push = vi.hoisted(() => vi.fn());
-vi.mock('expo-router', () => ({ useRouter: () => ({ push }) }));
+import { setViewportWidth } from '../../../../test-support/viewport';
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -53,6 +51,9 @@ const sync = (sql: string, params: unknown[] = []) =>
   });
 
 beforeEach(async () => {
+  // 09:00 UTC on Monday 7 December 2026. Only Date is fixed, so the database's own timers still run.
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-12-07T09:00:00Z'));
   screen = await render(
     <SyncProvider>
       <I18nProvider>
@@ -63,6 +64,7 @@ beforeEach(async () => {
   );
   await db.execute('DELETE FROM modules');
   await db.execute('DELETE FROM layouts');
+  await db.execute('DELETE FROM preferences');
   for (const key of KEYS)
     await db.execute(
       "INSERT INTO modules (id, module, enabled, settings, version) VALUES (?, ?, 1, '{}', 1)",
@@ -77,6 +79,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  vi.useRealTimers();
+  await setViewportWidth(0);
   await screen.unmount();
 });
 
@@ -178,6 +182,7 @@ describe('DashboardScreen', () => {
   });
 
   it('disables a Module for the whole account, which takes it off the Layout without offering to add it back', async () => {
+    await press('arrange');
     await press('modules');
     await press('enable-weather');
     await vi.waitFor(async () =>
@@ -190,7 +195,6 @@ describe('DashboardScreen', () => {
       ).toBe(0),
     );
     await vi.waitFor(() => expect(shownModules()).not.toContain('weather'));
-    await press('arrange');
     expect(inDocument('add-weather')).toBeNull();
     // Disabling wrote the Module row, never either Layout.
     expect((await layout('web')).version).toBe(1);
@@ -214,8 +218,108 @@ describe('DashboardScreen', () => {
     expect(shownModules()).toEqual(KEYS);
   });
 
-  it('opens Preferences', async () => {
-    await press('open-preferences');
-    expect(push).toHaveBeenCalledWith('/preferences');
+  it('shows the Modules button only while arranging', async () => {
+    expect(inDocument('modules')).toBeNull();
+    await press('arrange');
+    expect(inDocument('modules')).not.toBeNull();
+    await press('arrange');
+    expect(inDocument('modules')).toBeNull();
+  });
+
+  it("keeps each Module's box to its card's height, so the resize handle sits on the card, not the row", async () => {
+    await press('arrange');
+    // A grid row is as tall as its tallest card; a stretched box would put a shorter card's handle below it.
+    for (const key of KEYS)
+      expect(inDocument(`module-${key}`)?.style.alignSelf).toBe('flex-start');
+  });
+});
+
+describe('DashboardScreen greeting header', () => {
+  const seed = (name: string, zone = 'UTC', language = 'en') =>
+    sync(
+      'INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, language, version) VALUES (?, ?, ?, 1, ?, 1)',
+      ['p1', name, zone, language],
+    );
+  const greeting = () => inDocument('greeting')?.textContent;
+
+  it('greets the User by name, with the date, in the morning', async () => {
+    await seed('Sara');
+    await vi.waitFor(() => expect(greeting()).toBe('Good morning, Sara'));
+    expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026');
+  });
+
+  it('greets by the hour in the User time zone: afternoon at 13:00, evening at 18:00', async () => {
+    await seed('Sara', 'Asia/Dubai');
+    await vi.waitFor(() => expect(greeting()).toBe('Good afternoon, Sara'));
+    await sync("UPDATE preferences SET time_zone = 'Asia/Tokyo'");
+    await vi.waitFor(() => expect(greeting()).toBe('Good evening, Sara'));
+  });
+
+  it('greets without a name when the display name is empty', async () => {
+    await seed('  ');
+    await vi.waitFor(() =>
+      expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026'),
+    );
+    expect(greeting()).toBe('Good morning');
+  });
+
+  it('greets in Arabic, right to left, with an Arabic date', async () => {
+    await seed('Sara', 'UTC', 'ar');
+    await vi.waitFor(() => expect(greeting()).toBe('صباح الخير، Sara'));
+    expect(inDocument('date')?.textContent).toBe('الاثنين، ٧ ديسمبر ٢٠٢٦');
+    expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
+      'rtl',
+    );
+  });
+});
+
+describe('DashboardScreen controls by width', () => {
+  const rows = ['create-calendar', 'create-tasks', 'create-notes'];
+
+  it('from 768 px: Arrange has its label, and Add opens a menu of three disabled rows', async () => {
+    await setViewportWidth(1280);
+    expect(inDocument('arrange')?.textContent).toContain('Arrange');
+    expect(inDocument('add')?.textContent).toContain('Add');
+    expect(inDocument('add-chooser')).toBeNull();
+
+    await press('add');
+    expect(inDocument('add-chooser')).not.toBeNull();
+    expect(document.querySelector('[role="menu"]')?.textContent).toContain(
+      'Create',
+    );
+    expect(inDocument('sheet-close')).toBeNull();
+    for (const id of rows) {
+      expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
+      expect(inDocument(id)?.textContent).toContain('Coming soon');
+    }
+    expect(inDocument('create-calendar')?.textContent).toContain('Event');
+    expect(inDocument('create-tasks')?.textContent).toContain('Task');
+    expect(inDocument('create-notes')?.textContent).toContain('Note');
+  });
+
+  it('below 768 px: Arrange is an icon, and Add is a floating button that opens a sheet', async () => {
+    await setViewportWidth(390);
+    expect(inDocument('arrange')?.textContent).toBe('');
+    expect(inDocument('arrange')?.getAttribute('aria-label')).toBe('Arrange');
+    // Beside the range, with no spacer pushing it to the row end.
+    expect(inDocument('range')?.nextElementSibling).toBe(inDocument('arrange'));
+    expect(inDocument('add')?.textContent).toBe('');
+    expect(inDocument('add')?.getAttribute('aria-label')).toBe('Add');
+
+    await press('add');
+    expect(inDocument('sheet-close')).not.toBeNull();
+    expect(document.querySelector('[role="menu"]')).toBeNull();
+    for (const id of rows)
+      expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('leaves a disabled Module out of the Add chooser', async () => {
+    await sync("UPDATE modules SET enabled = 0 WHERE module = 'calendar'");
+    await setViewportWidth(1280);
+    await vi.waitFor(() => expect(shownModules()).not.toContain('calendar'));
+    await press('add');
+    // The menu draws once Add is measured.
+    await vi.waitFor(() => expect(inDocument('create-tasks')).not.toBeNull());
+    expect(inDocument('create-calendar')).toBeNull();
   });
 });

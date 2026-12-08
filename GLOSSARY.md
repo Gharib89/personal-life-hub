@@ -144,6 +144,10 @@ _Avoid_: Dashboard (for the arrangement), view
 **Arrange mode**:
 The dashboard's editing state, in which the User moves, resizes, hides, removes, adds back and resets the Modules on this platform's Layout. Outside it the Layout only shows.
 
+**Destination**:
+One of the app's top-level screens the navigation leads to: Home, Calendar, Tasks and Notes. One list of Destinations feeds the tab bar, the top bar's links and the Add chooser; a Destination whose Module is disabled hides from all three.
+_Avoid_: Tab, page (for the screen)
+
 **Saved Location**:
 A named place the User keeps once and every Module that needs a place reads. Exactly one is the **Default Location**. No Module follows the device's live position; when allowed, it only fills in a new Saved Location.
 _Avoid_: City, place, address

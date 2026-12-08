@@ -96,18 +96,36 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 - **Size:** body size + 3 (18 px).
 - **Colour:** an icon takes the colour of its text. Module icons use `accent`.
 - **Direction:** directional icons (chevrons and arrows) mirror in Arabic.
-- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `arrow`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`). Screens use the semantic names, never the glyphs.
+- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`). Screens use the semantic names, never the glyphs.
 
 ## Components
 
 All components read the tokens through `useTheme`.
 
 - **Screen:** the `bg` background and the centred content column, with the grid's side padding. A form screen narrows the column to 480 px.
-- **Top bar (the dashboard's, #39):** on `surface` with a bottom border. It holds the wordmark, the search field (hidden on one-column screens), then the bell and settings icons at the end.
+- **Top bar:**
+  - On `surface` with a bottom hairline `border`.
+  - It holds the wordmark: the mark plus "Morrow", and in Arabic "مورو" with "Morrow" under it in `caption` `textMuted`.
+  - From 768 px the four Destinations follow as links (icon and label), the active one in `accent` text on `accentSoft`, then the search field ("Search Events, Tasks and Notes", flexible, capped width).
+  - Below 768 px there are no links and the search field is an icon button.
+  - The bell and settings icon buttons sit at the end. Search and the bell do nothing yet; settings opens Preferences.
+- **Navigation:**
+  - Below 768 px a bottom tab bar holds Home, Calendar, Tasks and Notes on every platform: each an icon over a `caption` label, active in `accent` and bold, on `surface` with a top hairline `border`, padded for the bottom safe area.
+  - From 768 px the same Destinations are the top bar's links.
+  - A disabled Module's Destination hides.
+  - One list of Destinations feeds the tab bar, the links and the Add chooser.
+- **Add:**
+  - The orange `highlight` button.
+  - On Home it opens a "Create" chooser: a Sheet below 768 px and an anchored Menu from 768 px. A row whose feature is not built is disabled, with a "Coming soon" badge.
+  - On a feature tab Add creates that tab's own thing, and a tab shows no Add until its feature exists.
+  - Below 768 px Add floats at the bottom end above the tab bar, and Arrange shrinks to an icon.
+- **Menu:** a popover anchored under its trigger and aligned to the trigger's end edge, on `surface` with a 1 px `border`, `radius.md` and card elevation. A transparent scrim behind it closes it.
+- **Preferences header:** a back arrow (a ghost icon button that mirrors in Arabic) and the title. There is no top bar: Preferences opens over the whole shell, and Back returns to the tab it came from.
 - **Greeting header:**
   - The date in `textMuted`, gregorian · hijri.
   - The greeting in `display` 400.
-  - A row with the segmented range (Today / Week / Month) at the start, and the ghost "Arrange" button and primary "Add" button at the end.
+  - A row with the segmented range (Today / Week / Month) at the start, and the ghost "Arrange" button and `highlight` "Add" button at the end.
+  - The greeting is "Good morning" before 12:00, "Good afternoon" before 17:00 and "Good evening" after, by the User's time zone, followed by the display name when there is one.
 - **Card (the Module frame):**
   - `surface`, a 1 px `border`, `radius.lg`, `space.md` padding and `space.sm` gaps.
   - A title row with the icon in `accent` and the title in `heading`.
@@ -120,7 +138,8 @@ All components read the tokens through `useTheme`.
     - primary: `accent` with `onAccent`;
     - secondary: `surfaceAlt` with `text` and a 1 px border;
     - ghost: transparent with `accent`;
-    - danger: `danger` with `surface`.
+    - danger: `danger` with `surface`;
+    - highlight: `highlight` with `onHighlight`, for Add.
   - Pressed is 0.8 opacity, and hover on web is 0.92.
 - **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`.
 - **Select:**

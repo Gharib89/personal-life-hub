@@ -34,14 +34,15 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByLabel('Password').fill(password);
   await page.getByTestId('auth-submit').click();
 
-  // Signing in lands on the dashboard; Preferences opens from it.
+  // Signing in lands on the dashboard, under the shell's top bar; Preferences opens from the bar's settings button.
   await expect(page.getByTestId('module-calendar')).toBeVisible({
     timeout: 30_000,
   });
+  await expect(page.getByTestId('greeting')).toBeVisible();
+  await expect(page.getByTestId('top-bar')).toBeVisible();
   await page.getByTestId('open-preferences').click();
-  // The dashboard stays mounted beneath Preferences, so its own button also reads "Preferences": look for
-  // the control only the Preferences screen has.
-  await expect(page.getByTestId('open-dashboard')).toBeVisible();
+  // The Back button is the control only the Preferences screen has.
+  await expect(page.getByTestId('back')).toBeVisible();
   // The first sync delivered the row the backend provisioned in the browser's time zone.
   await expect(page.getByLabel('Time zone')).toHaveValue('Africa/Cairo', {
     timeout: 30_000,
@@ -52,11 +53,34 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByRole('combobox', { name: 'Language' }).click();
   await page.getByRole('option', { name: 'العربية' }).click();
   await page.getByTestId('save').click();
-  await expect(page.getByTestId('open-dashboard')).toHaveText(/الرئيسية/);
+  await expect(page.getByText('التفضيلات', { exact: true })).toBeVisible();
   // The switch's role sits on its whole row, label and track together.
   const switchRow = await page.getByTestId('hijri').boundingBox();
   const label = await page
     .getByText('عرض التاريخ الهجري', { exact: true })
     .boundingBox();
   expect(label!.x).toBeGreaterThan(switchRow!.x + 20);
+
+  // Back returns to the tab Preferences was opened from. The tab stays mounted under Preferences, so its own
+  // content is visible either way: what proves the return is Preferences gone and the tab's URL.
+  await page.getByTestId('back').click();
+  await expect(page.getByTestId('back')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByTestId('nav-calendar').click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await page.getByTestId('open-preferences').click();
+  await expect(page.getByTestId('back')).toBeVisible();
+  await page.getByTestId('back').click();
+  await expect(page.getByTestId('back')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/calendar$/);
+
+  // Opened by its URL, Preferences has nothing to go back to: Back replaces it with Home, so no hidden copy
+  // stays mounted under Home to answer the next open with two Back buttons.
+  await page.goto('/preferences');
+  await expect(page.getByTestId('back')).toBeVisible();
+  await page.getByTestId('back').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('back')).toHaveCount(0);
+  await page.getByTestId('open-preferences').click();
+  await expect(page.getByTestId('back')).toHaveCount(1);
 });

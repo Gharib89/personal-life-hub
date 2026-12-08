@@ -139,6 +139,12 @@ export const control = {
   sheetMaxWidth: 560,
   sheetHandle: { width: 40, height: 4 },
   formMaxWidth: 480,
+  /** The Morrow mark's drawn size, and the 48-unit artboard its geometry is scaled from (docs/design). */
+  wordmark: { size: 32, artboard: 48 },
+  searchMaxWidth: 360,
+  menuMinWidth: 220,
+  /** The floating Add button's diameter. */
+  fab: 56,
 };
 
 /** Interaction feedback, as opacity. */

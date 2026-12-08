@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   ARRANGE_STEPS,
+  DESTINATIONS,
   MODULES,
+  greetingKey,
+  visibleDestinations,
   arrange,
   arrangeStep,
   dragResize,
@@ -367,5 +370,47 @@ describe('arrangeStep', () => {
         false,
       ),
     ).toEqual({ span: 4, rows: 3 });
+  });
+});
+
+describe('destinations', () => {
+  const keys = (enabled: ReadonlySet<ModuleKey>) =>
+    visibleDestinations(enabled).map((d) => d.key);
+
+  it('lists Home, Calendar, Tasks and Notes with their routes and what Add creates', () => {
+    expect(DESTINATIONS.map((d) => [d.key, d.href, d.module])).toEqual([
+      ['home', '/', null],
+      ['calendar', '/calendar', 'calendar'],
+      ['tasks', '/tasks', 'tasks'],
+      ['notes', '/notes', 'notes'],
+    ]);
+    expect(DESTINATIONS.map((d) => d.addKey)).toEqual([
+      null,
+      'dashboard.addEvent',
+      'dashboard.addTask',
+      'dashboard.addNote',
+    ]);
+  });
+
+  it('drops the destination of a disabled Module, and never Home', () => {
+    expect(keys(all)).toEqual(['home', 'calendar', 'tasks', 'notes']);
+    expect(keys(new Set<ModuleKey>(['tasks', 'weather']))).toEqual([
+      'home',
+      'tasks',
+    ]);
+    expect(keys(new Set())).toEqual(['home']);
+  });
+});
+
+describe('greetingKey', () => {
+  it('is morning before 12:00, afternoon before 17:00, evening after', () => {
+    expect([0, 11, 12, 16, 17, 23].map(greetingKey)).toEqual([
+      'dashboard.morning',
+      'dashboard.morning',
+      'dashboard.afternoon',
+      'dashboard.afternoon',
+      'dashboard.evening',
+      'dashboard.evening',
+    ]);
   });
 });

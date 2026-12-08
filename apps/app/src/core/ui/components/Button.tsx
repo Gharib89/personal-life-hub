@@ -5,7 +5,8 @@ import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Text } from './Text';
 
-export type ButtonKind = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonKind =
+  'primary' | 'secondary' | 'ghost' | 'danger' | 'highlight';
 
 // Each kind's fill and ink (its label colour), as palette keys; DESIGN.md keeps one primary button per view.
 const KINDS: Record<
@@ -16,6 +17,7 @@ const KINDS: Record<
   secondary: { fill: 'surfaceAlt', ink: 'text', outlined: true },
   ghost: { fill: null, ink: 'accent', outlined: false },
   danger: { fill: 'danger', ink: 'surface', outlined: false },
+  highlight: { fill: 'highlight', ink: 'onHighlight', outlined: false },
 };
 
 export function Button({

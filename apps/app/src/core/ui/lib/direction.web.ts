@@ -1,3 +1,4 @@
+import type { ViewProps } from 'react-native';
 import { useLocaleContext } from 'react-native-web';
 
 /**
@@ -6,4 +7,12 @@ import { useLocaleContext } from 'react-native-web';
  */
 export function useIsRTL(): boolean {
   return useLocaleContext().direction === 'rtl';
+}
+
+/**
+ * Props that write the current direction onto a view's own element. A Modal portals to the document's body, out
+ * of the `dir` element I18nProvider renders, so without them the browser lays its rows out left to right.
+ */
+export function useDirProps(): ViewProps {
+  return { dir: useLocaleContext().direction } as ViewProps;
 }

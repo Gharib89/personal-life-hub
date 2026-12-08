@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, View } from 'react-native';
+import { useDirProps } from '../lib/direction';
 import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 import { Text } from './Text';
@@ -20,6 +21,7 @@ export function Sheet({
 }) {
   const { colors, scrim, space, radius, control } = useTheme();
   const corner = radius.lg + space.xs;
+  const dirProps = useDirProps();
   return (
     <Modal
       visible={visible}
@@ -28,6 +30,7 @@ export function Sheet({
       onRequestClose={onClose}
     >
       <View
+        {...dirProps}
         style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
       >
         <Pressable
