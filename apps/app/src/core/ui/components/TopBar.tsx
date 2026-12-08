@@ -55,7 +55,9 @@ export function TopBar({
         borderBottomColor: colors.border,
         paddingTop: insets.top + space.sm,
         paddingBottom: space.sm,
-        paddingHorizontal: compact ? space.md : space.xl,
+        // A landscape notch insets one side; both take it, as Screen does, since start/end cannot name a side.
+        paddingHorizontal:
+          (compact ? space.md : space.xl) + Math.max(insets.left, insets.right),
       }}
     >
       <Wordmark name={name} subtitle={subtitle} />

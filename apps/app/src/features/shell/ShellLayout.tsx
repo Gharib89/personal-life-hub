@@ -59,12 +59,7 @@ export default function ShellLayout() {
         </SafeAreaInsetsContext.Provider>
       </View>
       {compact ? (
-        <TabBar
-          items={items}
-          active={active}
-          onNavigate={go}
-          bottomInset={insets.bottom}
-        />
+        <TabBar items={items} active={active} onNavigate={go} />
       ) : null}
     </View>
   );

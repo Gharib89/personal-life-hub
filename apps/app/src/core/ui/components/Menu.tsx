@@ -17,6 +17,7 @@ export function Menu({
   anchor,
   onClose,
   title,
+  closeLabel = 'Close',
   children,
 }: {
   visible: boolean;
@@ -24,6 +25,8 @@ export function Menu({
   anchor: RefObject<HostInstance | null>;
   onClose: () => void;
   title: string;
+  /** The scrim's accessible label: pressing it closes the menu. */
+  closeLabel?: string;
   children?: ReactNode;
 }) {
   const { colors, space, radius, control, elevation } = useTheme();
@@ -40,7 +43,7 @@ export function Menu({
     <Modal visible={visible} transparent onRequestClose={onClose}>
       <Pressable
         testID="menu-scrim"
-        aria-label={title}
+        aria-label={closeLabel}
         onPress={onClose}
         style={{ flex: 1 }}
       />

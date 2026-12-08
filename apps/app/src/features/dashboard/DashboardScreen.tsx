@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { HostInstance, LayoutRectangle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -20,15 +20,14 @@ import {
   useIsRTL,
   useTheme,
 } from '../../core/ui';
-import { usePreferences } from '../preferences';
 import { CreateRows } from './components/CreateRows';
+import { Greeting } from './components/Greeting';
 import { ModuleCard } from './components/ModuleCard';
 import { useDashboard } from './hooks/useDashboard';
 import {
   MODULES,
   dragResize,
   dropMove,
-  greetingKey,
   moduleDefinition,
   visibleDestinations,
 } from './model';
@@ -37,20 +36,12 @@ import type { LayoutAction, ModuleKey } from './model';
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
 export default function DashboardScreen() {
   const { ready, enabled, shown, hidden, act, setEnabled } = useDashboard();
-  const { t, format } = useI18n();
-  const { prefs } = usePreferences();
+  const { t } = useI18n();
   const rtl = useIsRTL();
-  const { space, grid } = useTheme();
+  const { space, grid, control } = useTheme();
   const columns = useGridColumns();
   const compact = columns === 1;
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-  const greeting = t(greetingKey(format.hour(now)));
-  const name = prefs?.display_name?.trim();
-  const creatable = visibleDestinations(enabled).filter((d) => d.addKey);
+  const creatable = visibleDestinations(enabled);
   const addAnchor = useRef<HostInstance>(null);
   const [range, setRange] = useState('today');
   const [adding, setAdding] = useState(false);
@@ -75,12 +66,7 @@ export default function DashboardScreen() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Screen>
-        <Text variant="caption" tone="textMuted" testID="date">
-          {format.date(now)}
-        </Text>
-        <Text variant="display" testID="greeting">
-          {name ? t('dashboard.greetingName', { greeting, name }) : greeting}
-        </Text>
+        <Greeting />
         <View
           style={{
             flexDirection: 'row',
@@ -208,6 +194,8 @@ export default function DashboardScreen() {
             </View>
           </View>
         ) : null}
+        {/* Room to scroll the last Module clear of the floating Add. */}
+        {compact ? <View style={{ height: control.fab }} /> : null}
       </Screen>
       {compact ? (
         <Fab
@@ -230,6 +218,7 @@ export default function DashboardScreen() {
           visible={adding}
           anchor={addAnchor}
           title={t('dashboard.create')}
+          closeLabel={t('dashboard.close')}
           onClose={() => setAdding(false)}
         >
           <CreateRows destinations={creatable} />

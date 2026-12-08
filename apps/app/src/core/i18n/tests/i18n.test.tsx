@@ -41,7 +41,7 @@ describe('translations', () => {
     const latinOnly = Object.entries(translations.ar).filter(
       ([, text]) => !/[؀-ۿ]/.test(text),
     );
-    expect(latinOnly.sort()).toEqual([['language.en', 'English']]);
+    expect(latinOnly).toEqual([['language.en', 'English']]);
   });
 });
 

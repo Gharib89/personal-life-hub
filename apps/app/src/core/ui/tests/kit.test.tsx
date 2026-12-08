@@ -31,6 +31,7 @@ import {
   Switch,
   Text,
 } from '../index';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { palettes } from '../tokens';
 import { rnWebColour } from './rn-web';
 
@@ -362,12 +363,11 @@ describe('navigation', () => {
   it('TabBar lists its items, marks the active one and reports a press', async () => {
     const onNavigate = vi.fn();
     const root = await render(
-      <TabBar
-        items={items}
-        active="tasks"
-        onNavigate={onNavigate}
-        bottomInset={34}
-      />,
+      <SafeAreaInsetsContext.Provider
+        value={{ top: 0, bottom: 34, left: 0, right: 44 }}
+      >
+        <TabBar items={items} active="tasks" onNavigate={onNavigate} />
+      </SafeAreaInsetsContext.Provider>,
     );
     expect(byTestId(root, 'tab-home').textContent).toBe('Home');
     expect(byTestId(root, 'tab-tasks').getAttribute('aria-selected')).toBe(
@@ -382,8 +382,10 @@ describe('navigation', () => {
     expect(inkOf(byTestId(root, 'tab-home'), 'Home')).toBe(
       rnWebColour(palettes.light.textMuted),
     );
-    // It stands clear of the gesture bar.
+    // It stands clear of the gesture bar, and of a landscape notch on either side.
     expect(byTestId(root, 'tab-bar').style.paddingBottom).toBe('34px');
+    expect(byTestId(root, 'tab-bar').style.paddingLeft).toBe('44px');
+    expect(byTestId(root, 'tab-bar').style.paddingRight).toBe('44px');
     await click(byTestId(root, 'tab-home'));
     expect(onNavigate).toHaveBeenCalledWith('home');
   });
@@ -400,12 +402,22 @@ describe('navigation', () => {
     await unmount?.();
 
     await render(
-      <Menu visible anchor={anchor} onClose={onClose} title="Create">
+      <Menu
+        visible
+        anchor={anchor}
+        onClose={onClose}
+        title="Create"
+        closeLabel="Close"
+      >
         <Text>Event</Text>
       </Menu>,
     );
     expect(document.body.textContent).toContain('Create');
     expect(document.body.textContent).toContain('Event');
+    // The scrim is read as closing the menu, not as a second copy of its title.
+    expect(
+      byTestId(document.body, 'menu-scrim').getAttribute('aria-label'),
+    ).toBe('Close');
     await click(byTestId(document.body, 'menu-scrim'));
     expect(onClose).toHaveBeenCalledOnce();
   });
