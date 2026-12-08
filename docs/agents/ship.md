@@ -77,14 +77,14 @@ docs/contributing/coding-standards.md
 ### web-e2e
 
 Proves: the web app signs in through the local Supabase Auth, syncs through the local PowerSync service and the backend, and renders Preferences, end to end in Chromium
-Applies when: the change touches what the browser flow runs through: app screens, navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, or a Supabase migration
+Applies when: the change touches what the browser flow runs through: app screens, navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, the local Supabase config or a migration, or a bump of a package the app or backend depends on
 Run: pnpm e2e
 Needs: Supabase local (`pnpm exec supabase status` exits 0; start it with `pnpm db:start`), PowerSync local (`curl -fs http://127.0.0.1:8080/probes/liveness`; start it with `pnpm sync:start`), Chromium (`pnpm exec playwright install chromium`)
 Without it: hand-off
 Also proven by CI: None.
 Claims to probe: PowerSync sync-rule and client API shapes, and Supabase Auth session behaviour, against the installed majors before building on them
 Timebox: 15 minutes
-Paths: apps/app/src/**, apps/backend/src/**, e2e/**, powersync/**, supabase/migrations/**
+Paths: apps/app/src/**, apps/app/package.json, apps/backend/src/**, apps/backend/package.json, pnpm-lock.yaml, e2e/**, powersync/**, supabase/**
 
 The web E2E also runs in CI's `web-e2e` job, but only on a push to main or a phase tag, so no PR can rely on it.
 
@@ -116,7 +116,7 @@ Agent-facing: docs/agents/, .claude/skills/, CLAUDE.md
 ## Current docs
 
 Sources: context7
-Pinned: expo@58, react-native@0.88, typescript@7, vitest@5, pg-boss@12, @powersync/react-native@2, @supabase/supabase-js@2
+Pinned: expo@58, react-native@0.88, typescript@7, vitest@5, pg-boss@12, @powersync/react-native@2, @powersync/web@2, @powersync/common@2, @powersync/react@2, @supabase/supabase-js@2
 
 ## Cloud lane
 
