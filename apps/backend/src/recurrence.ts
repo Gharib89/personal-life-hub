@@ -13,8 +13,10 @@ export type Recurrence = {
   interval: number;
   // Weekly only: 0 = Sunday ... 6 = Saturday. Absent, the due date's own weekday.
   weekdays?: readonly number[];
-  // Monthly only: the due date's day of the month (default), or its nth weekday.
-  monthlyBy?: 'date' | 'weekday';
+  // Monthly only: the due date's day of the month (default), its nth weekday (a fifth means the last), or
+  // the month's last such weekday. A roll from a fifth weekday carries 'lastWeekday', since its successor
+  // can fall on a fourth, which would otherwise become the rule's ordinal.
+  monthlyBy?: 'date' | 'weekday' | 'lastWeekday';
   end: RecurrenceEnd;
 };
 
@@ -39,10 +41,14 @@ function stepMonths(rule: Recurrence, date: string, months: number): number {
     const m = month - 1 + months * k;
     const y = year + Math.floor(m / 12);
     const m0 = ((m % 12) + 12) % 12;
-    if (rule.freq === 'monthly' && rule.monthlyBy === 'weekday') {
+    if (
+      rule.freq === 'monthly' &&
+      rule.monthlyBy &&
+      rule.monthlyBy !== 'date'
+    ) {
       // The nth such weekday; a fifth one means the month's last.
       const first = ((wd - weekday(dayOf(y, m0, 1)) + 7) % 7) + 1;
-      let d = first + (nth - 1) * 7;
+      let d = first + ((rule.monthlyBy === 'lastWeekday' ? 5 : nth) - 1) * 7;
       if (d > daysInMonth(y, m0)) d -= 7;
       return dayOf(y, m0, d);
     }
@@ -82,11 +88,16 @@ export function nextRecurrence(
   if (rule.end.type === 'count' && rule.end.count <= 1) return null;
   const next = fromDays(nextDay(rule, dueDate));
   if (rule.end.type === 'until' && next > rule.end.date) return null;
+  const fifth =
+    rule.monthlyBy === 'weekday' && Math.ceil(ymd(dueDate)[2] / 7) === 5;
   return {
     dueDate: next,
-    rule:
-      rule.end.type === 'count'
-        ? { ...rule, end: { type: 'count', count: rule.end.count - 1 } }
-        : rule,
+    rule: {
+      ...rule,
+      ...(fifth ? { monthlyBy: 'lastWeekday' as const } : {}),
+      ...(rule.end.type === 'count'
+        ? { end: { type: 'count' as const, count: rule.end.count - 1 } }
+        : {}),
+    },
   };
 }

@@ -239,7 +239,8 @@ export function validRecurrence(value: unknown): Recurrence | null {
     return null;
   if (
     monthlyBy !== undefined &&
-    (freq !== 'monthly' || (monthlyBy !== 'date' && monthlyBy !== 'weekday'))
+    (freq !== 'monthly' ||
+      !['date', 'weekday', 'lastWeekday'].includes(monthlyBy as string))
   )
     return null;
   if (!isRecord(end)) return null;

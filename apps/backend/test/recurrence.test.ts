@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nextRecurrence } from '../src/recurrence.ts';
+import { nextRecurrence, type Recurrence } from '../src/recurrence.ts';
 import { validRecurrence } from '../src/validation.ts';
 
 const never = { type: 'never' } as const;
@@ -50,6 +50,25 @@ describe('nextRecurrence', () => {
     } as const;
     expect(nextRecurrence(rule, '2026-12-08')?.dueDate).toBe('2027-01-12');
     expect(nextRecurrence(rule, '2026-12-29')?.dueDate).toBe('2027-01-26');
+  });
+
+  it('keeps the last weekday across rolls, though a successor falls on a fourth', () => {
+    const rule = {
+      freq: 'monthly',
+      interval: 1,
+      monthlyBy: 'weekday',
+      end: never,
+    } as const;
+    // Each Task's rule is the one the previous roll returned, as rollRecurringTask copies it.
+    const dates: string[] = [];
+    let step = { dueDate: '2026-12-29', rule: rule as Recurrence };
+    for (let i = 0; i < 3; i++) {
+      step = nextRecurrence(step.rule, step.dueDate)!;
+      dates.push(step.dueDate);
+    }
+    expect(dates).toEqual(['2027-01-26', '2027-02-23', '2027-03-30']);
+    // The carried rule comes back in the next Task's edits, so the write API accepts it.
+    expect(validRecurrence(step.rule)).toEqual(step.rule);
   });
 
   it('skips to the next leap year for 29 February', () => {
