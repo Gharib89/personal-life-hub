@@ -19,6 +19,9 @@ type Drag = { x: number; y: number };
  */
 export function ModuleCard({
   module,
+  first,
+  last,
+  columns,
   gridWidth,
   arranging,
   act,
@@ -27,6 +30,11 @@ export function ModuleCard({
   onMeasure,
 }: {
   module: ShownModule;
+  /** It shows first or last, so it cannot move earlier or later. */
+  first: boolean;
+  last: boolean;
+  /** The grid's columns, which a resize step starts from. */
+  columns: number;
   gridWidth: number;
   arranging: boolean;
   act: (action: LayoutAction) => void;
@@ -41,6 +49,9 @@ export function ModuleCard({
   const { colors, space, radius, control } = useTheme();
   const definition = moduleDefinition(module.module);
   const title = t(definition.titleKey);
+  const steps = ARRANGE_STEPS.filter(
+    (s) => !(first && s === 'moveEarlier') && !(last && s === 'moveLater'),
+  );
 
   const drag = useSharedValue<Drag>({ x: 0, y: 0 });
   const grow = useSharedValue<Drag>({ x: 0, y: 0 });
@@ -83,13 +94,13 @@ export function ModuleCard({
       accessibilityLabel={title}
       accessibilityActions={
         arranging
-          ? ARRANGE_STEPS.map((name) => ({ name, label: t(`arrange.${name}`) }))
+          ? steps.map((name) => ({ name, label: t(`arrange.${name}`) }))
           : undefined
       }
       onAccessibilityAction={(e) => {
         // Only the steps offered here: a platform action such as `activate` arranges nothing.
-        const step = ARRANGE_STEPS.find((s) => s === e.nativeEvent.actionName);
-        if (step) act(arrangeStep(step, module));
+        const step = steps.find((s) => s === e.nativeEvent.actionName);
+        if (step) act(arrangeStep(step, module, columns));
       }}
       onLayout={(e) => onMeasure(e.nativeEvent.layout)}
       style={dragStyle}
@@ -119,13 +130,15 @@ export function ModuleCard({
             <Button
               kind="ghost"
               title={t('arrange.moveEarlier')}
-              onPress={() => act(arrangeStep('moveEarlier', module))}
+              disabled={first}
+              onPress={() => act(arrangeStep('moveEarlier', module, columns))}
               testID={`earlier-${module.module}`}
             />
             <Button
               kind="ghost"
               title={t('arrange.moveLater')}
-              onPress={() => act(arrangeStep('moveLater', module))}
+              disabled={last}
+              onPress={() => act(arrangeStep('moveLater', module, columns))}
               testID={`later-${module.module}`}
             />
             <Button

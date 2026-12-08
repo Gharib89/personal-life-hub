@@ -19,13 +19,7 @@ import {
 } from '../../core/ui';
 import { ModuleCard } from './components/ModuleCard';
 import { useDashboard } from './hooks/useDashboard';
-import {
-  MODULES,
-  dragResize,
-  dropMove,
-  fitColumns,
-  moduleDefinition,
-} from './model';
+import { MODULES, dragResize, dropMove, moduleDefinition } from './model';
 import type { LayoutAction, ModuleKey } from './model';
 
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
@@ -49,6 +43,7 @@ export default function DashboardScreen() {
   };
   const arrangeBy = (action: LayoutAction) => run(act(action));
   const cell = {
+    columns,
     column: (gridWidth - grid.gap * (columns - 1)) / columns + grid.gap,
     row: grid.rowHeight + grid.gap,
   };
@@ -64,7 +59,8 @@ export default function DashboardScreen() {
             gap: space.sm,
           }}
         >
-          <Text variant="title" style={{ flex: 1 }}>
+          {/* Grows to push the buttons to the end, never shrinks: on a narrow screen they wrap below. */}
+          <Text variant="title" style={{ flexGrow: 1, flexShrink: 0 }}>
             {t('dashboard.title')}
           </Text>
           <Button
@@ -82,6 +78,7 @@ export default function DashboardScreen() {
           <Button
             kind="ghost"
             icon="settings"
+            iconOnly
             title={t('preferences.title')}
             onPress={() => router.push('/preferences')}
             testID="open-preferences"
@@ -100,44 +97,45 @@ export default function DashboardScreen() {
             onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: grid.gap }}
           >
-            {shown
-              .map((stored) => fitColumns(stored, columns))
-              .map((module, index) => (
-                <ModuleCard
-                  key={module.module}
-                  module={module}
-                  gridWidth={gridWidth}
-                  arranging={arranging}
-                  act={arrangeBy}
-                  onMeasure={(rect) => rects.current.set(module.module, rect)}
-                  onDrop={(by) =>
-                    arrangeBy({
-                      kind: 'move',
-                      module: module.module,
-                      by: dropMove(
-                        shown.map(
-                          (m) =>
-                            rects.current.get(m.module) ?? {
-                              x: 0,
-                              y: 0,
-                              width: 0,
-                              height: 0,
-                            },
-                        ),
-                        index,
-                        by,
+            {shown.map((module, index) => (
+              <ModuleCard
+                key={module.module}
+                module={module}
+                first={index === 0}
+                last={index === shown.length - 1}
+                columns={columns}
+                gridWidth={gridWidth}
+                arranging={arranging}
+                act={arrangeBy}
+                onMeasure={(rect) => rects.current.set(module.module, rect)}
+                onDrop={(by) =>
+                  arrangeBy({
+                    kind: 'move',
+                    module: module.module,
+                    by: dropMove(
+                      shown.map(
+                        (m) =>
+                          rects.current.get(m.module) ?? {
+                            x: 0,
+                            y: 0,
+                            width: 0,
+                            height: 0,
+                          },
                       ),
-                    })
-                  }
-                  onResize={(by) =>
-                    arrangeBy({
-                      kind: 'resize',
-                      module: module.module,
-                      size: dragResize(module, by, cell, rtl),
-                    })
-                  }
-                />
-              ))}
+                      index,
+                      by,
+                    ),
+                  })
+                }
+                onResize={(by) =>
+                  arrangeBy({
+                    kind: 'resize',
+                    module: module.module,
+                    size: dragResize(module, by, cell, rtl),
+                  })
+                }
+              />
+            ))}
           </View>
         )}
         {ready && arranging ? (

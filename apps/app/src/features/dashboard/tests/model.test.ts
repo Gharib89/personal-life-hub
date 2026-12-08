@@ -6,7 +6,6 @@ import {
   arrangeStep,
   dragResize,
   dropMove,
-  fitColumns,
   applyLayoutAction,
   parseItems,
   platformOf,
@@ -270,7 +269,7 @@ describe('dropMove', () => {
 
 describe('dragResize', () => {
   it('turns a resize drag into whole columns and rows, along the reading direction', () => {
-    const cell = { column: 100, row: 80 };
+    const cell = { columns: 4, column: 100, row: 80 };
     const size = { span: 2, rows: 3 };
     expect(dragResize(size, { x: 160, y: 90 }, cell, false)).toEqual({
       span: 4,
@@ -297,7 +296,7 @@ describe('arrangeStep', () => {
       'hide',
       'remove',
     ]);
-    expect(ARRANGE_STEPS.map((step) => arrangeStep(step, tasks))).toEqual([
+    expect(ARRANGE_STEPS.map((step) => arrangeStep(step, tasks, 4))).toEqual([
       { kind: 'move', module: 'tasks', by: -1 },
       { kind: 'move', module: 'tasks', by: 1 },
       { kind: 'resize', module: 'tasks', size: { span: 3, rows: 3 } },
@@ -311,19 +310,45 @@ describe('arrangeStep', () => {
 
   it('steps from the width the grid shows, so narrower on two columns visibly narrows a four-column Module', () => {
     const wide = { module: 'tasks' as const, span: 4, rows: 3 };
-    expect(arrangeStep('narrower', fitColumns(wide, 2))).toEqual({
+    expect(arrangeStep('narrower', wide, 2)).toEqual({
       kind: 'resize',
       module: 'tasks',
       size: { span: 1, rows: 3 },
     });
     expect(
       dragResize(
-        fitColumns(wide, 2),
+        wide,
         { x: -160, y: 0 },
-        { column: 160, row: 80 },
+        { columns: 2, column: 160, row: 80 },
         false,
       ),
     ).toEqual({ span: 1, rows: 3 });
-    expect(fitColumns(wide, 4)).toEqual(wide);
+    expect(arrangeStep('wider', { ...wide, span: 1 }, 2)).toEqual({
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 2, rows: 3 },
+    });
+  });
+
+  it('keeps the stored width when a resize on a narrower screen leaves the Module filling it (ADR 0015)', () => {
+    const wide = { module: 'tasks' as const, span: 4, rows: 3 };
+    expect(arrangeStep('taller', wide, 1)).toEqual({
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 4, rows: 4 },
+    });
+    expect(arrangeStep('wider', wide, 2)).toEqual({
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 4, rows: 3 },
+    });
+    expect(
+      dragResize(
+        { span: 2, rows: 3 },
+        { x: 0, y: 200 },
+        { columns: 1, column: 400, row: 80 },
+        false,
+      ),
+    ).toEqual({ span: 2, rows: 6 });
   });
 });

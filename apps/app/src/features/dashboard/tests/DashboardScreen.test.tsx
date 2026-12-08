@@ -117,6 +117,16 @@ describe('DashboardScreen', () => {
     expect(await layout('mobile')).toEqual({ items: MOBILE, version: 1 });
   });
 
+  it('offers no move earlier on the first Module and no move later on the last', async () => {
+    await press('arrange');
+    const disabled = (id: string) =>
+      inDocument(id)?.getAttribute('aria-disabled') === 'true';
+    expect(disabled('earlier-calendar')).toBe(true);
+    expect(disabled('later-calendar')).toBe(false);
+    expect(disabled('earlier-prayer_times')).toBe(false);
+    expect(disabled('later-prayer_times')).toBe(true);
+  });
+
   it('keeps both of two arranging actions made before the first one shows', async () => {
     await press('arrange');
     await act(async () => {

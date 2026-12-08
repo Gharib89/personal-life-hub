@@ -39,6 +39,12 @@ export default defineConfig({
           new URL('./test-support/reanimated.ts', import.meta.url),
         ),
       },
+      {
+        find: 'react-native-safe-area-context',
+        replacement: fileURLToPath(
+          new URL('./test-support/safe-area-context.ts', import.meta.url),
+        ),
+      },
       // Screens render through react-native-web, as the web build does, so core/ui reads the layout direction
       // the way the web build does too.
       { find: /^(.*\/lib\/direction)$/, replacement: '$1.web' },

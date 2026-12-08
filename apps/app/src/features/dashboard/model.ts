@@ -142,29 +142,37 @@ export function dropMove(
 }
 
 /**
- * The size a resize handle dragged by `by` asks for, in whole columns and rows of `cell` px each (gap
- * included); the handle sits at the card's end, so in right-to-left a drag to the left widens it.
+ * The size to store when a resize on `columns` columns asks for `next`, worked out from the width the grid shows
+ * (a stored span clamped to `columns`), so a step or drag starts from what the User sees. A stored span wider than
+ * the screen is never rewritten while the Module still fills it (ADR 0015): a change of height alone, or a widening
+ * the screen cannot show, keeps it.
  */
-export function dragResize(
-  { span, rows }: ModuleSize,
-  by: { x: number; y: number },
-  cell: { column: number; row: number },
-  rtl: boolean,
+function resized(
+  stored: ModuleSize,
+  columns: number,
+  change: (shown: ModuleSize) => ModuleSize,
 ): ModuleSize {
-  return {
-    span: span + Math.round(((rtl ? -1 : 1) * by.x) / cell.column),
-    rows: rows + Math.round(by.y / cell.row),
-  };
+  const next = change({ ...stored, span: Math.min(stored.span, columns) });
+  const fills = next.span >= columns && stored.span >= columns;
+  return { span: fills ? stored.span : next.span, rows: next.rows };
 }
 
 /**
- * A shown Module as the grid draws it on `columns` columns: a span wider than the screen shows the screen's width,
- * so a resize starts from what the User sees rather than from a stored span it cannot show.
+ * The size a resize handle dragged by `by` asks for, in whole columns and rows of `cell` px each (gap
+ * included) on a grid of `cell.columns`; the handle sits at the card's end, so in right-to-left a drag to the
+ * left widens it.
  */
-export const fitColumns = (
-  module: ShownModule,
-  columns: number,
-): ShownModule => ({ ...module, span: Math.min(module.span, columns) });
+export function dragResize(
+  stored: ModuleSize,
+  by: { x: number; y: number },
+  cell: { columns: number; column: number; row: number },
+  rtl: boolean,
+): ModuleSize {
+  return resized(stored, cell.columns, ({ span, rows }) => ({
+    span: span + Math.round(((rtl ? -1 : 1) * by.x) / cell.column),
+    rows: rows + Math.round(by.y / cell.row),
+  }));
+}
 
 /**
  * The arranging actions a screen reader offers on a Module in Arrange mode, the card being one accessibility
@@ -182,17 +190,19 @@ export const ARRANGE_STEPS = [
 ] as const;
 export type ArrangeStep = (typeof ARRANGE_STEPS)[number];
 
+/** The action one step asks for on `stored`, shown on `columns` columns. */
 export function arrangeStep(
   step: ArrangeStep,
-  { module, span, rows }: ShownModule,
+  { module, ...stored }: ShownModule,
+  columns: number,
 ): LayoutAction {
   if (step === 'moveEarlier') return { kind: 'move', module, by: -1 };
   if (step === 'moveLater') return { kind: 'move', module, by: 1 };
   if (step === 'hide' || step === 'remove') return { kind: step, module };
-  const size = {
+  const size = resized(stored, columns, ({ span, rows }) => ({
     span: span + (step === 'wider' ? 1 : step === 'narrower' ? -1 : 0),
     rows: rows + (step === 'taller' ? 1 : step === 'shorter' ? -1 : 0),
-  };
+  }));
   return { kind: 'resize', module, size };
 }
 
