@@ -46,18 +46,23 @@ One hosted demo environment: the backend and the web build run as containers on 
 
    ```sh
    pnpm exec supabase db push --db-url "$DATABASE_URL" --yes
-   sed "s/powersync_dev_password/$POWERSYNC_DB_PASSWORD/" supabase/dev/powersync-role.sql | psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -v pw="$POWERSYNC_DB_PASSWORD" <<'SQL'
+   create role powersync_role with replication bypassrls login password :'pw';
+   grant usage on schema public to powersync_role;
+   grant select on all tables in schema public to powersync_role;
+   alter default privileges in schema public grant select on tables to powersync_role;
+   SQL
    ```
 
-   The migrations create the `powersync` publication.
+   The migrations create the `powersync` publication. psql quotes the password (`:'pw'`), so any character in it is safe.
 
 5. **PowerSync.** Create a project in the PowerSync dashboard with one instance in the EU region, then point `powersync/service.yaml` at the Supabase project's ref and deploy it with `sync-config.yaml`:
 
    ```sh
    cd powersync
-   npx powersync link cloud --instance-id=<id> --project-id=<id>   # ids from: npx powersync fetch instances
-   npx powersync deploy
-   npx powersync status   # connected, initial replication done
+   pnpm dlx powersync@0.10.6 link cloud --instance-id=<id> --project-id=<id>   # ids from: pnpm dlx powersync@0.10.6 fetch instances
+   pnpm dlx powersync@0.10.6 deploy
+   pnpm dlx powersync@0.10.6 status   # connected, initial replication done
    ```
 
    A first deploy can fail with "Failed to reach instance after provision" while the instance's host name is new; run it again a few minutes later.

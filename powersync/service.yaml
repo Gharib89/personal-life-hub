@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://unpkg.com/@powersync/cli-schemas@latest/json-schema/service-config.json
+# yaml-language-server: $schema=https://unpkg.com/@powersync/cli-schemas@0.10.6/json-schema/service-config.json
 # The demo's PowerSync Cloud instance, deployed with the PowerSync CLI from this
 # directory (docs/runbook.md, "The demo environment"). It shares
 # sync-config.yaml with the local service in service.dev.yaml.
