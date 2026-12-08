@@ -15,6 +15,8 @@ export type Format = {
   /** The gregorian date in the User's zone, then the hijri date when hijri display is on. */
   date(instant: Date): string;
   time(instant: Date): string;
+  /** The hour of the User's day, 0 to 23, in the User's zone. */
+  hour(instant: Date): number;
   number(n: number, options?: Intl.NumberFormatOptions): string;
   /** 0 is Sunday, as `first_day_of_week` counts. */
   weekday(day: number): string;
@@ -51,6 +53,11 @@ export function localeFormat(settings: LocaleSettings): Format {
     timeStyle: 'short',
     timeZone,
   });
+  const wallHour = new Intl.DateTimeFormat('en-u-nu-latn', {
+    hour: 'numeric',
+    hourCycle: 'h23',
+    timeZone,
+  });
   const wallDay = new Intl.DateTimeFormat('en-u-ca-gregory-nu-latn', {
     ...DAY,
     timeZone,
@@ -84,6 +91,8 @@ export function localeFormat(settings: LocaleSettings): Format {
         ? `${gregorian.format(instant)} · ${hijriDate(instant)}`
         : gregorian.format(instant),
     time: (instant) => time.format(instant),
+    // Some ICU builds write midnight as 24 even under h23.
+    hour: (instant) => Number(wallHour.format(instant)) % 24,
     number: (n, options) => new Intl.NumberFormat(tag.plain, options).format(n),
     // 1 January 2023 was a Sunday.
     weekday: (day) => weekday.format(Date.UTC(2023, 0, 1 + day)),

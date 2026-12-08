@@ -21,6 +21,15 @@ describe('times and the time zone', () => {
     expect(stored.toISOString()).toBe('2026-12-07T10:00:00.000Z');
   });
 
+  it('gives the hour of the User day in the User zone, midnight as 0', () => {
+    expect(localeFormat(cairo).hour(noon)).toBe(12);
+    expect(localeFormat({ ...cairo, timeZone: 'Asia/Dubai' }).hour(noon)).toBe(
+      14,
+    );
+    expect(localeFormat(cairo).hour(new Date('2026-12-07T22:30:00Z'))).toBe(0);
+    expect(localeFormat({ ...cairo, language: 'ar' }).hour(noon)).toBe(12);
+  });
+
   it('dates an instant by the User day, not the UTC one', () => {
     const lateEvening = new Date('2026-12-07T23:30:00Z');
     expect(localeFormat(cairo).date(lateEvening)).toBe(
