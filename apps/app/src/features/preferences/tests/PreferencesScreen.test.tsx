@@ -10,6 +10,8 @@ import { render } from '../../../../test-support/render';
 
 const reloadAppAsync = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('expo', () => ({ reloadAppAsync }));
+// expo-router cannot load on Node; the screen only navigates back to the dashboard.
+vi.mock('expo-router', () => ({ useRouter: () => ({ navigate: vi.fn() }) }));
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -68,6 +70,10 @@ beforeEach(async () => {
     "INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, version) VALUES ('p1', 'Ann', 'UTC', 1, 1)",
   );
   await vi.waitFor(() => expect(nameInput()?.value).toBe('Ann'));
+  // The fresh row has AI unset: wait until the switch stops showing the last test's row.
+  await vi.waitFor(() =>
+    expect(byTestId('ai-switch')?.getAttribute('aria-checked')).toBe('false'),
+  );
 });
 
 afterEach(async () => {

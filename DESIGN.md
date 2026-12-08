@@ -96,7 +96,7 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 - **Size:** body size + 3 (18 px).
 - **Colour:** an icon takes the colour of its text. Module icons use `accent`.
 - **Direction:** directional icons (chevrons and arrows) mirror in Arabic.
-- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `arrow`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`). Screens use the semantic names, never the glyphs.
+- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `arrow`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`). Screens use the semantic names, never the glyphs.
 
 ## Components
 
@@ -112,6 +112,7 @@ All components read the tokens through `useTheme`.
   - `surface`, a 1 px `border`, `radius.lg`, `space.md` padding and `space.sm` gaps.
   - A title row with the icon in `accent` and the title in `heading`.
   - It fills its grid cell.
+  - In Arrange mode the title row ends in a `move` drag handle, a `resize` handle sits at the card's end corner, and a resize drag previews the new size with a 2 px `accent` outline.
   - The inverse tone, for the one feature card per page: on `inverse`, with its icon in `highlight` and its title in `onInverse`. Its children write in `onInverse`, with "now" values in `highlight`.
 - **Button:**
   - `radius.md`, `space.sm` × `space.md` padding, label in `body` 500, with an optional leading icon.
