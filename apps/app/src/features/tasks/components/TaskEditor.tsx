@@ -17,6 +17,14 @@ import type { Tasks } from '../hooks/useTasks';
 import { ruleFor, ruleFreq, ruleInterval } from '../model';
 import type { RuleFreq, TaskRecord } from '../model';
 
+// YYYY-MM-DD naming a day the calendar has (a round trip through Date drops 2026-02-30).
+const isCalendarDate = (text: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(text) &&
+  !Number.isNaN(Date.parse(`${text}T00:00:00Z`)) &&
+  new Date(`${text}T00:00:00Z`).toISOString().slice(0, 10) === text;
+// HH:MM from 00:00 to 23:59.
+const isClockTime = (text: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(text);
+
 const PRIORITIES = ['low', 'normal', 'high'] as const;
 const FREQS: RuleFreq[] = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
 const PRIORITY_KEY: Record<(typeof PRIORITIES)[number], TranslationKey> = {
@@ -78,9 +86,10 @@ export function TaskEditor({
     const date = dueDate.trim();
     const time = dueTime.trim();
     const every = Number(interval);
-    if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date))
-      return setError(t('tasks.invalidDate'));
-    if (date && time && !/^\d{2}:\d{2}$/.test(time))
+    // A date the calendar lacks or a time past 23:59 would be rejected by the write API after the editor
+    // closed, losing the save, so the form catches them here.
+    if (date && !isCalendarDate(date)) return setError(t('tasks.invalidDate'));
+    if (date && time && !isClockTime(time))
       return setError(t('tasks.invalidTime'));
     if (date && freq !== 'none' && !(Number.isInteger(every) && every >= 1))
       return setError(t('tasks.invalidInterval'));

@@ -15,6 +15,16 @@ function Probe() {
   return null;
 }
 
+const mount = () =>
+  render(
+    <SyncProvider>
+      <I18nProvider>
+        <Probe />
+        <TasksScreen />
+      </I18nProvider>
+    </SyncProvider>,
+  );
+
 // The Task editor is a Sheet, a react-native-web Modal, which renders outside the screen's container.
 const byTestId = (id: string) => {
   const selector = `[data-testid="${id}"]`;
@@ -64,14 +74,7 @@ beforeEach(async () => {
   // Noon in Cairo on Monday 7 December 2026. Only Date is fixed, so the database's own timers still run.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
-  screen = await render(
-    <SyncProvider>
-      <I18nProvider>
-        <Probe />
-        <TasksScreen />
-      </I18nProvider>
-    </SyncProvider>,
-  );
+  screen = await mount();
   for (const table of ['subtasks', 'tasks', 'task_lists', 'preferences'])
     await db.execute(`DELETE FROM ${table}`);
   await db.execute(
@@ -82,6 +85,13 @@ beforeEach(async () => {
   );
   await eventually(() =>
     expect(byTestId('task-list-chip-Work')).not.toBeNull(),
+  );
+  // The database outlives each test, so the screen first renders the previous test's Tasks: wait until the
+  // delete has reached it, or a test can press a row of the same title that no longer exists.
+  await eventually(() =>
+    expect(
+      screen.container.querySelector('[data-testid^="task-row-"]'),
+    ).toBeNull(),
   );
 });
 
@@ -149,6 +159,38 @@ describe('TasksScreen', () => {
     expect(added).toMatchObject({ task_list_id: 'l1', due_date: null });
   });
 
+  it("moves a Task from Today to Overdue when the User's day ends while the screen stays open", async () => {
+    // Remount to catch the screen's minute tick, then run only it: a sync timer firing would re-render anyway.
+    await screen.unmount();
+    const ticks: (() => void)[] = [];
+    const setInterval = globalThis.setInterval;
+    vi.spyOn(globalThis, 'setInterval').mockImplementation(((
+      fn: () => void,
+      ms?: number,
+    ) => {
+      if (ms === 60_000) ticks.push(fn);
+      return setInterval(fn, ms);
+    }) as typeof globalThis.setInterval);
+    vi.setSystemTime(new Date('2026-12-07T23:59:30Z'));
+    screen = await mount();
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l2', 'Due today', '2026-12-07', 1)",
+    );
+    await eventually(() =>
+      expect(byTestId('task-row-Due today')).not.toBeNull(),
+    );
+
+    vi.setSystemTime(new Date('2026-12-08T00:00:30Z'));
+    expect(ticks.length).toBeGreaterThan(0);
+    await act(async () => ticks.forEach((tick) => tick()));
+
+    await eventually(() => expect(byTestId('task-row-Due today')).toBeNull());
+    await press('tasks-view-overdue');
+    await eventually(() =>
+      expect(byTestId('task-row-Due today')).not.toBeNull(),
+    );
+  });
+
   it('falls back to Today when the selected Task List leaves the device', async () => {
     await db.execute(
       "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l2', 'Due today', '2026-12-07', 1)",
@@ -195,6 +237,33 @@ describe('TasksScreen', () => {
       ).toBe('Plan the week'),
     );
   });
+
+  it.each([
+    ['a date the calendar lacks', 'task-editor-due-date', '2026-02-30'],
+    ['an hour past 23', 'task-editor-due-time', '25:00'],
+  ])(
+    'keeps the editor open on %s, so the write API never rejects the save',
+    async (_, field, value) => {
+      await db.execute(
+        "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l1', 'Plan', '2026-12-07', 1)",
+      );
+      await eventually(() => expect(byTestId('task-row-Plan')).not.toBeNull());
+      await press('task-row-Plan');
+      await eventually(() =>
+        expect(byTestId('task-editor-title')).not.toBeNull(),
+      );
+
+      await typeInto(field, value);
+      await press('task-editor-save');
+      await eventually(() =>
+        expect(byTestId('task-editor-error')).not.toBeNull(),
+      );
+      expect(
+        (await db.get<{ version: number }>('SELECT version FROM tasks'))
+          .version,
+      ).toBe(1);
+    },
+  );
 
   it('creates a Task List, and moves the selected one earlier', async () => {
     await typeInto('task-list-new', 'Home');
