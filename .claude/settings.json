@@ -41,5 +41,18 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "supabase@claude-plugins-official": true,
+    "expo@claude-plugins-official": true,
+    "powersync-skills@powersync": true
+  },
+  "extraKnownMarketplaces": {
+    "powersync": {
+      "source": {
+        "source": "github",
+        "repo": "powersync-ja/agent-skills"
+      }
+    }
   }
 }
