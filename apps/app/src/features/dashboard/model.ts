@@ -224,13 +224,16 @@ export function applyLayoutAction(
     case 'remove': {
       const { span, rows } = moduleDefinition(current.module).defaultSize;
       const removed = { module: current.module, span, rows, hidden: true };
-      const already =
+      // Already removed: stored last, hidden, at its default size, with no Module appended after it.
+      const alreadyRemoved =
         full.length === items.length &&
         at === full.length - 1 &&
         current.hidden &&
         current.span === span &&
         current.rows === rows;
-      return already ? items : [...full.filter((i) => i !== current), removed];
+      return alreadyRemoved
+        ? items
+        : [...full.filter((i) => i !== current), removed];
     }
   }
 }
