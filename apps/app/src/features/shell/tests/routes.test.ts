@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -28,6 +28,16 @@ describe('the routes', () => {
       expect(source(`(shell)/${d.key}.tsx`)).toContain(
         'features/shell/PlaceholderScreens',
       );
+  });
+
+  it('holds exactly one route file per destination, named after its href, as the shell declares its screens by that name', () => {
+    const files = readdirSync(join(APP, '(shell)'))
+      .filter((f) => f !== '_layout.tsx')
+      .map((f) => f.replace(/\.tsx$/, ''));
+    const names = DESTINATIONS.map((d) =>
+      d.href === '/' ? 'index' : d.href.slice(1),
+    );
+    expect(files.sort()).toEqual(names.sort());
   });
 
   it('declares the shell group and Preferences on the root stack, so Preferences covers the whole shell', () => {
