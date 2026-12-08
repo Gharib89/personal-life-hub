@@ -225,6 +225,13 @@ describe('DashboardScreen', () => {
     await press('arrange');
     expect(inDocument('modules')).toBeNull();
   });
+
+  it("keeps each Module's box to its card's height, so the resize handle sits on the card, not the row", async () => {
+    await press('arrange');
+    // A grid row is as tall as its tallest card; a stretched box would put a shorter card's handle below it.
+    for (const key of KEYS)
+      expect(inDocument(`module-${key}`)?.style.alignSelf).toBe('flex-start');
+  });
 });
 
 describe('DashboardScreen greeting header', () => {

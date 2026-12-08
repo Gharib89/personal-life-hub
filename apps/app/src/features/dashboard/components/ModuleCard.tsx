@@ -103,7 +103,8 @@ export function ModuleCard({
         if (step) act(arrangeStep(step, module, columns));
       }}
       onLayout={(e) => onMeasure(e.nativeEvent.layout)}
-      style={dragStyle}
+      // flex-start: a grid row stretches to its tallest card, which would drop a shorter card's handle below it.
+      style={[{ alignSelf: 'flex-start' }, dragStyle]}
     >
       <Card
         title={title}
