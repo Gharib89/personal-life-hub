@@ -41,8 +41,29 @@ One hosted demo environment: the backend and the web build run as containers on 
 
 1. **The VM.** Create a small Ubuntu VM in Azure with Docker Engine and the compose plugin, and a user in the `docker` group that signs in with an SSH key. Open ports 22, 80 and 443 in its network security group.
 2. **The DNS label.** On the VM's public IP, set a DNS name label, which gives `<label>.<region>.cloudapp.azure.com`. Caddy gets the certificate for it on the first deploy.
-3. **EAS.** In `apps/app`, run `pnpm dlx eas-cli@28.2.0 init` once and commit the `extra.eas.projectId` and `owner` it adds to `app.json`, then create an access token on expo.dev.
-4. **The `demo` GitHub Environment.** Beside the seed reset's secrets (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `HUB_PERSONA_PASSWORD`), add:
+3. **The admin values.** Copy `.env.example` at the repo root to `.env` and fill it in as the steps below produce each value; the commands below read it with `set -a; . ./.env; set +a`.
+4. **Supabase.** Create a free project near the VM, then apply the migrations and create PowerSync's replication role (the same grants as `supabase/dev/powersync-role.sql`, with a password of your own):
+
+   ```sh
+   pnpm exec supabase db push --db-url "$DATABASE_URL" --yes
+   sed "s/powersync_dev_password/$POWERSYNC_DB_PASSWORD/" supabase/dev/powersync-role.sql | psql "$DATABASE_URL" -v ON_ERROR_STOP=1
+   ```
+
+   The migrations create the `powersync` publication.
+
+5. **PowerSync.** Create a project in the PowerSync dashboard with one instance in the EU region, then point `powersync/service.yaml` at the Supabase project's ref and deploy it with `sync-config.yaml`:
+
+   ```sh
+   cd powersync
+   npx powersync link cloud --instance-id=<id> --project-id=<id>   # ids from: npx powersync fetch instances
+   npx powersync deploy
+   npx powersync status   # connected, initial replication done
+   ```
+
+   A first deploy can fail with "Failed to reach instance after provision" while the instance's host name is new; run it again a few minutes later.
+
+6. **EAS.** In `apps/app`, run `pnpm dlx eas-cli@28.2.0 init` once and commit the `extra.eas.projectId` and `owner` it adds to `app.json`, then create a robot access token on expo.dev for the workflow. Drop any other key it writes to `app.json` from the resolved config, such as `extra.router`.
+7. **The `demo` GitHub Environment.** Beside the seed reset's secrets (`DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `HUB_PERSONA_PASSWORD`), add:
 
    | Name                       | Kind     | Value                                                 |
    | -------------------------- | -------- | ----------------------------------------------------- |
@@ -71,6 +92,25 @@ The web app is then at `https://<SITE_ADDRESS>`, and Caddy sends `/v1` to the ba
 ### Rollback
 
 Run the **Deploy** workflow by hand (Actions, Deploy, Run workflow) with the previous phase tag. It builds nothing: it redeploys the images that tag pushed to GHCR with `deploy.sh --no-migrate`, and the previous Release keeps its own APK. A hand run never migrates, so a migration fix ships as a new tag. Migrations are not re-run because an older tag's migrations are a subset of what the database holds, and `supabase db push` refuses a database holding migrations it does not know. Migrations are additive within a phase, so the older backend runs on the newer schema.
+
+### Running a demo
+
+1. **Start the VM** if it is stopped, and wait for `https://<SITE_ADDRESS>` to answer (the containers restart with Docker):
+
+   ```sh
+   az vm start -g <resource group> -n <vm name> --subscription "<subscription>"
+   ```
+
+2. **Reset the seed** if an earlier demo changed the data (The demo seed, Reset), so the persona's day is today's.
+3. **Web:** open `https://<SITE_ADDRESS>` and sign in as `cairo.persona@example.com` with `HUB_PERSONA_PASSWORD`.
+4. **Android:** install the APK from the latest phase tag's GitHub Release (allow installs from unknown sources) and sign in as the same persona.
+5. **Show sync:** change something on one device and watch it appear on the other; then turn on airplane mode, change something, turn it off, and watch the change upload.
+
+Between demos, stop the VM so it bills only its disk and IP; the keep-alive needs no VM, since it talks to Supabase and PowerSync directly:
+
+```sh
+az vm deallocate -g <resource group> -n <vm name> --subscription "<subscription>"
+```
 
 ## Keep-alive
 

@@ -12,3 +12,5 @@ node_modules/
 .DS_Store
 supabase/.temp/
 supabase/.branches/
+# The PowerSync CLI link to a Cloud instance: local state, made by powersync link.
+powersync/cli.yaml
