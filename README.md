@@ -25,7 +25,7 @@ cp apps/app/.env.example apps/app/.env
 pnpm web             # the web app on http://localhost:8081
 ```
 
-To run on Android, start an emulator and forward the local ports to it, then build and install the development build. The first build takes several minutes.
+To run on Android, start an emulator and forward the local ports to it, then build and install the development build. The first build takes several minutes, and a change to the app's native dependencies (such as the gesture and animation libraries the dashboard's Arrange mode uses) needs it again.
 
 ```sh
 for port in 8081 54321 8080 8787; do adb reverse tcp:$port tcp:$port; done

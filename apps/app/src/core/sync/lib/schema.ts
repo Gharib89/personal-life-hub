@@ -36,6 +36,39 @@ const task_lists = new Table({
   created_at: column.text,
 });
 
-export const AppSchema = new Schema({ preferences, calendars, task_lists });
+// One row per Module for the whole account; `settings` is the Module's settings as JSON text.
+const modules = new Table(
+  {
+    user_id: column.text,
+    module: column.text,
+    enabled: column.integer,
+    settings: column.text,
+    version: column.integer,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+// One row per platform (web, mobile); `items` is the Layout as JSON text (ADR 0015).
+const layouts = new Table(
+  {
+    user_id: column.text,
+    platform: column.text,
+    items: column.text,
+    version: column.integer,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+export const AppSchema = new Schema({
+  preferences,
+  calendars,
+  task_lists,
+  modules,
+  layouts,
+});
 export type Database = (typeof AppSchema)['types'];
 export type PreferencesRecord = Database['preferences'];
+export type ModuleRecord = Database['modules'];
+export type LayoutRecord = Database['layouts'];

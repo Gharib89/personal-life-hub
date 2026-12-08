@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
-import { validLanguage, validTimeZone } from './validation.ts';
+import {
+  MODULES,
+  PLATFORMS,
+  validLanguage,
+  validTimeZone,
+} from './validation.ts';
 
 /** The Preferences a new User starts with, apart from the ids and timestamps. */
 export type NewPreferences = {
@@ -45,8 +50,8 @@ export async function provisionAccount(
 }
 
 /**
- * Creates the User with these Preferences, one Local Calendar and one Local Task List,
- * inside the caller's transaction, unless the User already exists: then nothing changes.
+ * Creates the User with these Preferences, one Local Calendar, one Local Task List, every
+ * Module and a Layout per platform, inside the caller's transaction, unless the User already exists: then nothing changes.
  */
 export async function provisionUser(
   client: pg.PoolClient,
@@ -88,6 +93,20 @@ export async function provisionUser(
        values ($1, $2, 'Tasks', 'local', 1, $3)`,
       [randomUUID(), userId, now],
     );
+    // Every Module starts enabled with no settings, and each platform's Layout starts empty, which
+    // shows the enabled Modules in their default order and sizes (BR-02, ADR 0015).
+    for (const module of MODULES)
+      await client.query(
+        `insert into modules (id, user_id, module, enabled, settings, version, updated_at)
+         values ($1, $2, $3, true, '{}', 1, $4)`,
+        [randomUUID(), userId, module, now],
+      );
+    for (const platform of PLATFORMS)
+      await client.query(
+        `insert into layouts (id, user_id, platform, items, version, updated_at)
+         values ($1, $2, $3, '[]', 1, $4)`,
+        [randomUUID(), userId, platform, now],
+      );
   }
   return { created };
 }

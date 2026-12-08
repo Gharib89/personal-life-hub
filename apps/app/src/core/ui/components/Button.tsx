@@ -23,22 +23,27 @@ export function Button({
   onPress,
   kind = 'primary',
   icon,
+  iconOnly,
   disabled,
   testID,
 }: {
+  /** The label; with `iconOnly`, read by a screen reader instead of shown. */
   title: string;
   onPress: () => void;
   kind?: ButtonKind;
   icon?: IconName;
+  /** Shows only `icon`, for a header's settings or bell button (DESIGN.md, Top bar). */
+  iconOnly?: boolean;
   disabled?: boolean;
   testID?: string;
 }) {
-  const { colors, space, radius, control, opacity } = useTheme();
+  const { colors, space, radius, control, opacity, typeScale } = useTheme();
   const { fill, ink, outlined } = KINDS[kind];
   return (
     <Pressable
       testID={testID}
       role="button"
+      accessibilityLabel={iconOnly ? title : undefined}
       disabled={disabled}
       onPress={onPress}
       style={(state) => {
@@ -57,6 +62,10 @@ export function Button({
           borderColor: colors.border,
           paddingVertical: space.sm,
           paddingHorizontal: space.md,
+          // An icon alone stands as tall as a label, so it lines up with the text buttons beside it.
+          minHeight: iconOnly
+            ? typeScale.body.lineHeight + 2 * space.sm
+            : undefined,
           opacity: disabled
             ? opacity.disabled
             : pressed
@@ -68,9 +77,11 @@ export function Button({
       }}
     >
       {icon ? <Icon name={icon} tone={ink} /> : null}
-      <Text weight="medium" tone={ink}>
-        {title}
-      </Text>
+      {iconOnly ? null : (
+        <Text weight="medium" tone={ink}>
+          {title}
+        </Text>
+      )}
     </Pressable>
   );
 }

@@ -25,6 +25,26 @@ export default defineConfig({
           new URL('./test-support/expo.ts', import.meta.url),
         ),
       },
+      // Gesture Handler's entry loads its native module: a stand-in renders the detectors as their children.
+      {
+        find: 'react-native-gesture-handler',
+        replacement: fileURLToPath(
+          new URL('./test-support/gesture-handler.tsx', import.meta.url),
+        ),
+      },
+      // Reanimated's module build cannot load on Node: a stand-in keeps each animated view where it rests.
+      {
+        find: 'react-native-reanimated',
+        replacement: fileURLToPath(
+          new URL('./test-support/reanimated.ts', import.meta.url),
+        ),
+      },
+      {
+        find: 'react-native-safe-area-context',
+        replacement: fileURLToPath(
+          new URL('./test-support/safe-area-context.ts', import.meta.url),
+        ),
+      },
       // Screens render through react-native-web, as the web build does, so core/ui reads the layout direction
       // the way the web build does too.
       { find: /^(.*\/lib\/direction)$/, replacement: '$1.web' },

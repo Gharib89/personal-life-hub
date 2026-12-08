@@ -11,3 +11,6 @@ streams:
       - SELECT * FROM preferences WHERE id = auth.user_id()
       - SELECT * FROM calendars WHERE user_id = auth.user_id()
       - SELECT * FROM task_lists WHERE user_id = auth.user_id()
+      # Both Layouts reach every device; each device shows its own platform's.
+      - SELECT * FROM modules WHERE user_id = auth.user_id()
+      - SELECT * FROM layouts WHERE user_id = auth.user_id()

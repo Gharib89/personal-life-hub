@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { BACKEND_URL, FIXED_AT, SUPABASE_URL } from './playwright.config';
-
-// The local stack's publishable key, the same one the app falls back to in development.
-const SUPABASE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+import {
+  BACKEND_URL,
+  FIXED_AT,
+  SUPABASE_URL,
+  SUPABASE_KEY,
+} from './playwright.config';
 
 test('signs in on a frozen Cairo morning and sees Preferences', async ({
   page,
@@ -32,7 +34,14 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByLabel('Password').fill(password);
   await page.getByTestId('auth-submit').click();
 
-  await expect(page.getByText('Preferences', { exact: true })).toBeVisible();
+  // Signing in lands on the dashboard; Preferences opens from it.
+  await expect(page.getByTestId('module-calendar')).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByTestId('open-preferences').click();
+  // The dashboard stays mounted beneath Preferences, so its own button also reads "Preferences": look for
+  // the control only the Preferences screen has.
+  await expect(page.getByTestId('open-dashboard')).toBeVisible();
   // The first sync delivered the row the backend provisioned in the browser's time zone.
   await expect(page.getByLabel('Time zone')).toHaveValue('Africa/Cairo', {
     timeout: 30_000,
@@ -43,7 +52,7 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByRole('combobox', { name: 'Language' }).click();
   await page.getByRole('option', { name: 'العربية' }).click();
   await page.getByTestId('save').click();
-  await expect(page.getByText('التفضيلات', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('open-dashboard')).toHaveText(/الرئيسية/);
   // The switch's role sits on its whole row, label and track together.
   const switchRow = await page.getByTestId('hijri').boundingBox();
   const label = await page

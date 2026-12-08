@@ -6,8 +6,14 @@ export const message = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
 
 export { useTheme, fontFamily } from './lib/theme';
+export { useIsRTL } from './lib/direction';
 export type { Theme } from './lib/theme';
-export { gridColumns, moduleFrameSize, useGridColumns } from './grid';
+export {
+  columnWidth,
+  gridColumns,
+  moduleFrameSize,
+  useGridColumns,
+} from './grid';
 export type { ModuleSize } from './grid';
 export type { Palette, Scheme, TextVariant, Weight } from './tokens';
 
