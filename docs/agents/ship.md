@@ -12,7 +12,7 @@ Host: github
 
 Carry: None.
 Bootstrap: None.
-Disposable: node_modules/, public/
+Disposable: node_modules/, public/, supabase/.temp/
 
 ## Local gate
 
@@ -33,6 +33,8 @@ Both legs are jobs in `.github/workflows/ci.yml`. A phase tag is `p1` to `p7`, a
 The same workflow's `web-e2e` job, the Playwright smoke on the local stack, is skipped on a PR: expected, not a leg. It runs on a push to main or a phase tag, so a broken smoke first shows on main after the merge; run `pnpm e2e` locally (README, Checks) before merging a change to the sign-in or Preferences screens.
 
 `.github/workflows/claude-review.yml` runs on `issue_comment`, not `pull_request`: it is a reviewer, not a leg.
+
+Three more workflows never run on a PR, so none is a leg: `deploy.yml` (a phase tag or a manual dispatch: deploys the demo VM and publishes the APK), `keep-alive.yml` (scheduled: keeps the free plans awake) and `seed-reset.yml` (manual dispatch: resets the demo's seed data).
 
 ## Reviewers
 
@@ -98,13 +100,13 @@ File as an issue labelled `needs-triage`.
 
 ## Docs sync
 
-Targets: README.md, GLOSSARY.md, docs/adr/
+Targets: README.md, GLOSSARY.md, docs/adr/, docs/runbook.md
 Agent-facing: docs/agents/, .claude/skills/, CLAUDE.md
 
 ## Current docs
 
 Sources: context7
-Pinned: expo@58, react-native@0.88, typescript@7, vitest@5, pg-boss@12
+Pinned: expo@58, react-native@0.88, typescript@7, vitest@5, pg-boss@12, @powersync/react-native@2, @supabase/supabase-js@2
 
 ## Cloud lane
 
