@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import type { HostInstance } from 'react-native';
-import { useIsRTL } from '../lib/direction';
+import { useDirProps, useIsRTL } from '../lib/direction';
 import { useTheme } from '../lib/theme';
 import { Text } from './Text';
 
@@ -31,6 +31,7 @@ export function Menu({
 }) {
   const { colors, space, radius, control, elevation } = useTheme();
   const rtl = useIsRTL();
+  const dirProps = useDirProps();
   const { width: windowWidth } = useWindowDimensions();
   // Null until the trigger is measured, so the panel never draws a frame at a stale or zeroed position.
   const [box, setBox] = useState<Box | null>(null);
@@ -43,34 +44,36 @@ export function Menu({
   }, [visible, anchor]);
   return (
     <Modal visible={visible} transparent onRequestClose={onClose}>
-      <Pressable
-        testID="menu-scrim"
-        aria-label={closeLabel}
-        onPress={onClose}
-        style={{ flex: 1 }}
-      />
-      {box ? (
-        <View
-          role="menu"
-          aria-label={title}
-          style={{
-            position: 'absolute',
-            top: box.y + box.height + space.xs,
-            end: rtl ? box.x : windowWidth - box.x - box.width,
-            minWidth: control.menuMinWidth,
-            backgroundColor: colors.surface,
-            borderWidth: control.hairline,
-            borderColor: colors.border,
-            borderRadius: radius.md,
-            boxShadow: elevation.card,
-            padding: space.sm,
-            gap: space.xs,
-          }}
-        >
-          <Text variant="heading">{title}</Text>
-          {children}
-        </View>
-      ) : null}
+      <View {...dirProps} style={{ flex: 1 }}>
+        <Pressable
+          testID="menu-scrim"
+          aria-label={closeLabel}
+          onPress={onClose}
+          style={{ flex: 1 }}
+        />
+        {box ? (
+          <View
+            role="menu"
+            aria-label={title}
+            style={{
+              position: 'absolute',
+              top: box.y + box.height + space.xs,
+              end: rtl ? box.x : windowWidth - box.x - box.width,
+              minWidth: control.menuMinWidth,
+              backgroundColor: colors.surface,
+              borderWidth: control.hairline,
+              borderColor: colors.border,
+              borderRadius: radius.md,
+              boxShadow: elevation.card,
+              padding: space.sm,
+              gap: space.xs,
+            }}
+          >
+            <Text variant="heading">{title}</Text>
+            {children}
+          </View>
+        ) : null}
+      </View>
     </Modal>
   );
 }

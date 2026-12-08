@@ -504,6 +504,36 @@ describe('navigation', () => {
     await act(async () => window.dispatchEvent(new Event('resize')));
   });
 
+  it('Menu and Sheet lay out in the direction around them, though their Modal portals out of it', async () => {
+    const anchor = {
+      current: {
+        measureInWindow: (cb: (...n: number[]) => void) => cb(0, 0, 10, 10),
+      },
+    };
+    for (const dir of ['rtl', 'ltr'] as const) {
+      await render(
+        <Dir dir={dir}>
+          <Menu
+            visible
+            anchor={anchor as never}
+            onClose={() => {}}
+            title="Create"
+          />
+          <Sheet visible title="Add to today" onClose={() => {}} />
+        </Dir>,
+      );
+      // By label: react-native-web's Modal has a role="dialog" element of its own.
+      for (const label of ['Create', 'Add to today'])
+        expect(
+          document
+            .querySelector(`[aria-label="${label}"]`)
+            ?.closest('[dir]')
+            ?.getAttribute('dir'),
+        ).toBe(dir);
+      await unmount?.();
+    }
+  });
+
   it('Wordmark writes the Arabic name with the Latin one under it, and draws the mark from the light palette', async () => {
     const root = await render(<Wordmark name="مورو" subtitle="Morrow" />);
     expect(root.textContent).toBe('موروMorrow');
