@@ -1,11 +1,13 @@
 name: CI
 
-# The test strategy of spec #33. Every PR runs the unit and backend-seam tests
-# against fakes behind the ports, on a throwaway local Postgres: no live
-# dependency. Main and phase tags (p1 to p7) add the web E2E on the local stack
-# with the backend Clock and the browser frozen at one Cairo instant. BR
-# coverage prints the untested rules of the phase on every run, and fails only
-# a phase tag.
+# The test strategy of spec #33. Every PR runs the app lint and the unit and
+# backend-seam tests against fakes behind the ports, on a throwaway local
+# Postgres: no live dependency. The web E2E runs on the local stack with the
+# backend Clock and the browser frozen at one Cairo instant, on main, phase tags
+# (p1 to p7) and every PR that changes what the stack runs (e2e-scope says
+# which). A PR's added migrations must have unique versions newer than the
+# base branch's newest. BR coverage prints the untested rules of the phase on
+# every run, and fails only a phase tag.
 on:
   pull_request:
   push:
@@ -33,6 +35,7 @@ jobs:
           node-version: 24
           package-manager-cache: false
       - run: pnpm install --frozen-lockfile
+      - run: pnpm --dir apps/app lint
       # Postgres alone, on 54322: the backend-seam tests make a throwaway database each.
       - run: pnpm exec supabase db start
       - run: pnpm test
@@ -59,8 +62,53 @@ jobs:
           if [ -n "$TAG" ]; then node scripts/br-coverage.mts --tag "$TAG"
           else node scripts/br-coverage.mts; fi
 
+  migration-versions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The PR's merge commit and its first parent, the base branch's tip.
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Migration versions checker tests
+        run: node --test scripts/migration-versions.test.mts
+      - name: Migration versions
+        run: node scripts/migration-versions.mts --base HEAD^1
+
+  # Whether web-e2e runs: always on a push, and on a PR that changes the paths
+  # of the ship profile's web-e2e verification. A skipped web-e2e is no failure.
+  # The regex below is a copy of that `Paths:` line: change both in one PR.
+  e2e-scope:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.scope.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          run=true
+          if [ "$EVENT" = pull_request ]; then
+            # Held in a variable: grep -q piped from git diff can SIGPIPE it under pipefail.
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            grep -qE '^(apps|e2e|powersync|supabase)/|^(package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml)$' <<<"$changed" || run=false
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   web-e2e:
-    if: github.event_name == 'push'
+    needs: e2e-scope
+    if: needs.e2e-scope.outputs.run == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
