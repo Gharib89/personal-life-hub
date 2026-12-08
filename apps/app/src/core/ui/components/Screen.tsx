@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGridColumns } from '../grid';
 import { useTheme } from '../lib/theme';
@@ -20,35 +20,41 @@ export function Screen({
   centered?: boolean;
   testID?: string;
 }) {
-  const { colors, space, grid, control } = useTheme();
+  const { scheme, colors, space, grid, control } = useTheme();
   const columns = useGridColumns();
   const insets = useSafeAreaInsets();
   return (
-    <ScrollView
+    // The top inset sits outside the scrolling content, so nothing scrolls under the status bar.
+    <View
       testID={testID}
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      contentContainerStyle={{ flexGrow: 1 }}
+      style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}
     >
-      <View
-        style={{
-          flexGrow: 1,
-          width: '100%',
-          maxWidth:
-            width === 'form' ? control.formMaxWidth : grid.maxContentWidth,
-          alignSelf: 'center',
-          justifyContent: centered ? 'center' : 'flex-start',
-          // DESIGN.md, Grid: wide side padding, narrowing on a one-column screen.
-          // A landscape notch insets one side; both take it, as start/end cannot name a physical side.
-          paddingHorizontal:
-            (columns === 1 ? space.md : space.xl) +
-            Math.max(insets.left, insets.right),
-          paddingTop: insets.top + space.lg,
-          paddingBottom: insets.bottom + space.lg,
-          gap: space.sm,
-        }}
-      >
-        {children}
-      </View>
-    </ScrollView>
+      {/* Dark icons on the light theme's cream, light ones on the dark theme's navy. */}
+      <StatusBar
+        barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'}
+      />
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+        <View
+          style={{
+            flexGrow: 1,
+            width: '100%',
+            maxWidth:
+              width === 'form' ? control.formMaxWidth : grid.maxContentWidth,
+            alignSelf: 'center',
+            justifyContent: centered ? 'center' : 'flex-start',
+            // DESIGN.md, Grid: wide side padding, narrowing on a one-column screen.
+            // A landscape notch insets one side; both take it, as start/end cannot name a physical side.
+            paddingHorizontal:
+              (columns === 1 ? space.md : space.xl) +
+              Math.max(insets.left, insets.right),
+            paddingTop: space.lg,
+            paddingBottom: insets.bottom + space.lg,
+            gap: space.sm,
+          }}
+        >
+          {children}
+        </View>
+      </ScrollView>
+    </View>
   );
 }
