@@ -99,6 +99,7 @@ jobs:
           SITE_ADDRESS: ${{ vars.SITE_ADDRESS }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         # Single quotes keep compose from expanding a `$` in a value, so a value
         # holding a single quote or a newline is refused rather than written broken.
@@ -115,6 +116,8 @@ jobs:
             line SITE_ADDRESS "$SITE_ADDRESS"
             line DATABASE_URL "$DATABASE_URL"
             line SUPABASE_URL "$SUPABASE_URL"
+            # Storage's key: the backend keeps Attachment images in a private bucket.
+            line SUPABASE_SECRET_KEY "$SUPABASE_SECRET_KEY"
             line CORS_ORIGINS "https://$SITE_ADDRESS"
             line ANTHROPIC_API_KEY "$ANTHROPIC_API_KEY"
           } > deploy/.env

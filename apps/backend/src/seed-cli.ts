@@ -2,13 +2,21 @@
 //   node src/seed-cli.ts seed                         seed the persona, if not seeded yet
 //   node src/seed-cli.ts reset --confirm <word>       delete the persona's rows and reseed
 // Reads DATABASE_URL and HUB_CLOCK_FIXED_AT as the backend does, plus SUPABASE_URL,
-// SUPABASE_SECRET_KEY and HUB_PERSONA_PASSWORD to make sure the persona can sign in.
+// SUPABASE_SECRET_KEY and HUB_PERSONA_PASSWORD to make sure the persona can sign in and its
+// image Attachment is in Storage.
 import { parseArgs } from 'node:util';
 import pg from 'pg';
 import { FixedClock } from './clock/adapters/fixed-clock.ts';
 import { SystemClock } from './clock/adapters/system-clock.ts';
 import { loadConfig } from './config.ts';
-import { ensurePersonaSignIn, resetSeed, seed, seedDay } from './seed.ts';
+import {
+  ensurePersonaSignIn,
+  resetSeed,
+  seed,
+  seedDay,
+  uploadSeedImage,
+} from './seed.ts';
+import { supabaseStorage } from './storage/adapters/supabase-storage.ts';
 
 const { positionals, values } = parseArgs({
   allowPositionals: true,
@@ -38,10 +46,13 @@ try {
   if (command === 'reset') await resetSeed(pool, clock, values.confirm);
   else await seed(pool, clock);
   const signIn = await ensurePersonaSignIn({
-    supabaseUrl: process.env.SUPABASE_URL ?? 'http://127.0.0.1:54321',
+    supabaseUrl: config.supabaseUrl,
     secretKey,
     password,
   });
+  await uploadSeedImage(
+    supabaseStorage({ supabaseUrl: config.supabaseUrl, secretKey }),
+  );
   console.log(
     `${command === 'reset' ? 'reset and reseeded' : 'seeded'} the Cairo persona for ${seedDay(clock).today}; sign-in ${signIn}`,
   );

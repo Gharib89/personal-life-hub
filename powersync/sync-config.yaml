@@ -13,6 +13,10 @@ streams:
       - SELECT * FROM task_lists WHERE user_id = auth.user_id()
       - SELECT * FROM tasks WHERE user_id = auth.user_id()
       - SELECT * FROM subtasks WHERE user_id = auth.user_id()
+      - SELECT * FROM folders WHERE user_id = auth.user_id()
+      - SELECT * FROM notes WHERE user_id = auth.user_id()
+      # An Attachment's row only; its image stays in private Storage behind a signed link.
+      - SELECT * FROM attachments WHERE user_id = auth.user_id()
       # Both Layouts reach every device; each device shows its own platform's.
       - SELECT * FROM modules WHERE user_id = auth.user_id()
       - SELECT * FROM layouts WHERE user_id = auth.user_id()
