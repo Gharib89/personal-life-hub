@@ -32,6 +32,8 @@ afterEach(async () => {
   clock.set(new Date(START));
   await pool.query('delete from ai_interactions');
   await pool.query('delete from applied_changes');
+  await pool.query('delete from layouts');
+  await pool.query('delete from modules');
   await pool.query('delete from task_lists');
   await pool.query('delete from calendars');
   await pool.query('delete from preferences');

@@ -1,0 +1,271 @@
+import { describe, expect, it } from 'vitest';
+import {
+  ARRANGE_STEPS,
+  MODULES,
+  arrange,
+  arrangeStep,
+  dragResize,
+  dropMove,
+  layoutAction,
+  parseItems,
+  platformOf,
+} from '../model';
+import type { LayoutItem, ModuleKey } from '../model';
+
+const all = new Set<ModuleKey>(MODULES.map((m) => m.key));
+const item = (
+  module: ModuleKey,
+  span = 2,
+  rows = 3,
+  hidden = false,
+): LayoutItem => ({ module, span, rows, hidden });
+const shownKeys = (items: LayoutItem[], enabled = all) =>
+  arrange(items, enabled).shown.map((m) => m.module);
+
+describe('platformOf', () => {
+  it('gives the web Layout to a browser and the mobile Layout to a phone app', () => {
+    expect(platformOf('web')).toBe('web');
+    expect(platformOf('android')).toBe('mobile');
+    expect(platformOf('ios')).toBe('mobile');
+  });
+});
+
+describe('parseItems', () => {
+  it('reads the synced JSON text, and treats anything unreadable as the default Layout', () => {
+    expect(parseItems(JSON.stringify([item('notes')]))).toEqual([
+      item('notes'),
+    ]);
+    expect(parseItems('not json')).toEqual([]);
+    expect(parseItems(null)).toEqual([]);
+  });
+});
+
+describe('arrange', () => {
+  it('shows every enabled Module in catalog order at its default size on the default Layout', () => {
+    const { shown, hidden } = arrange([], all);
+    expect(shown).toEqual(
+      MODULES.map((m) => ({ module: m.key, ...m.defaultSize })),
+    );
+    expect(hidden).toEqual([]);
+  });
+
+  it('follows the stored order and sizes, and puts an enabled Module with no entry last', () => {
+    const { shown } = arrange([item('weather', 4, 2), item('notes', 1, 5)], all);
+    expect(shown.slice(0, 2)).toEqual([
+      { module: 'weather', span: 4, rows: 2 },
+      { module: 'notes', span: 1, rows: 5 },
+    ]);
+    expect(shown.map((m) => m.module)).toEqual([
+      'weather',
+      'notes',
+      'calendar',
+      'tasks',
+      'prayer_times',
+    ]);
+  });
+
+  it('shows each Module at most once', () => {
+    const { shown } = arrange([item('notes'), item('notes', 4)], all);
+    expect(shown.filter((m) => m.module === 'notes')).toHaveLength(1);
+  });
+
+  it('keeps a hidden Module enabled but off the Layout', () => {
+    const { shown, hidden } = arrange([item('tasks', 2, 3, true)], all);
+    expect(shown.map((m) => m.module)).not.toContain('tasks');
+    expect(hidden).toEqual(['tasks']);
+  });
+
+  it('never shows a disabled Module, on either Layout, whatever its entry says', () => {
+    const enabled = new Set<ModuleKey>(['calendar', 'tasks']);
+    const { shown, hidden } = arrange(
+      [item('weather'), item('notes', 1, 2, true), item('tasks')],
+      enabled,
+    );
+    expect(shown.map((m) => m.module)).toEqual(['tasks', 'calendar']);
+    expect(hidden).toEqual([]);
+  });
+
+  it('clamps a stored size to the Module minimum and the grid maximum', () => {
+    const { shown } = arrange([{ ...item('notes'), span: 9, rows: 1 }], all);
+    expect(shown[0]).toEqual({ module: 'notes', span: 4, rows: 2 });
+  });
+});
+
+describe('layoutAction', () => {
+  const web = [item('calendar'), item('tasks'), item('notes')];
+
+  it('moves a Module earlier and later past the shown Modules only', () => {
+    const hiddenMiddle = [item('calendar'), item('tasks', 2, 3, true), item('notes')];
+    const later = layoutAction(hiddenMiddle, all, {
+      kind: 'move',
+      module: 'calendar',
+      by: 1,
+    });
+    expect(shownKeys(later).slice(0, 2)).toEqual(['notes', 'calendar']);
+    const earlier = layoutAction(web, all, {
+      kind: 'move',
+      module: 'notes',
+      by: -1,
+    });
+    expect(shownKeys(earlier).slice(0, 3)).toEqual([
+      'calendar',
+      'notes',
+      'tasks',
+    ]);
+  });
+
+  it('leaves the Layout as it is when a move would go past either end', () => {
+    expect(
+      layoutAction(web, all, { kind: 'move', module: 'calendar', by: -1 }),
+    ).toEqual(layoutAction(web, all, { kind: 'move', module: 'calendar', by: 0 }));
+  });
+
+  it('moves a Module that had no entry yet, writing the whole order down', () => {
+    const moved = layoutAction([], all, {
+      kind: 'move',
+      module: 'tasks',
+      by: -1,
+    });
+    expect(shownKeys(moved)).toEqual([
+      'tasks',
+      'calendar',
+      'notes',
+      'weather',
+      'prayer_times',
+    ]);
+  });
+
+  it('resizes within the Module minimum and every column by 8 rows', () => {
+    const grown = layoutAction(web, all, {
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 7, rows: 12 },
+    });
+    expect(arrange(grown, all).shown[1]).toEqual({
+      module: 'tasks',
+      span: 4,
+      rows: 8,
+    });
+    const shrunk = layoutAction(web, all, {
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 0, rows: 0 },
+    });
+    expect(arrange(shrunk, all).shown[1]).toEqual({
+      module: 'tasks',
+      span: 1,
+      rows: 2,
+    });
+  });
+
+  it('hides a Module in place, and adding it back restores its place and size', () => {
+    const sized = layoutAction(web, all, {
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 4, rows: 6 },
+    });
+    const hidden = layoutAction(sized, all, { kind: 'hide', module: 'tasks' });
+    expect(arrange(hidden, all).hidden).toEqual(['tasks']);
+    const back = layoutAction(hidden, all, { kind: 'add', module: 'tasks' });
+    expect(arrange(back, all).shown[1]).toEqual({
+      module: 'tasks',
+      span: 4,
+      rows: 6,
+    });
+  });
+
+  it('removes a Module, so adding it back puts it last at its default size', () => {
+    const sized = layoutAction(web, all, {
+      kind: 'resize',
+      module: 'calendar',
+      size: { span: 4, rows: 6 },
+    });
+    const removed = layoutAction(sized, all, {
+      kind: 'remove',
+      module: 'calendar',
+    });
+    expect(arrange(removed, all).hidden).toEqual(['calendar']);
+    const back = layoutAction(removed, all, { kind: 'add', module: 'calendar' });
+    const shown = arrange(back, all).shown;
+    expect(shown.at(-1)).toEqual({ module: 'calendar', span: 2, rows: 3 });
+  });
+
+  it('resets to the default Layout', () => {
+    expect(layoutAction(web, all, { kind: 'reset' })).toEqual([]);
+  });
+
+  it("keeps a disabled Module's entry, so enabling it again restores its place", () => {
+    const enabled = new Set<ModuleKey>(['calendar', 'tasks', 'weather', 'prayer_times']);
+    const stored = [item('notes', 4, 6), item('calendar'), item('tasks')];
+    const moved = layoutAction(stored, enabled, {
+      kind: 'move',
+      module: 'tasks',
+      by: -1,
+    });
+    expect(arrange(moved, all).shown.slice(0, 3)).toEqual([
+      { module: 'notes', span: 4, rows: 6 },
+      { module: 'tasks', span: 2, rows: 3 },
+      { module: 'calendar', span: 2, rows: 3 },
+    ]);
+  });
+});
+
+describe('dropMove', () => {
+  // Two 100x100 cards on the first row and one below them.
+  const rects = [
+    { x: 0, y: 0, width: 100, height: 100 },
+    { x: 120, y: 0, width: 100, height: 100 },
+    { x: 0, y: 120, width: 220, height: 100 },
+  ];
+
+  it('moves a dragged card to the place of the card it is dropped on', () => {
+    expect(dropMove(rects, 0, { x: 130, y: 10 })).toBe(1);
+    expect(dropMove(rects, 0, { x: 40, y: 150 })).toBe(2);
+    expect(dropMove(rects, 2, { x: -40, y: -150 })).toBe(-2);
+  });
+
+  it('moves nothing when dropped where it started, and to the nearest card when dropped between cards', () => {
+    expect(dropMove(rects, 1, { x: 5, y: 5 })).toBe(0);
+    expect(dropMove(rects, 0, { x: 2, y: 400 })).toBe(2);
+  });
+});
+
+describe('dragResize', () => {
+  it('turns a resize drag into whole columns and rows, along the reading direction', () => {
+    const cell = { column: 100, row: 80 };
+    const size = { span: 2, rows: 3 };
+    expect(dragResize(size, { x: 160, y: 90 }, cell, false)).toEqual({
+      span: 4,
+      rows: 4,
+    });
+    expect(dragResize(size, { x: 160, y: -90 }, cell, true)).toEqual({
+      span: 0,
+      rows: 2,
+    });
+  });
+});
+
+describe('arrangeStep', () => {
+  const tasks = { module: 'tasks' as const, span: 2, rows: 3 };
+
+  it('offers a screen reader a move earlier and later, and one step wider, narrower, taller and shorter', () => {
+    expect(ARRANGE_STEPS).toEqual([
+      'moveEarlier',
+      'moveLater',
+      'wider',
+      'narrower',
+      'taller',
+      'shorter',
+    ]);
+    expect(
+      ARRANGE_STEPS.map((step) => arrangeStep(step, tasks)),
+    ).toEqual([
+      { kind: 'move', module: 'tasks', by: -1 },
+      { kind: 'move', module: 'tasks', by: 1 },
+      { kind: 'resize', module: 'tasks', size: { span: 3, rows: 3 } },
+      { kind: 'resize', module: 'tasks', size: { span: 1, rows: 3 } },
+      { kind: 'resize', module: 'tasks', size: { span: 2, rows: 4 } },
+      { kind: 'resize', module: 'tasks', size: { span: 2, rows: 2 } },
+    ]);
+  });
+});

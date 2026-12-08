@@ -8,6 +8,8 @@ import {
   validFirstDayOfWeek,
   validHijriAdjustment,
   validLanguage,
+  validLayoutItems,
+  validModuleSettings,
   validSwitch,
   validTemperatureUnit,
   validTimeZone,
@@ -30,7 +32,10 @@ export type RejectionReason =
   | 'invalid_ai_enabled'
   | 'invalid_language'
   | 'invalid_hijri_display'
-  | 'invalid_hijri_adjustment';
+  | 'invalid_hijri_adjustment'
+  | 'invalid_enabled'
+  | 'invalid_module_settings'
+  | 'invalid_layout';
 
 // The write API's three answers (ADR 0010). A transient fault is none of them:
 // it is thrown, and the HTTP layer turns it into a 5xx.
@@ -48,9 +53,10 @@ type Column = {
   name: string;
   check: (v: unknown) => unknown;
   reason: RejectionReason;
+  // A jsonb column takes its value as JSON text: pg would send a JS array as a Postgres array.
+  json?: true;
 };
 
-// Only Preferences PATCH is supported; other tables and ops are rejected.
 // Data keys are the column names PowerSync uploads.
 const preferenceColumns: Column[] = [
   {
@@ -88,6 +94,38 @@ const preferenceColumns: Column[] = [
   },
 ];
 
+// The tables a device may PATCH. Preferences is keyed by the User's own id; every other row names its
+// owner in `user_id`. A Module row's key and a Layout's platform are fixed at provisioning.
+const tables: Record<
+  string,
+  { columns: Column[]; owner: 'id' | 'user_id' }
+> = {
+  preferences: { columns: preferenceColumns, owner: 'id' },
+  modules: {
+    owner: 'user_id',
+    columns: [
+      { name: 'enabled', check: validSwitch, reason: 'invalid_enabled' },
+      {
+        name: 'settings',
+        check: validModuleSettings,
+        reason: 'invalid_module_settings',
+        json: true,
+      },
+    ],
+  },
+  layouts: {
+    owner: 'user_id',
+    columns: [
+      {
+        name: 'items',
+        check: validLayoutItems,
+        reason: 'invalid_layout',
+        json: true,
+      },
+    ],
+  },
+};
+
 export async function applyChange(
   pool: pg.Pool,
   clock: Clock,
@@ -98,10 +136,19 @@ export async function applyChange(
     return reject('malformed_request');
   const change = input as Record<string, unknown>;
 
-  if (change.table !== 'preferences') return reject('unsupported_table');
+  const table =
+    typeof change.table === 'string' && Object.hasOwn(tables, change.table)
+      ? change.table
+      : undefined;
+  if (!table) return reject('unsupported_table');
+  const { columns, owner } = tables[table]!;
   if (change.op !== 'PATCH') return reject('unsupported_op');
-  if (!isUuid(change.id) || change.id.toLowerCase() !== userId)
+  if (
+    !isUuid(change.id) ||
+    (owner === 'id' && change.id.toLowerCase() !== userId)
+  )
     return reject('not_your_row');
+  const id = change.id.toLowerCase();
   const base = change.baseVersion;
   if (typeof base !== 'number' || !Number.isInteger(base) || base < 1)
     return reject('missing_base_version');
@@ -124,21 +171,22 @@ export async function applyChange(
   const sets: string[] = [];
   const params: unknown[] = [];
   for (const [key, value] of entries) {
-    const column = preferenceColumns.find((c) => c.name === key);
+    const column = columns.find((c) => c.name === key);
     if (!column) return reject('unknown_field');
     const checked = column.check(value);
     if (checked === null) return reject(column.reason);
-    params.push(checked);
+    params.push(column.json ? JSON.stringify(checked) : checked);
     sets.push(`${column.name} = $${params.length}`);
   }
 
   return withTransaction(pool, async (client): Promise<ChangeResult> => {
     const found = await client.query(
-      'select version from preferences where id = $1 for update',
-      [userId],
+      `select version, ${owner} as owner from ${table} where id = $1 for update`,
+      [id],
     );
-    const row = found.rows[0] as { version: number } | undefined;
+    const row = found.rows[0] as { version: number; owner: string } | undefined;
     if (!row) return reject('not_found');
+    if (row.owner !== userId) return reject('not_your_row');
     // A change re-sent after it was applied (the app died before PowerSync marked it uploaded) still
     // carries its old base: answer it as applied, whatever the row's version is now (ADR 0010).
     if (changeId !== undefined) {
@@ -160,9 +208,9 @@ export async function applyChange(
       };
     }
     const version = row.version + 1;
-    params.push(version, clock.now(), userId);
+    params.push(version, clock.now(), id);
     await client.query(
-      `update preferences set ${sets.join(', ')}, version = $${params.length - 2}, updated_at = $${params.length - 1}
+      `update ${table} set ${sets.join(', ')}, version = $${params.length - 2}, updated_at = $${params.length - 1}
        where id = $${params.length}`,
       params,
     );

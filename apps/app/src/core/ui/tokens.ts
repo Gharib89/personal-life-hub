@@ -134,6 +134,8 @@ export const control = {
   segmentedInset: 3,
   hairline: 1,
   bannerEdge: 4,
+  /** The outline a resize drag in Arrange mode previews the new size with. */
+  arrangeOutline: 2,
   sheetMaxWidth: 560,
   sheetHandle: { width: 40, height: 4 },
   formMaxWidth: 480,

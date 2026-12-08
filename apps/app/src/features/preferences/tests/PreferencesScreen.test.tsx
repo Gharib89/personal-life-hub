@@ -10,6 +10,8 @@ import { render } from '../../../../test-support/render';
 
 const reloadAppAsync = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('expo', () => ({ reloadAppAsync }));
+// expo-router cannot load on Node; the screen only navigates back to the dashboard.
+vi.mock('expo-router', () => ({ useRouter: () => ({ navigate: vi.fn() }) }));
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;

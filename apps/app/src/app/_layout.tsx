@@ -22,6 +22,7 @@ export default function RootLayout() {
                   </Stack.Protected>
                   <Stack.Protected guard={signedIn}>
                     <Stack.Screen name="index" />
+                    <Stack.Screen name="preferences" />
                   </Stack.Protected>
                 </Stack>
               )}

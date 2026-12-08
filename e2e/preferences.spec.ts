@@ -32,6 +32,11 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByLabel('Password').fill(password);
   await page.getByTestId('auth-submit').click();
 
+  // Signing in lands on the dashboard; Preferences opens from it.
+  await expect(page.getByTestId('module-calendar')).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.getByTestId('open-preferences').click();
   await expect(page.getByText('Preferences', { exact: true })).toBeVisible();
   // The first sync delivered the row the backend provisioned in the browser's time zone.
   await expect(page.getByLabel('Time zone')).toHaveValue('Africa/Cairo', {

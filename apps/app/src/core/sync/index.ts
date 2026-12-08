@@ -6,4 +6,9 @@ export { useDatabase, useSyncedQuery, useSyncStatus } from './lib/hooks';
 export { localWrite } from './lib/localWrite';
 export { AppSchema } from './lib/schema';
 export { settleUploads } from './lib/uploads';
-export type { Database, PreferencesRecord } from './lib/schema';
+export type {
+  Database,
+  LayoutRecord,
+  ModuleRecord,
+  PreferencesRecord,
+} from './lib/schema';

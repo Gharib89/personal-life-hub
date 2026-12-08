@@ -70,7 +70,75 @@ export function validDisplayName(value: unknown): string | null {
   return [...trimmed].length <= 80 ? trimmed : null;
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** The Modules every account has (GLOSSARY: Module), in their default order. Later phases add theirs. */
+export const MODULES = [
+  'calendar',
+  'tasks',
+  'notes',
+  'weather',
+  'prayer_times',
+] as const;
+
+// PowerSync uploads a JSON column as its text; a JSON value is accepted as is.
+function parseJson(value: unknown): unknown {
+  if (typeof value !== 'string') return value;
+  try {
+    return JSON.parse(value);
+  } catch {
+    return undefined;
+  }
+}
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const MAX_SETTINGS_BYTES = 4096;
+
+// A Module's settings: a JSON object of at most 4 KB. Each Module's feature narrows its own keys.
+export function validModuleSettings(
+  value: unknown,
+): Record<string, unknown> | null {
+  const parsed = parseJson(value);
+  if (!isRecord(parsed)) return null;
+  return Buffer.byteLength(JSON.stringify(parsed)) <= MAX_SETTINGS_BYTES
+    ? parsed
+    : null;
+}
+
+export type LayoutItem = {
+  module: string;
+  span: number;
+  rows: number;
+  hidden: boolean;
+};
+
+const whole = (v: unknown, min: number, max: number) =>
+  typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+
+// ADR 0015: an ordered list showing or hiding each known Module at most once, each span 1-4 columns
+// and 1-8 rows. A Module's own minimum is the app's to enforce; this is the grid's outer bound.
+export function validLayoutItems(value: unknown): LayoutItem[] | null {
+  const parsed = parseJson(value);
+  if (!Array.isArray(parsed)) return null;
+  const seen = new Set<string>();
+  for (const item of parsed) {
+    if (!isRecord(item) || Object.keys(item).length !== 4) return null;
+    const { module, span, rows, hidden } = item;
+    if (
+      typeof module !== 'string' ||
+      !(MODULES as readonly string[]).includes(module) ||
+      seen.has(module) ||
+      !whole(span, 1, 4) ||
+      !whole(rows, 1, 8) ||
+      typeof hidden !== 'boolean'
+    )
+      return null;
+    seen.add(module);
+  }
+  return parsed as LayoutItem[];
+}
+
+const UUID =/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID.test(value);

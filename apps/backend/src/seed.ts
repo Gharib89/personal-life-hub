@@ -66,6 +66,8 @@ export async function resetSeed(
     await client.query('delete from applied_changes where user_id = any($1)', [
       ids,
     ]);
+    await client.query('delete from layouts where user_id = any($1)', [ids]);
+    await client.query('delete from modules where user_id = any($1)', [ids]);
     await client.query('delete from task_lists where user_id = any($1)', [ids]);
     await client.query('delete from calendars where user_id = any($1)', [ids]);
     await client.query('delete from preferences where id = any($1)', [ids]);

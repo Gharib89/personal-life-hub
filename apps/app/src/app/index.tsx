@@ -1,1 +1,1 @@
-export { default } from '../features/preferences/PreferencesScreen';
+export { default } from '../features/dashboard/DashboardScreen';
