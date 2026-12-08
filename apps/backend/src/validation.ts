@@ -1,4 +1,7 @@
-// Business-rule checks for Preferences values. Each returns the value to store
+import type { Recurrence } from './recurrence.ts';
+
+// Business-rule checks for the values the write API stores (Preferences, Task
+// Lists, Tasks and Subtasks). Each returns the value to store
 // (normalised) or null when the rule fails.
 
 // An IANA zone name the runtime knows. Returns the canonical name, or null.
@@ -180,4 +183,106 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID.test(value);
+}
+
+// A calendar date, YYYY-MM-DD, that exists.
+export function validDate(value: unknown): string | null {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value))
+    return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) &&
+    parsed.toISOString().slice(0, 10) === value
+    ? value
+    : null;
+}
+
+// A wall-clock time, HH:MM or HH:MM:SS.
+export function validTime(value: unknown): string | null {
+  return typeof value === 'string' &&
+    /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(value)
+    ? value
+    : null;
+}
+
+// An instant a device stamped, as ISO 8601 text with its offset.
+export function validInstant(value: unknown): Date | null {
+  if (
+    typeof value !== 'string' ||
+    !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(
+      value,
+    )
+  )
+    return null;
+  const parsed = new Date(value);
+  return Number.isNaN(parsed.getTime()) ? null : parsed;
+}
+
+// A Task's, Subtask's or Task List's name: trimmed, 1 to 500 characters.
+export function validTitle(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  const length = [...trimmed].length;
+  return length >= 1 && length <= 500 ? trimmed : null;
+}
+
+// A Task's notes: at most 10,000 characters; empty is none.
+export function validNotes(value: unknown): string | null {
+  return typeof value === 'string' && [...value].length <= 10_000
+    ? value
+    : null;
+}
+
+export function validPriority(
+  value: unknown,
+): 'low' | 'normal' | 'high' | null {
+  return value === 'low' || value === 'normal' || value === 'high'
+    ? value
+    : null;
+}
+
+// An order among siblings (Task Lists, Subtasks).
+export function validPosition(value: unknown): number | null {
+  return whole(value, 0, 1_000_000) ? (value as number) : null;
+}
+
+// A uuid naming another row; the write API checks the row is the User's own.
+export function validRef(value: unknown): string | null {
+  return isUuid(value) ? value.toLowerCase() : null;
+}
+
+const RULE_KEYS = new Set(['freq', 'interval', 'weekdays', 'monthlyBy', 'end']);
+
+// A Recurring Task's rule, from the shared pattern set (ADR 0008, src/recurrence.ts).
+export function validRecurrence(value: unknown): Recurrence | null {
+  const rule = parseJson(value);
+  if (!isRecord(rule) || Object.keys(rule).some((k) => !RULE_KEYS.has(k)))
+    return null;
+  const { freq, interval, weekdays, monthlyBy, end } = rule;
+  if (
+    !['daily', 'weekly', 'monthly', 'yearly'].includes(freq as string) ||
+    !whole(interval, 1, 999)
+  )
+    return null;
+  if (
+    weekdays !== undefined &&
+    (freq !== 'weekly' ||
+      !Array.isArray(weekdays) ||
+      weekdays.length === 0 ||
+      weekdays.some((d) => !whole(d, 0, 6)) ||
+      new Set(weekdays).size !== weekdays.length)
+  )
+    return null;
+  if (
+    monthlyBy !== undefined &&
+    (freq !== 'monthly' ||
+      !['date', 'weekday', 'lastWeekday'].includes(monthlyBy as string))
+  )
+    return null;
+  if (!isRecord(end)) return null;
+  const keys = Object.keys(end).length;
+  const endOk =
+    (end.type === 'never' && keys === 1) ||
+    (end.type === 'until' && keys === 2 && validDate(end.date) !== null) ||
+    (end.type === 'count' && keys === 2 && whole(end.count, 1, 999));
+  return endOk ? (rule as Recurrence) : null;
 }

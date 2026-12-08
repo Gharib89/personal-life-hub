@@ -16,6 +16,7 @@ create table public.saved_locations (
   longitude double precision not null check (longitude between -180 and 180),
   time_zone text not null,
   version integer not null default 1,
+  created_at timestamptz not null,
   updated_at timestamptz not null,
   -- The target of the Preferences' composite key below.
   unique (id, user_id)

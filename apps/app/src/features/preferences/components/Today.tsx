@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useI18n } from '../../../core/i18n';
+import { useI18n, useMinuteClock } from '../../../core/i18n';
 import { Text } from '../../../core/ui';
 
 /**
@@ -9,11 +8,7 @@ import { Text } from '../../../core/ui';
  */
 export function Today() {
   const { t, format } = useI18n();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useMinuteClock();
   return (
     <Text variant="caption" tone="textMuted" testID="today">
       {t('preferences.today', {

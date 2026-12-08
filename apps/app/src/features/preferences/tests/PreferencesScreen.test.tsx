@@ -242,6 +242,34 @@ describe('PreferencesScreen save', () => {
   });
 });
 
+describe('PreferencesScreen Default Task List', () => {
+  it('lists the Task Lists and saves the chosen one', async () => {
+    await changeRow(
+      "INSERT INTO task_lists (id, name, position, version) VALUES ('l1', 'Inbox', 0, 1), ('l2', 'Work', 1, 1)",
+    );
+    await vi.waitFor(() =>
+      expect(byTestId('default-task-list')).not.toBeNull(),
+    );
+    await act(async () => byTestId('default-task-list')?.click());
+    await vi.waitFor(() =>
+      expect(byTestId('default-task-list-option-l2')).not.toBeNull(),
+    );
+    await act(async () => byTestId('default-task-list-option-l2')?.click());
+    await pressSave();
+
+    await vi.waitFor(async () =>
+      expect(
+        (
+          await db.get<{ default_task_list_id: string | null }>(
+            'SELECT default_task_list_id FROM preferences',
+          )
+        ).default_task_list_id,
+      ).toBe('l2'),
+    );
+    await changeRow('DELETE FROM task_lists');
+  });
+});
+
 describe('PreferencesScreen language and dates', () => {
   beforeEach(async () => {
     await changeRow(

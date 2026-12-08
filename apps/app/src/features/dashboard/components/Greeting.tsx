@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { useI18n } from '../../../core/i18n';
+import { useI18n, useMinuteClock } from '../../../core/i18n';
 import { Text } from '../../../core/ui';
 import { usePreferences } from '../../preferences';
 import { greetingKey } from '../model';
@@ -11,11 +10,7 @@ import { greetingKey } from '../model';
 export function Greeting() {
   const { t, format } = useI18n();
   const { prefs } = usePreferences();
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  const now = useMinuteClock();
   const greeting = t(greetingKey(format.hour(now)));
   const name = prefs?.display_name?.trim();
   return (

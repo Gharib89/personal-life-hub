@@ -27,10 +27,19 @@ export async function localWrite<T extends keyof Database>(
 }
 
 /**
- * The one path for a new row: inserts it at version 1, the version the backend gives it on applying the
- * insert, so a write queued after it is made against the same base. The connector drops the version on upload.
+ * A new row's id, a v4 uuid made by PowerSync's SQLite `uuid()`, so a create works offline on every
+ * platform: Hermes has no `crypto.randomUUID`.
  */
-export async function localInsert<T extends keyof Database>(
+export async function newId(db: AbstractPowerSyncDatabase): Promise<string> {
+  return (await db.get<{ id: string }>('SELECT uuid() AS id')).id;
+}
+
+/**
+ * The one path for a local create: inserts the row at version 1, the version the backend gives a created
+ * row, so a later `localWrite` of it is made against that base. It uploads as a create (PowerSync's PUT)
+ * with no base; the backend sets the owner and timestamps.
+ */
+export async function localCreate<T extends keyof Database>(
   db: AbstractPowerSyncDatabase,
   table: T,
   id: string,

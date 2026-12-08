@@ -1,24 +1,36 @@
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
+import { nextRecurrence } from './recurrence.ts';
+import type { Recurrence } from './recurrence.ts';
 import {
   isUuid,
   validBaseCurrency,
   validCountry,
   validCountryCode,
+  validDate,
   validDisplayName,
   validFirstDayOfWeek,
   validHijriAdjustment,
+  validInstant,
   validLanguage,
   validLatitude,
   validLayoutItems,
   validLocationName,
   validLongitude,
   validModuleSettings,
+  validNotes,
   validPlace,
+  validPosition,
+  validPriority,
+  validRecurrence,
+  validRef,
   validSwitch,
   validTemperatureUnit,
+  validTime,
   validTimeZone,
+  validTitle,
 } from './validation.ts';
 
 export type RejectionReason =
@@ -31,6 +43,9 @@ export type RejectionReason =
   | 'unknown_field'
   | 'missing_field'
   | 'not_found'
+  | 'already_exists'
+  // The change breaks a rule between fields, such as a due time with no due date.
+  | 'breaks_rule'
   | 'invalid_display_name'
   | 'invalid_time_zone'
   | 'invalid_first_day_of_week'
@@ -43,6 +58,18 @@ export type RejectionReason =
   | 'invalid_enabled'
   | 'invalid_module_settings'
   | 'invalid_layout'
+  | 'invalid_name'
+  | 'invalid_position'
+  | 'invalid_task_list'
+  | 'invalid_task'
+  | 'invalid_title'
+  | 'invalid_notes'
+  | 'invalid_due_date'
+  | 'invalid_due_time'
+  | 'invalid_priority'
+  | 'invalid_recurrence'
+  | 'invalid_completed_at'
+  | 'invalid_completed'
   | 'invalid_default_location'
   | 'invalid_location_name'
   | 'invalid_place'
@@ -69,10 +96,12 @@ type Column = {
   reason: RejectionReason;
   // A jsonb column takes its value as JSON text: pg would send a JS array as a Postgres array.
   json?: true;
-  // Null is a value of its own here, stored without the check.
+  // null clears the column, unchecked.
   nullable?: true;
-  // The value is the id of one of the User's own rows in this table.
-  ownRowOf?: string;
+  // A create must carry it.
+  required?: true;
+  // It names a row of this table, which must be the User's own.
+  ref?: 'task_lists' | 'tasks' | 'saved_locations';
 };
 
 // Data keys are the column names PowerSync uploads.
@@ -110,22 +139,28 @@ const preferenceColumns: Column[] = [
     check: validHijriAdjustment,
     reason: 'invalid_hijri_adjustment',
   },
+  {
+    name: 'default_task_list_id',
+    check: validRef,
+    reason: 'invalid_task_list',
+    ref: 'task_lists',
+  },
   // Never back to null: once a User has a Saved Location, exactly one is the Default (ADR 0003).
   {
     name: 'default_location_id',
-    check: (v) => (isUuid(v) ? v.toLowerCase() : null),
+    check: validRef,
     reason: 'invalid_default_location',
-    ownRowOf: 'saved_locations',
+    ref: 'saved_locations',
   },
 ];
 
-type TableRule = {
+type TableSpec = {
   columns: Column[];
   owner: 'id' | 'user_id';
-  // A device may insert rows (PowerSync's PUT), each carrying every column that is not nullable.
-  insert?: true;
-  // What else a new row changes, in the same transaction.
-  inserted?: (
+  // Present when a device may create rows (PowerSync's PUT): the values every new row takes.
+  create?: Record<string, unknown>;
+  // What else creating a row changes, in the same transaction.
+  created?: (
     client: pg.PoolClient,
     id: string,
     userId: string,
@@ -133,46 +168,10 @@ type TableRule = {
   ) => Promise<unknown>;
 };
 
-// The tables a device may PATCH. Preferences is keyed by the User's own id; every other row names its
+// The tables a device may write. Preferences is keyed by the User's own id; every other row names its
 // owner in `user_id`. A Module row's key and a Layout's platform are fixed at provisioning.
-const tables: Record<string, TableRule> = {
+const tables: Record<string, TableSpec> = {
   preferences: { columns: preferenceColumns, owner: 'id' },
-  saved_locations: {
-    owner: 'user_id',
-    insert: true,
-    // The first Saved Location becomes the Default Location (ADR 0003). The version stays: no device made this
-    // change, so a Preferences change the device queued against its own copy still applies, and loses nothing,
-    // since a device that sets the Default itself means to replace this one.
-    inserted: (client, id, userId, now) =>
-      client.query(
-        `update preferences set default_location_id = $1, updated_at = $2
-         where id = $3 and default_location_id is null`,
-        [id, now, userId],
-      ),
-    columns: [
-      {
-        name: 'name',
-        check: validLocationName,
-        reason: 'invalid_location_name',
-      },
-      { name: 'place', check: validPlace, reason: 'invalid_place' },
-      {
-        name: 'country',
-        check: validCountry,
-        reason: 'invalid_country',
-        nullable: true,
-      },
-      {
-        name: 'country_code',
-        check: validCountryCode,
-        reason: 'invalid_country_code',
-        nullable: true,
-      },
-      { name: 'latitude', check: validLatitude, reason: 'invalid_latitude' },
-      { name: 'longitude', check: validLongitude, reason: 'invalid_longitude' },
-      { name: 'time_zone', check: validTimeZone, reason: 'invalid_time_zone' },
-    ],
-  },
   modules: {
     owner: 'user_id',
     columns: [
@@ -196,7 +195,147 @@ const tables: Record<string, TableRule> = {
       },
     ],
   },
+  // A device creates only Local Task Lists; Synced ones come from a Connected Account.
+  task_lists: {
+    owner: 'user_id',
+    create: { source: 'local' },
+    columns: [
+      {
+        name: 'name',
+        check: validTitle,
+        reason: 'invalid_name',
+        required: true,
+      },
+      { name: 'position', check: validPosition, reason: 'invalid_position' },
+    ],
+  },
+  tasks: {
+    owner: 'user_id',
+    create: {},
+    columns: [
+      {
+        name: 'task_list_id',
+        check: validRef,
+        reason: 'invalid_task_list',
+        required: true,
+        ref: 'task_lists',
+      },
+      {
+        name: 'title',
+        check: validTitle,
+        reason: 'invalid_title',
+        required: true,
+      },
+      { name: 'notes', check: validNotes, reason: 'invalid_notes' },
+      {
+        name: 'due_date',
+        check: validDate,
+        reason: 'invalid_due_date',
+        nullable: true,
+      },
+      {
+        name: 'due_time',
+        check: validTime,
+        reason: 'invalid_due_time',
+        nullable: true,
+      },
+      { name: 'priority', check: validPriority, reason: 'invalid_priority' },
+      {
+        name: 'recurrence',
+        check: validRecurrence,
+        reason: 'invalid_recurrence',
+        json: true,
+        nullable: true,
+      },
+      {
+        name: 'completed_at',
+        check: validInstant,
+        reason: 'invalid_completed_at',
+        nullable: true,
+      },
+    ],
+  },
+  subtasks: {
+    owner: 'user_id',
+    create: {},
+    columns: [
+      {
+        name: 'task_id',
+        check: validRef,
+        reason: 'invalid_task',
+        required: true,
+        ref: 'tasks',
+      },
+      {
+        name: 'title',
+        check: validTitle,
+        reason: 'invalid_title',
+        required: true,
+      },
+      { name: 'position', check: validPosition, reason: 'invalid_position' },
+      { name: 'completed', check: validSwitch, reason: 'invalid_completed' },
+    ],
+  },
+  saved_locations: {
+    owner: 'user_id',
+    create: {},
+    // The first Saved Location becomes the Default Location (ADR 0003). The fill keeps the Preferences
+    // version: no device made it, so a change queued against the device's copy still applies (ADR 0010).
+    created: (client, id, userId, now) =>
+      client.query(
+        `update preferences set default_location_id = $1, updated_at = $2
+         where id = $3 and default_location_id is null`,
+        [id, now, userId],
+      ),
+    columns: [
+      {
+        name: 'name',
+        check: validLocationName,
+        reason: 'invalid_location_name',
+        required: true,
+      },
+      {
+        name: 'place',
+        check: validPlace,
+        reason: 'invalid_place',
+        required: true,
+      },
+      {
+        name: 'country',
+        check: validCountry,
+        reason: 'invalid_country',
+        nullable: true,
+      },
+      {
+        name: 'country_code',
+        check: validCountryCode,
+        reason: 'invalid_country_code',
+        nullable: true,
+      },
+      {
+        name: 'latitude',
+        check: validLatitude,
+        reason: 'invalid_latitude',
+        required: true,
+      },
+      {
+        name: 'longitude',
+        check: validLongitude,
+        reason: 'invalid_longitude',
+        required: true,
+      },
+      {
+        name: 'time_zone',
+        check: validTimeZone,
+        reason: 'invalid_time_zone',
+        required: true,
+      },
+    ],
+  },
 };
+
+// Postgres' check_violation: a rule between columns the per-field checks cannot see.
+const CHECK_VIOLATION = '23514';
 
 export async function applyChange(
   pool: pg.Pool,
@@ -213,20 +352,19 @@ export async function applyChange(
       ? change.table
       : undefined;
   if (!table) return reject('unsupported_table');
-  const rule = tables[table]!;
-  const { columns, owner } = rule;
-  const inserting = change.op === 'PUT' && rule.insert === true;
-  if (change.op !== 'PATCH' && !inserting) return reject('unsupported_op');
+  const spec = tables[table]!;
+  const { columns, owner } = spec;
+  const creating = change.op === 'PUT' && spec.create !== undefined;
+  if (change.op !== 'PATCH' && !creating) return reject('unsupported_op');
   if (
     !isUuid(change.id) ||
     (owner === 'id' && change.id.toLowerCase() !== userId)
   )
     return reject('not_your_row');
   const id = change.id.toLowerCase();
-  // An insert has no version to have been made against.
   const base = change.baseVersion;
   if (
-    !inserting &&
+    !creating &&
     (typeof base !== 'number' || !Number.isInteger(base) || base < 1)
   )
     return reject('missing_base_version');
@@ -243,124 +381,190 @@ export async function applyChange(
   const data = change.data;
   if (typeof data !== 'object' || data === null || Array.isArray(data))
     return reject('malformed_request');
-  // An inserted row carries its owner, as the device wrote it locally: it can only be this User.
-  const { user_id: rowOwner, ...fields } = data as Record<string, unknown>;
-  if (inserting && rowOwner !== undefined && rowOwner !== userId)
-    return reject('not_your_row');
-  const entries = Object.entries(inserting ? fields : data);
+  const entries = Object.entries(data);
   if (entries.length === 0) return reject('no_changes');
 
-  const names: string[] = [];
-  const params: unknown[] = [];
-  const ownRows: { table: string; id: unknown; reason: RejectionReason }[] = [];
+  const values: { column: Column; value: unknown }[] = [];
   for (const [key, value] of entries) {
     const column = columns.find((c) => c.name === key);
     if (!column) return reject('unknown_field');
-    const keepNull = value === null && column.nullable === true;
-    const checked = keepNull ? null : column.check(value);
-    if (checked === null && !keepNull) return reject(column.reason);
-    if (column.ownRowOf)
-      ownRows.push({
-        table: column.ownRowOf,
-        id: checked,
-        reason: column.reason,
-      });
-    params.push(column.json ? JSON.stringify(checked) : checked);
-    names.push(column.name);
+    if (value === null && column.nullable) {
+      values.push({ column, value: null });
+      continue;
+    }
+    const checked = column.check(value);
+    if (checked === null) return reject(column.reason);
+    values.push({
+      column,
+      value: column.json ? JSON.stringify(checked) : checked,
+    });
   }
-  if (inserting && columns.some((c) => !c.nullable && !names.includes(c.name)))
+  if (
+    creating &&
+    columns.some((c) => c.required && !values.some((v) => v.column === c))
+  )
     return reject('missing_field');
 
-  if (inserting)
-    return withTransaction(pool, (client) =>
-      insertRow(client, clock, userId, table, id, names, params, changeId),
-    );
+  const now = clock.now();
+  try {
+    return await withTransaction(
+      pool,
+      async (client): Promise<ChangeResult> => {
+        // The lock comes first, so a re-send racing its original waits for it to commit and then finds it
+        // in applied_changes below, rather than reading the moved version as a Sync Conflict.
+        const found = await client.query(
+          `select version, ${owner} as owner from ${table} where id = $1 for update`,
+          [id],
+        );
+        const row = found.rows[0] as
+          { version: number; owner: string } | undefined;
 
-  const sets = names.map((name, i) => `${name} = $${i + 1}`);
-  return withTransaction(pool, async (client): Promise<ChangeResult> => {
-    const found = await client.query(
-      `select version, ${owner} as owner from ${table} where id = $1 for update`,
-      [id],
+        // A change re-sent after it was applied (the app died before PowerSync marked it uploaded) still
+        // carries its old base: answer it as applied, whatever the row's version is now (ADR 0010). It runs
+        // before the existence check, so a re-sent create is applied, not already_exists.
+        if (changeId !== undefined) {
+          const applied = await client.query(
+            'select version from applied_changes where user_id = $1 and change_id = $2',
+            [userId, changeId],
+          );
+          const recorded = applied.rows[0] as { version: number } | undefined;
+          if (recorded)
+            return {
+              status: 200,
+              body: { outcome: 'applied', version: recorded.version },
+            };
+        }
+
+        if (creating && row) return reject('already_exists');
+        if (!creating) {
+          if (!row) return reject('not_found');
+          if (row.owner !== userId) return reject('not_your_row');
+          if (row.version !== base)
+            return {
+              status: 409,
+              body: { outcome: 'sync_conflict', currentVersion: row.version },
+            };
+        }
+
+        for (const { column, value } of values) {
+          if (!column.ref || value === null) continue;
+          const own = await client.query(
+            `select 1 from ${column.ref} where id = $1 and user_id = $2`,
+            [value, userId],
+          );
+          if (own.rowCount === 0) return reject(column.reason);
+        }
+
+        let version: number;
+        if (creating) {
+          version = 1;
+          const fields: Record<string, unknown> = {
+            id,
+            user_id: userId,
+            ...spec.create,
+            ...Object.fromEntries(values.map((v) => [v.column.name, v.value])),
+            version,
+            created_at: now,
+            updated_at: now,
+          };
+          const names = Object.keys(fields);
+          await client.query(
+            `insert into ${table} (${names.join(', ')})
+           values (${names.map((_, i) => `$${i + 1}`).join(', ')})`,
+            Object.values(fields),
+          );
+          await spec.created?.(client, id, userId, now);
+        } else {
+          version = row!.version + 1;
+          const params = values.map((v) => v.value);
+          const sets = values.map((v, i) => `${v.column.name} = $${i + 1}`);
+          params.push(version, now, id);
+          await client.query(
+            `update ${table} set ${sets.join(', ')}, version = $${params.length - 2}, updated_at = $${params.length - 1}
+           where id = $${params.length}`,
+            params,
+          );
+          if (table === 'tasks') await rollRecurringTask(client, now, id);
+        }
+        if (changeId !== undefined)
+          await client.query(
+            'insert into applied_changes (user_id, change_id, version) values ($1, $2, $3)',
+            [userId, changeId, version],
+          );
+        return { status: 200, body: { outcome: 'applied', version } };
+      },
     );
-    const row = found.rows[0] as { version: number; owner: string } | undefined;
-    if (!row) return reject('not_found');
-    if (row.owner !== userId) return reject('not_your_row');
-    // A change re-sent after it was applied (the app died before PowerSync marked it uploaded) still
-    // carries its old base: answer it as applied, whatever the row's version is now (ADR 0010).
-    if (changeId !== undefined) {
-      const applied = await client.query(
-        'select version from applied_changes where user_id = $1 and change_id = $2',
-        [userId, changeId],
-      );
-      const recorded = applied.rows[0] as { version: number } | undefined;
-      if (recorded)
-        return {
-          status: 200,
-          body: { outcome: 'applied', version: recorded.version },
-        };
-    }
-    if (row.version !== base) {
-      return {
-        status: 409,
-        body: { outcome: 'sync_conflict', currentVersion: row.version },
-      };
-    }
-    for (const own of ownRows) {
-      const mine = await client.query(
-        `select 1 from ${own.table} where id = $1 and user_id = $2`,
-        [own.id, userId],
-      );
-      if (mine.rowCount === 0) return reject(own.reason);
-    }
-    const version = row.version + 1;
-    params.push(version, clock.now(), id);
-    await client.query(
-      `update ${table} set ${sets.join(', ')}, version = $${params.length - 2}, updated_at = $${params.length - 1}
-       where id = $${params.length}`,
-      params,
-    );
-    if (changeId !== undefined)
-      await client.query(
-        'insert into applied_changes (user_id, change_id, version) values ($1, $2, $3)',
-        [userId, changeId, version],
-      );
-    return { status: 200, body: { outcome: 'applied', version } };
-  });
+  } catch (err) {
+    if ((err as { code?: unknown }).code === CHECK_VIOLATION)
+      return reject('breaks_rule');
+    throw err;
+  }
 }
 
-// A device's new row, at version 1. Sent again after it was applied, it is answered as applied with the
-// row's version and writes nothing; an id another User's row holds is not this User's to take.
-async function insertRow(
+/**
+ * Once a completed Recurring Task has no next Task yet, creates it at the rule's next due date on the
+ * same Task List, with the same Subtasks uncompleted (GLOSSARY: Recurring Task). Recording it in
+ * next_task_id under the row lock is what makes it exactly one, however often the Task is completed.
+ */
+async function rollRecurringTask(
   client: pg.PoolClient,
-  clock: Clock,
-  userId: string,
-  table: string,
+  now: Date,
   id: string,
-  names: string[],
-  params: unknown[],
-  changeId: string | undefined,
-): Promise<ChangeResult> {
-  const found = await client.query(
-    `select version, user_id from ${table} where id = $1 for update`,
+): Promise<void> {
+  const { rows } = await client.query(
+    `select user_id, task_list_id, title, notes, to_char(due_date, 'YYYY-MM-DD') as due_date,
+            due_time, priority, recurrence, completed_at, next_task_id
+     from tasks where id = $1`,
     [id],
   );
-  const row = found.rows[0] as { version: number; user_id: string } | undefined;
-  if (row)
-    return row.user_id === userId
-      ? { status: 200, body: { outcome: 'applied', version: row.version } }
-      : reject('not_your_row');
-  const now = clock.now();
-  const values = [id, userId, ...params];
+  const task = rows[0] as {
+    user_id: string;
+    task_list_id: string;
+    title: string;
+    notes: string;
+    due_date: string | null;
+    due_time: string | null;
+    priority: string;
+    recurrence: Recurrence | null;
+    completed_at: Date | null;
+    next_task_id: string | null;
+  };
+  if (
+    !task.completed_at ||
+    !task.recurrence ||
+    !task.due_date ||
+    task.next_task_id
+  )
+    return;
+  const next = nextRecurrence(task.recurrence, task.due_date);
+  if (!next) return;
+
+  const nextId = randomUUID();
   await client.query(
-    `insert into ${table} (id, user_id, ${names.join(', ')}, version, updated_at)
-     values (${values.map((_, i) => `$${i + 1}`).join(', ')}, 1, $${values.length + 1})`,
-    [...values, now],
+    `insert into tasks (id, user_id, task_list_id, title, notes, due_date, due_time, priority,
+                        recurrence, version, created_at, updated_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, 1, $10, $10)`,
+    [
+      nextId,
+      task.user_id,
+      task.task_list_id,
+      task.title,
+      task.notes,
+      next.dueDate,
+      task.due_time,
+      task.priority,
+      JSON.stringify(next.rule),
+      now,
+    ],
   );
-  await tables[table]!.inserted?.(client, id, userId, now);
-  if (changeId !== undefined)
-    await client.query(
-      'insert into applied_changes (user_id, change_id, version) values ($1, $2, $3)',
-      [userId, changeId, 1],
-    );
-  return { status: 200, body: { outcome: 'applied', version: 1 } };
+  await client.query(
+    `insert into subtasks (id, user_id, task_id, title, position, completed, version, created_at, updated_at)
+     select gen_random_uuid(), user_id, $1, title, position, false, 1, $2, $2
+     from subtasks where task_id = $3`,
+    [nextId, now, id],
+  );
+  await client.query('update tasks set next_task_id = $1 where id = $2', [
+    nextId,
+    id,
+  ]);
 }

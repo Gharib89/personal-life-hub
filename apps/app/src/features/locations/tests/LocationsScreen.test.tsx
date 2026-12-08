@@ -156,7 +156,6 @@ describe('LocationsScreen', () => {
         table: 'saved_locations',
         op: 'PUT',
         data: {
-          user_id: 'u1',
           name: 'Work',
           place: 'Sheikh Zayed',
           country: 'Egypt',

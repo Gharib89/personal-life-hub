@@ -34,6 +34,8 @@ afterEach(async () => {
   await pool.query('delete from applied_changes');
   await pool.query('delete from layouts');
   await pool.query('delete from modules');
+  await pool.query('delete from subtasks');
+  await pool.query('delete from tasks');
   await pool.query('delete from task_lists');
   await pool.query('delete from calendars');
   await pool.query('delete from preferences');
@@ -56,6 +58,8 @@ async function personaSnapshot() {
       'select * from saved_locations where user_id = $1 order by name',
       [id],
     ),
+    tasks: await rows('select * from tasks where user_id = $1', [id]),
+    subtasks: await rows('select * from subtasks where user_id = $1', [id]),
   };
 }
 
@@ -81,7 +85,45 @@ describe('seed', () => {
     });
     expect(s.preferences[0].updated_at.toISOString()).toBe(START);
     expect(s.calendars).toHaveLength(1);
-    expect(s.taskLists).toHaveLength(1);
+    expect(s.taskLists.map((l) => l.name).sort()).toEqual([
+      'Home',
+      'Tasks',
+      'Work',
+    ]);
+  });
+
+  it('adds Task Lists Home and Work with 8 Tasks: 2 overdue, 3 due today, 1 Recurring, 1 with Subtasks', async () => {
+    // 23:30 UTC is already the next day in Cairo.
+    clock.set(new Date('2026-12-03T23:30:00Z'));
+    await seed(pool, clock);
+    const today = '2026-12-04';
+    const tasks = await rows(
+      `select t.id, l.name as list, to_char(t.due_date, 'YYYY-MM-DD') as due, t.recurrence,
+              t.completed_at
+       from tasks t join task_lists l on l.id = t.task_list_id
+       where t.user_id = $1`,
+      [PERSONA.id],
+    );
+    expect(tasks).toHaveLength(8);
+    expect(new Set(tasks.map((t) => t.list))).toEqual(
+      new Set(['Home', 'Work']),
+    );
+    expect(tasks.filter((t) => t.due !== null && t.due < today)).toHaveLength(
+      2,
+    );
+    expect(tasks.filter((t) => t.due === today)).toHaveLength(3);
+    expect(tasks.filter((t) => t.recurrence !== null)).toHaveLength(1);
+    expect(tasks.every((t) => t.completed_at === null)).toBe(true);
+    const withSubtasks = await rows(
+      'select distinct task_id from subtasks where user_id = $1',
+      [PERSONA.id],
+    );
+    expect(withSubtasks).toHaveLength(1);
+    const [prefs] = await rows(
+      'select l.name from preferences p join task_lists l on l.id = p.default_task_list_id where p.id = $1',
+      [PERSONA.id],
+    );
+    expect(prefs.name).toBe('Home');
   });
 
   it('adds Home in Nasr City and Work in Sheikh Zayed, with Home as the Default Location', async () => {
@@ -165,8 +207,8 @@ describe('resetSeed', () => {
       [randomUUID(), PERSONA.id, START],
     );
     await pool.query(
-      `insert into saved_locations (id, user_id, name, place, latitude, longitude, time_zone, updated_at)
-       values ($1, $2, 'Added in the demo', 'Giza', 30, 31.2, 'Africa/Cairo', $3)`,
+      `insert into saved_locations (id, user_id, name, place, latitude, longitude, time_zone, created_at, updated_at)
+       values ($1, $2, 'Added in the demo', 'Giza', 30, 31.2, 'Africa/Cairo', $3, $3)`,
       [randomUUID(), PERSONA.id, START],
     );
     const other = randomUUID();

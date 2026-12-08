@@ -84,7 +84,7 @@ describe('adding a Saved Location', () => {
   it('stores the place found by search and stamps the Clock time', async () => {
     const u = await newUser();
     s.clock.set(new Date('2026-12-05T10:00:00Z'));
-    const { res, id } = await put(u, { ...cairo, user_id: u.sub });
+    const { res, id } = await put(u, cairo);
     s.clock.set(new Date('2026-12-03T07:00:00Z'));
 
     expect(res.status).toBe(200);
@@ -146,17 +146,13 @@ describe('adding a Saved Location', () => {
     });
   });
 
-  it('answers the same insert sent again as applied and stores it once', async () => {
+  it('answers the same create sent again as applied, and another create of that id as already_exists', async () => {
     const u = await newUser();
     const id = randomUUID();
     await put(u, cairo, id, { changeId: 'db-1:1' });
     const again = await put(u, cairo, id, { changeId: 'db-1:1' });
     expect(await again.res.json()).toEqual({ outcome: 'applied', version: 1 });
-    const repeat = await put(u, cairo, id);
-    expect(await repeat.res.json()).toEqual({
-      outcome: 'applied',
-      version: 1,
-    });
+    await rejected((await put(u, cairo, id)).res, 'already_exists');
     expect(await locations(u.sub)).toHaveLength(1);
   });
 
@@ -165,15 +161,15 @@ describe('adding a Saved Location', () => {
     const bob = await newUser();
     const { id } = await put(ann, cairo);
     const { res } = await put(bob, { ...cairo, name: 'Mine now' }, id);
-    await rejected(res, 'not_your_row');
+    await rejected(res, 'already_exists');
     expect((await locations(ann.sub))[0].name).toBe('Home');
   });
 
-  it('refuses a row naming another User as its owner', async () => {
+  it('refuses a row naming its owner, which the backend sets', async () => {
     const ann = await newUser();
     const bob = await newUser();
     const { res } = await put(ann, { ...cairo, user_id: bob.sub });
-    await rejected(res, 'not_your_row');
+    await rejected(res, 'unknown_field');
     expect(await locations(bob.sub)).toHaveLength(0);
   });
 

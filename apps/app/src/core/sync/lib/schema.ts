@@ -13,6 +13,7 @@ const preferences = new Table(
     language: column.text,
     hijri_display: column.integer,
     hijri_adjustment: column.integer,
+    default_task_list_id: column.text,
     default_location_id: column.text,
     version: column.integer,
     updated_at: column.text,
@@ -29,13 +30,54 @@ const calendars = new Table({
   created_at: column.text,
 });
 
-const task_lists = new Table({
-  user_id: column.text,
-  name: column.text,
-  source: column.text,
-  version: column.integer,
-  created_at: column.text,
-});
+const task_lists = new Table(
+  {
+    user_id: column.text,
+    name: column.text,
+    source: column.text,
+    position: column.integer,
+    version: column.integer,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+// due_date is YYYY-MM-DD and due_time HH:MM:SS, both in the User's time zone; recurrence is the rule as
+// JSON text (ADR 0008); completed_at is an ISO instant. next_task_id is the backend's, set when a
+// completed Recurring Task created its next Task.
+const tasks = new Table(
+  {
+    user_id: column.text,
+    task_list_id: column.text,
+    title: column.text,
+    notes: column.text,
+    due_date: column.text,
+    due_time: column.text,
+    priority: column.text,
+    recurrence: column.text,
+    completed_at: column.text,
+    next_task_id: column.text,
+    version: column.integer,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+const subtasks = new Table(
+  {
+    user_id: column.text,
+    task_id: column.text,
+    title: column.text,
+    position: column.integer,
+    completed: column.integer,
+    version: column.integer,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
 
 // One row per Module for the whole account; `settings` is the Module's settings as JSON text.
 const modules = new Table(
@@ -80,12 +122,17 @@ export const AppSchema = new Schema({
   preferences,
   calendars,
   task_lists,
+  tasks,
+  subtasks,
   modules,
   layouts,
   saved_locations,
 });
 export type Database = (typeof AppSchema)['types'];
 export type PreferencesRecord = Database['preferences'];
+export type TaskListRecord = Database['task_lists'];
+export type TaskRecord = Database['tasks'];
+export type SubtaskRecord = Database['subtasks'];
 export type ModuleRecord = Database['modules'];
 export type LayoutRecord = Database['layouts'];
 export type SavedLocationRecord = Database['saved_locations'];

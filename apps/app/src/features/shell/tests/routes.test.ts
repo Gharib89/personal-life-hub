@@ -23,8 +23,13 @@ describe('the routes', () => {
     );
   });
 
-  it('has a screen in the shell group for every destination but Home', () => {
-    for (const d of DESTINATIONS.filter((d) => d.key !== 'home'))
+  it('has a screen in the shell group for every destination but Home: its feature own, else a placeholder', () => {
+    expect(source('(shell)/tasks.tsx')).toContain(
+      "export { default } from '../../features/tasks/TasksScreen'",
+    );
+    for (const d of DESTINATIONS.filter(
+      (d) => d.key !== 'home' && d.key !== 'tasks',
+    ))
       expect(source(`(shell)/${d.key}.tsx`)).toContain(
         'features/shell/PlaceholderScreens',
       );

@@ -1,5 +1,5 @@
 import type { AbstractPowerSyncDatabase } from '@powersync/common';
-import { localInsert, localWrite } from '../../../core/sync';
+import { localCreate, localWrite, newId } from '../../../core/sync';
 import type { FoundPlace } from '../model';
 
 /** The User's Saved Locations, by name. */
@@ -11,19 +11,16 @@ export const defaultLocationQuery =
   'SELECT id, default_location_id FROM preferences LIMIT 1';
 
 /**
- * A new Saved Location, inserted locally and uploaded as the device's insert. A position with no place name
+ * A new Saved Location, created locally and uploaded as the device's create. A position with no place name
  * takes the User's name for it. The backend makes the first one the Default Location, which reaches the
  * device with the next download.
  */
 export async function addSavedLocation(
   db: AbstractPowerSyncDatabase,
-  userId: string,
   name: string,
   place: FoundPlace,
 ): Promise<void> {
-  const { id } = await db.get<{ id: string }>('SELECT uuid() AS id');
-  await localInsert(db, 'saved_locations', id, {
-    user_id: userId,
+  await localCreate(db, 'saved_locations', await newId(db), {
     name: name.trim(),
     place: place.place ?? name.trim(),
     country: place.country,

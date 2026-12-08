@@ -19,7 +19,7 @@ ADR 0013 (`docs/adr/0013-the-expo-app-is-sliced-by-feature-over-a-small-core.md`
 - While one schema lists every table, a feature's tables live in `core/sync`'s schema; `data/` holds the repository and its SQL.
 - A `core/` area imports another only through its entry points; where two need each other (sync needs the token, sign-out stops sync), one takes the other's function as a parameter.
 - Only `data/` folders and `core/sync` import PowerSync (its packages or the database module); the SQL lives in `data/`, the React hooks wrapping `@powersync/react` in `core/sync`; a repository takes the database as a parameter.
-- Every local write goes through `localWrite` in `core/sync`, which applies the version bump, and every new row through `localInsert`, which starts it at version 1.
+- Every local write goes through `localWrite` in `core/sync`, which applies the version bump; every local create goes through `localCreate`, with its id from `newId`.
 - Only `core/auth` imports Supabase; only `core/api` calls `fetch` (`globalThis.fetch` and `window.fetch` included).
 - No context provider of the app's own for the database or the auth client until a test needs one; PowerSync's own `PowerSyncContext` is mounted by a provider component `core/sync` exports.
 - The backend owns business rules; the app keeps no copy of them.

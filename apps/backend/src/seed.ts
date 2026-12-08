@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import { provisionUser } from './account.ts';
 import type { Clock } from './clock/clock.ts';
@@ -68,6 +69,8 @@ export async function resetSeed(
     ]);
     await client.query('delete from layouts where user_id = any($1)', [ids]);
     await client.query('delete from modules where user_id = any($1)', [ids]);
+    await client.query('delete from subtasks where user_id = any($1)', [ids]);
+    await client.query('delete from tasks where user_id = any($1)', [ids]);
     await client.query('delete from task_lists where user_id = any($1)', [ids]);
     await client.query('delete from calendars where user_id = any($1)', [ids]);
     await client.query('delete from preferences where id = any($1)', [ids]);
@@ -109,8 +112,7 @@ const SAVED_LOCATIONS = [
 ] as const;
 
 async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
-  const now = clock.now();
-  const { created } = await provisionUser(client, now, PERSONA.id, {
+  const { created } = await provisionUser(client, clock.now(), PERSONA.id, {
     displayName: PERSONA.displayName,
     timeZone: PERSONA.timeZone,
     firstDayOfWeek: 6, // Saturday
@@ -121,11 +123,17 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
     hijriDisplay: true,
   });
   if (!created) return;
+  await seedTasks(client, clock);
+  await seedLocations(client, clock);
+}
+
+async function seedLocations(client: pg.PoolClient, clock: Clock) {
+  const now = clock.now();
   for (const l of SAVED_LOCATIONS)
     await client.query(
-      `insert into saved_locations
-         (id, user_id, name, place, country, country_code, latitude, longitude, time_zone, version, updated_at)
-       values ($1, $2, $3, $4, 'Egypt', 'EG', $5, $6, $7, 1, $8)`,
+      `insert into saved_locations (id, user_id, name, place, country, country_code, latitude, longitude,
+                                    time_zone, version, created_at, updated_at)
+       values ($1, $2, $3, $4, 'Egypt', 'EG', $5, $6, $7, 1, $8, $8)`,
       [
         l.id,
         PERSONA.id,
@@ -141,6 +149,73 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
     'update preferences set default_location_id = $1 where id = $2',
     [SAVED_LOCATIONS[0].id, PERSONA.id],
   );
+}
+
+// Task Lists Home and Work with 8 Tasks: 2 overdue, 3 due today, 1 Recurring and 1 with Subtasks (#42).
+// Home becomes the Default Task List.
+async function seedTasks(client: pg.PoolClient, clock: Clock): Promise<void> {
+  const now = clock.now();
+  const { today } = seedDay(clock);
+  const day = (offset: number) => {
+    const [y, m, d] = today.split('-').map(Number) as [number, number, number];
+    return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+  };
+  const lists = { Home: randomUUID(), Work: randomUUID() };
+  for (const [position, [name, id]] of Object.entries(lists).entries())
+    await client.query(
+      `insert into task_lists (id, user_id, name, source, position, version, created_at, updated_at)
+       values ($1, $2, $3, 'local', $4, 1, $5, $5)`,
+      [id, PERSONA.id, name, position + 1, now],
+    );
+  await client.query(
+    'update preferences set default_task_list_id = $1 where id = $2',
+    [lists.Home, PERSONA.id],
+  );
+
+  const weekly = { freq: 'weekly', interval: 1, end: { type: 'never' } };
+  const tasks: [
+    keyof typeof lists,
+    string,
+    number | null,
+    string | null,
+    string,
+    object | null,
+  ][] = [
+    ['Home', 'Pay the electricity bill', -2, null, 'high', null],
+    ['Home', 'Water the plants', 0, '08:00', 'normal', weekly],
+    ['Home', 'Buy groceries', 0, null, 'normal', null],
+    ['Home', 'Call grandmother', 2, '19:00', 'normal', null],
+    ['Work', 'Send the quarterly report', -1, null, 'high', null],
+    ['Work', 'Review pull requests', 0, '11:00', 'normal', null],
+    ['Work', 'Plan the team offsite', 5, null, 'low', null],
+    ['Work', 'Read the design brief', null, null, 'low', null],
+  ];
+  const ids: Record<string, string> = {};
+  for (const [list, title, offset, time, priority, rule] of tasks) {
+    ids[title] = randomUUID();
+    await client.query(
+      `insert into tasks (id, user_id, task_list_id, title, due_date, due_time, priority, recurrence,
+                          version, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, 1, $9, $9)`,
+      [
+        ids[title],
+        PERSONA.id,
+        lists[list],
+        title,
+        offset === null ? null : day(offset),
+        time,
+        priority,
+        rule && JSON.stringify(rule),
+        now,
+      ],
+    );
+  }
+  for (const [position, title] of ['Milk', 'Bread', 'Eggs'].entries())
+    await client.query(
+      `insert into subtasks (id, user_id, task_id, title, position, completed, version, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, false, 1, $6, $6)`,
+      [randomUUID(), PERSONA.id, ids['Buy groceries'], title, position, now],
+    );
 }
 
 export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
