@@ -32,12 +32,14 @@ export function Menu({
   const { colors, space, radius, control, elevation } = useTheme();
   const rtl = useIsRTL();
   const { width: windowWidth } = useWindowDimensions();
-  const [box, setBox] = useState<Box>({ x: 0, y: 0, width: 0, height: 0 });
+  // Null until the trigger is measured, so the panel never draws a frame at a stale or zeroed position.
+  const [box, setBox] = useState<Box | null>(null);
   useEffect(() => {
-    if (visible)
-      anchor.current?.measureInWindow((x, y, width, height) =>
-        setBox({ x, y, width, height }),
-      );
+    if (!visible) return;
+    anchor.current?.measureInWindow((x, y, width, height) =>
+      setBox({ x, y, width, height }),
+    );
+    return () => setBox(null);
   }, [visible, anchor]);
   return (
     <Modal visible={visible} transparent onRequestClose={onClose}>
@@ -47,26 +49,28 @@ export function Menu({
         onPress={onClose}
         style={{ flex: 1 }}
       />
-      <View
-        role="menu"
-        aria-label={title}
-        style={{
-          position: 'absolute',
-          top: box.y + box.height + space.xs,
-          end: rtl ? box.x : windowWidth - box.x - box.width,
-          minWidth: control.menuMinWidth,
-          backgroundColor: colors.surface,
-          borderWidth: control.hairline,
-          borderColor: colors.border,
-          borderRadius: radius.md,
-          boxShadow: elevation.card,
-          padding: space.sm,
-          gap: space.xs,
-        }}
-      >
-        <Text variant="heading">{title}</Text>
-        {children}
-      </View>
+      {box ? (
+        <View
+          role="menu"
+          aria-label={title}
+          style={{
+            position: 'absolute',
+            top: box.y + box.height + space.xs,
+            end: rtl ? box.x : windowWidth - box.x - box.width,
+            minWidth: control.menuMinWidth,
+            backgroundColor: colors.surface,
+            borderWidth: control.hairline,
+            borderColor: colors.border,
+            borderRadius: radius.md,
+            boxShadow: elevation.card,
+            padding: space.sm,
+            gap: space.xs,
+          }}
+        >
+          <Text variant="heading">{title}</Text>
+          {children}
+        </View>
+      ) : null}
     </Modal>
   );
 }

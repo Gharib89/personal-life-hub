@@ -392,7 +392,13 @@ describe('navigation', () => {
 
   it('Menu shows its title and content only while visible, and its scrim closes it', async () => {
     const onClose = vi.fn();
-    const anchor = { current: null };
+    const anchor = {
+      current: {
+        measureInWindow: (
+          cb: (x: number, y: number, w: number, h: number) => void,
+        ) => cb(100, 50, 80, 40),
+      },
+    } as never;
     await render(
       <Menu visible={false} anchor={anchor} onClose={onClose} title="Create">
         <Text>Event</Text>
@@ -420,6 +426,43 @@ describe('navigation', () => {
     ).toBe('Close');
     await click(byTestId(document.body, 'menu-scrim'));
     expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('Menu draws no panel until its trigger is measured, on every open', async () => {
+    let measured: (() => void) | undefined;
+    const anchor = {
+      current: {
+        measureInWindow: (
+          cb: (x: number, y: number, w: number, h: number) => void,
+        ) => {
+          measured = () => cb(100, 50, 80, 40);
+        },
+      },
+    } as never;
+    const panel = () => document.querySelector('[role="menu"]');
+    let setVisible: (visible: boolean) => void = () => {};
+    function Host() {
+      const [visible, set] = useState(true);
+      setVisible = set;
+      return (
+        <Menu
+          visible={visible}
+          anchor={anchor}
+          onClose={() => {}}
+          title="Create"
+        />
+      );
+    }
+    await render(<Host />);
+    expect(panel()).toBeNull();
+    await act(async () => measured?.());
+    expect(panel()).not.toBeNull();
+    // Reopened, it waits for a fresh measure rather than drawing at the last position.
+    await act(async () => setVisible(false));
+    await act(async () => setVisible(true));
+    expect(panel()).toBeNull();
+    await act(async () => measured?.());
+    expect(panel()).not.toBeNull();
   });
 
   it('Menu sits under its trigger, on the trigger end edge: the window edge in left-to-right, the trigger start in right-to-left', async () => {

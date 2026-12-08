@@ -294,6 +294,8 @@ describe('DashboardScreen controls by width', () => {
     await setViewportWidth(390);
     expect(inDocument('arrange')?.textContent).toBe('');
     expect(inDocument('arrange')?.getAttribute('aria-label')).toBe('Arrange');
+    // Beside the range, with no spacer pushing it to the row end.
+    expect(inDocument('range')?.nextElementSibling).toBe(inDocument('arrange'));
     expect(inDocument('add')?.textContent).toBe('');
     expect(inDocument('add')?.getAttribute('aria-label')).toBe('Add');
 
@@ -309,7 +311,8 @@ describe('DashboardScreen controls by width', () => {
     await setViewportWidth(1280);
     await vi.waitFor(() => expect(shownModules()).not.toContain('calendar'));
     await press('add');
+    // The menu draws once Add is measured.
+    await vi.waitFor(() => expect(inDocument('create-tasks')).not.toBeNull());
     expect(inDocument('create-calendar')).toBeNull();
-    expect(inDocument('create-tasks')).not.toBeNull();
   });
 });

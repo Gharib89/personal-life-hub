@@ -85,8 +85,8 @@ export default function DashboardScreen() {
               { value: 'month', label: t('dashboard.month') },
             ]}
           />
-          {/* Grows to push the buttons to the end. */}
-          <View style={{ flexGrow: 1 }} />
+          {/* From 768 px, grows to push the buttons to the end; below it, Arrange sits beside the range. */}
+          {compact ? null : <View style={{ flexGrow: 1 }} />}
           <Button
             kind={arranging ? 'primary' : 'ghost'}
             icon="grid"
