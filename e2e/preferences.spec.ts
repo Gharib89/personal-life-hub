@@ -61,7 +61,16 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
     .boundingBox();
   expect(label!.x).toBeGreaterThan(switchRow!.x + 20);
 
-  // Back returns to the tab Preferences was opened from: Home, with its Modules.
+  // Back returns to the tab Preferences was opened from. The tab stays mounted under Preferences, so its own
+  // content is visible either way: what proves the return is Preferences gone and the tab's URL.
   await page.getByTestId('back').click();
-  await expect(page.getByTestId('module-calendar')).toBeVisible();
+  await expect(page.getByTestId('back')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/$/);
+  await page.getByTestId('nav-calendar').click();
+  await expect(page).toHaveURL(/\/calendar$/);
+  await page.getByTestId('open-preferences').click();
+  await expect(page.getByTestId('back')).toBeVisible();
+  await page.getByTestId('back').click();
+  await expect(page.getByTestId('back')).toHaveCount(0);
+  await expect(page).toHaveURL(/\/calendar$/);
 });
