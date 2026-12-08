@@ -17,6 +17,18 @@ export function saveModuleEnabled(
   return localWrite(db, 'modules', id, { enabled: enabled ? 1 : 0 });
 }
 
+/** One Layout's stored items text as it is now, which may be ahead of what the screen last rendered. */
+export async function readLayoutItems(
+  db: AbstractPowerSyncDatabase,
+  id: string,
+): Promise<string | null> {
+  const row = await db.getOptional<{ items: string | null }>(
+    'SELECT items FROM layouts WHERE id = ?',
+    [id],
+  );
+  return row?.items ?? null;
+}
+
 /** Writes one platform's Layout; the connector uploads it with the row's version as its base. */
 export function saveLayout(
   db: AbstractPowerSyncDatabase,

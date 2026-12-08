@@ -117,6 +117,23 @@ describe('DashboardScreen', () => {
     expect(await layout('mobile')).toEqual({ items: MOBILE, version: 1 });
   });
 
+  it('keeps both of two arranging actions made before the first one shows', async () => {
+    await press('arrange');
+    await act(async () => {
+      inDocument('later-calendar')?.click();
+      inDocument('hide-notes')?.click();
+    });
+    await vi.waitFor(() =>
+      expect(shownModules()).toEqual([
+        'tasks',
+        'calendar',
+        'weather',
+        'prayer_times',
+      ]),
+    );
+    expect((await layout('web')).version).toBe(3);
+  });
+
   it('removes a Module so that adding it back puts it last', async () => {
     await press('arrange');
     await press('remove-calendar');

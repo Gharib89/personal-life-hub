@@ -37,7 +37,9 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
     timeout: 30_000,
   });
   await page.getByTestId('open-preferences').click();
-  await expect(page.getByText('Preferences', { exact: true })).toBeVisible();
+  // The dashboard stays mounted beneath Preferences, so its own button also reads "Preferences": look for
+  // the control only the Preferences screen has.
+  await expect(page.getByTestId('open-dashboard')).toBeVisible();
   // The first sync delivered the row the backend provisioned in the browser's time zone.
   await expect(page.getByLabel('Time zone')).toHaveValue('Africa/Cairo', {
     timeout: 30_000,
@@ -48,7 +50,7 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByRole('combobox', { name: 'Language' }).click();
   await page.getByRole('option', { name: 'العربية' }).click();
   await page.getByTestId('save').click();
-  await expect(page.getByText('التفضيلات', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('open-dashboard')).toHaveText(/الرئيسية/);
   // The switch's role sits on its whole row, label and track together.
   const switchRow = await page.getByTestId('hijri').boundingBox();
   const label = await page

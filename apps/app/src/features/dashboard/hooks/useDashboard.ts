@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Platform } from 'react-native';
 import { useDatabase, useSyncedQuery } from '../../../core/sync';
 import {
   layoutsQuery,
   modulesQuery,
+  readLayoutItems,
   saveLayout,
   saveModuleEnabled,
 } from '../data/dashboardRepository';
@@ -32,6 +33,7 @@ export type Dashboard = {
 /** The account's Modules and this platform's Layout, and the writes that change them. */
 export function useDashboard(): Dashboard {
   const db = useDatabase();
+  const writes = useRef<Promise<void>>(Promise.resolve());
   const modules = useSyncedQuery<ModuleRecord>(modulesQuery);
   const layouts = useSyncedQuery<LayoutRecord>(layoutsQuery);
   const layout = layouts.find((l) => l.platform === platformOf(Platform.OS));
@@ -56,11 +58,18 @@ export function useDashboard(): Dashboard {
     enabled,
     shown,
     hidden,
-    act: async (action) => {
-      if (!layout) return;
-      const next = applyLayoutAction(items, enabled, action);
-      // An action that changes nothing writes nothing (see applyLayoutAction).
-      if (next !== items) await saveLayout(db, layout.id, next);
+    act: (action) => {
+      if (!layout) return Promise.resolve();
+      // One action at a time, each on the stored items, so a second tap before the first one renders builds on
+      // it instead of overwriting it with the items this render saw.
+      const write = writes.current.then(async () => {
+        const stored = parseItems(await readLayoutItems(db, layout.id));
+        const next = applyLayoutAction(stored, enabled, action);
+        // An action that changes nothing writes nothing (see applyLayoutAction).
+        if (next !== stored) await saveLayout(db, layout.id, next);
+      });
+      writes.current = write.catch(() => {});
+      return write;
     },
     setEnabled: async (module, on) => {
       const row = modules.find((m) => m.module === module);
