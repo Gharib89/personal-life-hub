@@ -149,7 +149,7 @@ One of the app's top-level screens the navigation leads to: Home, Calendar, Task
 _Avoid_: Tab, page (for the screen)
 
 **Saved Location**:
-A named place the User keeps once and every Module that needs a place reads. Exactly one is the **Default Location**. No Module follows the device's live position; when allowed, it only fills in a new Saved Location.
+A named place the User keeps once and every Module that needs a place reads, found by place-name search (name, country, coordinates, time zone). Exactly one is the **Default Location**: the first one the User keeps, until they choose another. No Module follows the device's live position; when allowed, it only fills in a new Saved Location.
 _Avoid_: City, place, address
 
 ## Weather
