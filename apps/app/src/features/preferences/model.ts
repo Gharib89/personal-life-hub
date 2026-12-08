@@ -16,7 +16,7 @@ export type Draft = {
   language: Language;
   hijriDisplay: boolean;
   hijriAdjustment: string;
-  /** A Task List id, empty when none is chosen. */
+  /** A Task List id; empty only while the row has none, since the form offers only the User's Task Lists. */
   defaultTaskList: string;
 };
 
@@ -58,7 +58,6 @@ export function toRow(edits: Partial<Draft>): PreferencesValues {
     if (typeof fieldValue === 'boolean') return fieldValue ? 1 : 0;
     if (key === 'firstDay' || key === 'hijriAdjustment')
       return fieldValue.trim() === '' ? null : Number(fieldValue);
-    if (key === 'defaultTaskList') return fieldValue === '' ? null : fieldValue;
     return fieldValue;
   };
   return Object.fromEntries(
