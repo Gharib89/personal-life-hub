@@ -57,6 +57,36 @@ export function ruleFor(freq: RuleFreq, interval: number): string | null {
   return JSON.stringify({ freq, interval, end: { type: 'never' } });
 }
 
+/** The interval of a stored recurrence; 1 when there is no rule or it does not read. */
+export function ruleInterval(recurrence: string | null): number {
+  try {
+    const { interval } = JSON.parse(recurrence ?? '') as { interval?: unknown };
+    return typeof interval === 'number' && interval >= 1 ? interval : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/**
+ * The position writes that move the Task List `id` by `delta` places (-1 earlier, 1 later) in `lists`, which
+ * are in display order. Every list that changes place gets its index as its position, so lists that shared a
+ * position are told apart. Empty when `id` is already at that end.
+ */
+export function moveList(
+  lists: TaskListRecord[],
+  id: string,
+  delta: -1 | 1,
+): { id: string; position: number }[] {
+  const from = lists.findIndex((l) => l.id === id);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= lists.length) return [];
+  const order = [...lists];
+  [order[from], order[to]] = [order[to], order[from]];
+  return order.flatMap((l, position) =>
+    l.position === position ? [] : [{ id: l.id, position }],
+  );
+}
+
 /** The frequency of a stored recurrence; none when there is no rule or it does not read. */
 export function ruleFreq(recurrence: string | null): RuleFreq {
   if (!recurrence) return 'none';

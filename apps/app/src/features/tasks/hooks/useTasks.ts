@@ -12,9 +12,9 @@ import type {
 } from '../model';
 
 /**
- * The User's Task Lists, Tasks and Subtasks, the Task views for the User's today (their Preferences time zone,
- * else the device's), the Default Task List (the Preference, else the first list), and the writes bound to the
- * database.
+ * The User's Task Lists, Tasks and Subtasks, the Task views for the User's `today` (YYYY-MM-DD, in their
+ * Preferences time zone, else the device's), the Default Task List (the Preference, else the first list), and
+ * the writes bound to the database.
  */
 export function useTasks() {
   const db = useDatabase();
@@ -30,6 +30,7 @@ export function useTasks() {
   return {
     lists,
     tasks,
+    today,
     subtasksFor: (taskId: string) =>
       subtasks.filter((s) => s.task_id === taskId),
     views,
@@ -53,3 +54,6 @@ export function useTasks() {
       repo.setSubtaskCompleted(db, id, done),
   };
 }
+
+/** What `useTasks` returns, for the components a screen hands it to. */
+export type Tasks = ReturnType<typeof useTasks>;

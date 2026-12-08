@@ -37,6 +37,19 @@ describe('times and the time zone', () => {
     );
   });
 
+  it('writes a calendar day as that day in every zone, even one past UTC+12', () => {
+    expect(
+      localeFormat({ ...cairo, timeZone: 'Pacific/Kiritimati' }).day(
+        '2026-12-07',
+      ),
+    ).toBe('Monday, December 7, 2026');
+    expect(
+      localeFormat({ ...cairo, timeZone: 'Pacific/Kiritimati', hijri: true })
+        .day('2026-12-07')
+        .startsWith('Monday, December 7, 2026 · '),
+    ).toBe(true);
+  });
+
   it('falls back to UTC for a zone the runtime does not know, rather than failing to render', () => {
     expect(
       localeFormat({ ...cairo, timeZone: 'Mars/Olympus' }).time(noon),

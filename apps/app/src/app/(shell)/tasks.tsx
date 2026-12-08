@@ -1,1 +1,1 @@
-export { TasksScreen as default } from '../../features/shell/PlaceholderScreens';
+export { default } from '../../features/tasks/TasksScreen';

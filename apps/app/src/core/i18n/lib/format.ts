@@ -14,6 +14,8 @@ export type LocaleSettings = {
 export type Format = {
   /** The gregorian date in the User's zone, then the hijri date when hijri display is on. */
   date(instant: Date): string;
+  /** A calendar day given as YYYY-MM-DD, such as a due date: the same day in every zone, hijri as `date`. */
+  day(isoDate: string): string;
   time(instant: Date): string;
   /** The hour of the User's day, 0 to 23, in the User's zone. */
   hour(instant: Date): number;
@@ -79,18 +81,23 @@ export function localeFormat(settings: LocaleSettings): Format {
     dateStyle: 'long',
     timeZone: 'UTC',
   });
+  const hijriDay = (year: number, month: number, day: number) =>
+    hijri.format(Date.UTC(year, month - 1, day + settings.hijriAdjustment, 12));
   const hijriDate = (instant: Date) => {
     const part = (type: string) =>
       Number(
         wallDay.formatToParts(instant).find((p) => p.type === type)?.value,
       );
-    const day = Date.UTC(
-      part('year'),
-      part('month') - 1,
-      part('day') + settings.hijriAdjustment,
-      12,
-    );
-    return hijri.format(day);
+    return hijriDay(part('year'), part('month'), part('day'));
+  };
+  const gregorianDay = new Intl.DateTimeFormat(tag.plain, {
+    dateStyle: 'full',
+    timeZone: 'UTC',
+  });
+  const calendarDay = (isoDate: string) => {
+    const [year, month, day] = isoDate.split('-').map(Number);
+    const text = gregorianDay.format(Date.UTC(year, month - 1, day, 12));
+    return settings.hijri ? `${text} · ${hijriDay(year, month, day)}` : text;
   };
   const weekday = new Intl.DateTimeFormat(tag.plain, {
     weekday: 'long',
@@ -101,6 +108,7 @@ export function localeFormat(settings: LocaleSettings): Format {
       settings.hijri
         ? `${gregorian.format(instant)} · ${hijriDate(instant)}`
         : gregorian.format(instant),
+    day: calendarDay,
     time: (instant) => time.format(instant),
     // Some ICU builds write midnight as 24 even under h23.
     hour: (instant) => Number(wallHour.format(instant)) % 24,
