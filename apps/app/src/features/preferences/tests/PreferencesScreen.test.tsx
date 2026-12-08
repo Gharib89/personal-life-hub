@@ -10,8 +10,13 @@ import { render } from '../../../../test-support/render';
 
 const reloadAppAsync = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('expo', () => ({ reloadAppAsync }));
-// expo-router cannot load on Node; the screen only navigates back to the dashboard.
-vi.mock('expo-router', () => ({ useRouter: () => ({ navigate: vi.fn() }) }));
+// expo-router cannot load on Node; the screen only goes back, or to Home when there is nowhere to go back to.
+const router = vi.hoisted(() => ({
+  canGoBack: vi.fn(() => true),
+  back: vi.fn(),
+  navigate: vi.fn(),
+}));
+vi.mock('expo-router', () => ({ useRouter: () => router }));
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -78,6 +83,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   vi.restoreAllMocks();
+  router.back.mockClear();
+  router.navigate.mockClear();
   vi.useRealTimers();
   await screen.unmount();
 });
@@ -123,6 +130,29 @@ async function disclosureClosed() {
     });
   return inDocument('ai-disclosure') === null;
 }
+
+describe('PreferencesScreen header', () => {
+  afterEach(() => router.canGoBack.mockReturnValue(true));
+
+  it('shows the title beside an icon-only Back button', () => {
+    expect(byTestId('back')?.getAttribute('aria-label')).toBe('Back');
+    expect(byTestId('back')?.textContent).toBe('');
+    expect(screen.container.textContent).toContain('Preferences');
+  });
+
+  it('goes back to the screen it came from', async () => {
+    await press(byTestId('back'));
+    expect(router.back).toHaveBeenCalledOnce();
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes Home when there is nothing to go back to', async () => {
+    router.canGoBack.mockReturnValue(false);
+    await press(byTestId('back'));
+    expect(router.navigate).toHaveBeenCalledWith('/');
+    expect(router.back).not.toHaveBeenCalled();
+  });
+});
 
 describe('PreferencesScreen AI switch', () => {
   it('shows AI off for a row that has never set it', () => {
