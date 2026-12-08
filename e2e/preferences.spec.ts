@@ -1,9 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
-import { BACKEND_URL, FIXED_AT, SUPABASE_URL } from './playwright.config';
-
-// The local stack's publishable key, the same one the app falls back to in development.
-const SUPABASE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+import {
+  BACKEND_URL,
+  FIXED_AT,
+  SUPABASE_URL,
+  SUPABASE_KEY,
+} from './playwright.config';
 
 test('signs in on a frozen Cairo morning and sees Preferences', async ({
   page,

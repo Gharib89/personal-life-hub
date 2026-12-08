@@ -7,6 +7,8 @@ import { defineConfig, devices } from '@playwright/test';
 export const FIXED_AT = '2026-12-03T07:00:00.000Z';
 export const BACKEND_URL = 'http://127.0.0.1:8787';
 export const SUPABASE_URL = 'http://127.0.0.1:54321';
+// The local stack's publishable key, the same one the app falls back to in development.
+export const SUPABASE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 
 export default defineConfig({
   testDir: '.',

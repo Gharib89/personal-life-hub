@@ -1,10 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
-import { FIXED_AT, SUPABASE_URL } from './playwright.config';
-
-// The local stack's publishable key, the same one the app falls back to in development.
-const SUPABASE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+import { FIXED_AT, SUPABASE_URL, SUPABASE_KEY } from './playwright.config';
 
 // One browser profile is one device of the web platform.
 async function signIn(
