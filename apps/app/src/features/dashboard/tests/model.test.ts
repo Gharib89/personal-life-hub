@@ -270,13 +270,13 @@ describe('dropMove', () => {
 describe('dragResize', () => {
   it('turns a resize drag into whole columns and rows, along the reading direction', () => {
     const cell = { columns: 4, column: 100, row: 80 };
-    const size = { span: 2, rows: 3 };
+    const size = { module: 'tasks' as const, span: 2, rows: 3 };
     expect(dragResize(size, { x: 160, y: 90 }, cell, false)).toEqual({
       span: 4,
       rows: 4,
     });
-    expect(dragResize(size, { x: 160, y: -90 }, cell, true)).toEqual({
-      span: 0,
+    expect(dragResize(size, { x: 90, y: -90 }, cell, true)).toEqual({
+      span: 1,
       rows: 2,
     });
   });
@@ -344,11 +344,28 @@ describe('arrangeStep', () => {
     });
     expect(
       dragResize(
-        { span: 2, rows: 3 },
+        { module: 'tasks', span: 2, rows: 3 },
         { x: 0, y: 200 },
         { columns: 1, column: 400, row: 80 },
         false,
       ),
     ).toEqual({ span: 2, rows: 6 });
+  });
+
+  it('keeps the stored width when a narrowing on one column asks for less than the Module can be', () => {
+    const wide = { module: 'tasks' as const, span: 4, rows: 3 };
+    expect(arrangeStep('narrower', wide, 1)).toEqual({
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 4, rows: 3 },
+    });
+    expect(
+      dragResize(
+        wide,
+        { x: -2000, y: 0 },
+        { columns: 1, column: 400, row: 80 },
+        false,
+      ),
+    ).toEqual({ span: 4, rows: 3 });
   });
 });

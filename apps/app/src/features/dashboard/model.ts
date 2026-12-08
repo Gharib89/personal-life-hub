@@ -144,15 +144,18 @@ export function dropMove(
 /**
  * The size to store when a resize on `columns` columns asks for `next`, worked out from the width the grid shows
  * (a stored span clamped to `columns`), so a step or drag starts from what the User sees. A stored span wider than
- * the screen is never rewritten while the Module still fills it (ADR 0015): a change of height alone, or a widening
- * the screen cannot show, keeps it.
+ * the screen is never rewritten while the Module still fills it (ADR 0015): a change of height alone, a widening
+ * the screen cannot show, or a narrowing below the Module's minimum span keeps it.
  */
 function resized(
-  stored: ModuleSize,
+  { module, ...stored }: ShownModule,
   columns: number,
   change: (shown: ModuleSize) => ModuleSize,
 ): ModuleSize {
-  const next = change({ ...stored, span: Math.min(stored.span, columns) });
+  const next = clampSize(
+    module,
+    change({ ...stored, span: Math.min(stored.span, columns) }),
+  );
   const fills = next.span >= columns && stored.span >= columns;
   return { span: fills ? stored.span : next.span, rows: next.rows };
 }
@@ -163,7 +166,7 @@ function resized(
  * left widens it.
  */
 export function dragResize(
-  stored: ModuleSize,
+  stored: ShownModule,
   by: { x: number; y: number },
   cell: { columns: number; column: number; row: number },
   rtl: boolean,
@@ -193,9 +196,10 @@ export type ArrangeStep = (typeof ARRANGE_STEPS)[number];
 /** The action one step asks for on `stored`, shown on `columns` columns. */
 export function arrangeStep(
   step: ArrangeStep,
-  { module, ...stored }: ShownModule,
+  stored: ShownModule,
   columns: number,
 ): LayoutAction {
+  const { module } = stored;
   if (step === 'moveEarlier') return { kind: 'move', module, by: -1 };
   if (step === 'moveLater') return { kind: 'move', module, by: 1 };
   if (step === 'hide' || step === 'remove') return { kind: step, module };
