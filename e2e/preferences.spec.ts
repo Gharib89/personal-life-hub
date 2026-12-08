@@ -73,4 +73,14 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByTestId('back').click();
   await expect(page.getByTestId('back')).toHaveCount(0);
   await expect(page).toHaveURL(/\/calendar$/);
+
+  // Opened by its URL, Preferences has nothing to go back to: Back replaces it with Home, so no hidden copy
+  // stays mounted under Home to answer the next open with two Back buttons.
+  await page.goto('/preferences');
+  await expect(page.getByTestId('back')).toBeVisible();
+  await page.getByTestId('back').click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByTestId('back')).toHaveCount(0);
+  await page.getByTestId('open-preferences').click();
+  await expect(page.getByTestId('back')).toHaveCount(1);
 });

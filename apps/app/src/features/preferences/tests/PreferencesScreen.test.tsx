@@ -14,7 +14,7 @@ vi.mock('expo', () => ({ reloadAppAsync }));
 const router = vi.hoisted(() => ({
   canGoBack: vi.fn(() => true),
   back: vi.fn(),
-  navigate: vi.fn(),
+  replace: vi.fn(),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 
@@ -84,7 +84,7 @@ beforeEach(async () => {
 afterEach(async () => {
   vi.restoreAllMocks();
   router.back.mockClear();
-  router.navigate.mockClear();
+  router.replace.mockClear();
   vi.useRealTimers();
   await screen.unmount();
 });
@@ -143,13 +143,13 @@ describe('PreferencesScreen header', () => {
   it('goes back to the screen it came from', async () => {
     await press(byTestId('back'));
     expect(router.back).toHaveBeenCalledOnce();
-    expect(router.navigate).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
-  it('goes Home when there is nothing to go back to', async () => {
+  it('replaces itself with Home when there is nothing to go back to, so no hidden copy stays under Home', async () => {
     router.canGoBack.mockReturnValue(false);
     await press(byTestId('back'));
-    expect(router.navigate).toHaveBeenCalledWith('/');
+    expect(router.replace).toHaveBeenCalledWith('/');
     expect(router.back).not.toHaveBeenCalled();
   });
 });

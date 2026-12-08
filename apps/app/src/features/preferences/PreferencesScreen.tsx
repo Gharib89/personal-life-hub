@@ -24,8 +24,9 @@ export default function PreferencesScreen() {
           icon="back"
           iconOnly
           title={t('preferences.back')}
+          // Replace, not navigate: navigate would push Home over this screen and keep it mounted, hidden.
           onPress={() =>
-            router.canGoBack() ? router.back() : router.navigate('/')
+            router.canGoBack() ? router.back() : router.replace('/')
           }
           testID="back"
         />
