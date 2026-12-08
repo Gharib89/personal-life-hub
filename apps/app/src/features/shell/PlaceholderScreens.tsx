@@ -14,4 +14,3 @@ function Placeholder({ titleKey }: { titleKey: TranslationKey }) {
 }
 
 export const CalendarScreen = () => <Placeholder titleKey="module.calendar" />;
-export const NotesScreen = () => <Placeholder titleKey="module.notes" />;

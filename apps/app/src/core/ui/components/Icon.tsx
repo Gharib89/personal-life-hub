@@ -21,6 +21,7 @@ const GLYPHS = {
   money: 'dollar-sign',
   move: 'move',
   note: 'file-text',
+  pin: 'bookmark',
   plus: 'plus',
   resize: 'maximize-2',
   search: 'search',
