@@ -18,7 +18,8 @@ export type AddResult =
   | { status: 200 | 201; body: { id: string; version: number } }
   | { status: 400 | 404 | 409 | 415; body: { error: string } };
 
-const objectPath = (userId: string, id: string) => `${userId}/${id}`;
+/** Where an Attachment's bytes sit in the bucket: under the User's own folder. */
+export const objectPath = (userId: string, id: string) => `${userId}/${id}`;
 
 /**
  * Adds an image to the User's Note: stores its bytes, then creates its row, which PowerSync
@@ -51,16 +52,21 @@ export async function addAttachment(
   );
   if (owned.rowCount === 0)
     return { status: 404, body: { error: 'not_found' } };
-  const existing = await pool.query(
-    'select user_id, note_id, version from attachments where id = $1',
-    [key],
-  );
-  const found = existing.rows[0] as
-    { user_id: string; note_id: string; version: number } | undefined;
-  if (found)
+  // A row already there is this upload sent again (200), or another Note's or User's (409).
+  const existingAnswer = async (): Promise<AddResult | null> => {
+    const existing = await pool.query(
+      'select user_id, note_id, version from attachments where id = $1',
+      [key],
+    );
+    const found = existing.rows[0] as
+      { user_id: string; note_id: string; version: number } | undefined;
+    if (!found) return null;
     return found.user_id === userId && found.note_id === note
       ? { status: 200, body: { id: key, version: found.version } }
       : { status: 409, body: { error: 'already_exists' } };
+  };
+  const before = await existingAnswer();
+  if (before) return before;
 
   await store.put(objectPath(userId, key), bytes, contentType);
   const now = clock.now();
@@ -70,10 +76,15 @@ export async function addAttachment(
      on conflict (id) do nothing`,
     [key, userId, note, contentType, bytes.length, now],
   );
-  // A racing re-send of the same upload inserted it first.
-  return inserted.rowCount === 0
-    ? { status: 200, body: { id: key, version: 1 } }
-    : { status: 201, body: { id: key, version: 1 } };
+  if (inserted.rowCount === 1)
+    return { status: 201, body: { id: key, version: 1 } };
+  // A racing upload with the same id inserted its row first.
+  return (
+    (await existingAnswer()) ?? {
+      status: 409,
+      body: { error: 'already_exists' },
+    }
+  );
 }
 
 /** A signed link to the User's own image, or null for any other id. */

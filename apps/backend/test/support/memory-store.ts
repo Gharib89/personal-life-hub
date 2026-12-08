@@ -7,9 +7,12 @@ export class MemoryStore implements AttachmentStore {
     { bytes: Uint8Array; contentType: string }
   >();
   failPuts = false;
+  // Runs while a put is in flight, for a test that races another upload against it.
+  duringPut: (() => Promise<unknown>) | null = null;
 
   async put(path: string, bytes: Uint8Array, contentType: string) {
     if (this.failPuts) throw new Error('the store is down');
+    await this.duringPut?.();
     this.objects.set(path, { bytes, contentType });
   }
 

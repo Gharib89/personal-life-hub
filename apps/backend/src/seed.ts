@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import type pg from 'pg';
 import { provisionUser } from './account.ts';
+import { objectPath } from './attachments.ts';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
 import type { AttachmentStore } from './storage/store.ts';
@@ -132,56 +133,56 @@ async function seedNotes(client: pg.PoolClient, clock: Clock): Promise<void> {
     );
 
   const whiteboard = randomUUID();
-  const notes: [
-    string,
-    keyof typeof folders | null,
-    string,
-    string[],
-    boolean,
-    string,
-  ][] = [
-    [
-      randomUUID(),
-      'Personal',
-      'Weekly groceries',
-      ['errands', 'to-do'],
-      true,
-      '- [ ] Rice\n- [x] Lentils\n- [ ] Tomatoes\n- [ ] Bread',
-    ],
-    [
-      randomUUID(),
-      'Personal',
-      'Koshari for Friday',
-      ['cooking', 'family'],
-      false,
-      '# Koshari\n\nServes **six**.\n\n- Rice and lentils\n- Macaroni\n- *Spicy* tomato sauce\n- Crispy onions',
-    ],
-    [
-      whiteboard,
-      'Work',
-      'Sprint planning whiteboard',
-      ['meetings', 'to-do'],
-      false,
-      `The board after Sunday's planning.\n\n![Whiteboard](attachment:${SEED_IMAGE_ID})\n\n## Follow-ups\n\n- [ ] Share the photo with the team\n- [ ] Move the blocked cards`,
-    ],
-    [
-      randomUUID(),
-      'Work',
-      'Quarterly report outline',
-      ['ideas', 'reports'],
-      false,
-      '## Outline\n\n1. Highlights\n2. Numbers\n3. Next quarter',
-    ],
-    [
-      randomUUID(),
-      null,
-      'Gift ideas',
-      ['family', 'ideas'],
-      false,
-      '- A cookbook for Mama\n- Headphones for Omar',
-    ],
+  const notes: {
+    id: string;
+    folder: keyof typeof folders | null;
+    title: string;
+    tags: string[];
+    pinned: boolean;
+    body: string;
+  }[] = [
+    {
+      id: randomUUID(),
+      folder: 'Personal',
+      title: 'Weekly groceries',
+      tags: ['errands', 'to-do'],
+      pinned: true,
+      body: '- [ ] Rice\n- [x] Lentils\n- [ ] Tomatoes\n- [ ] Bread',
+    },
+    {
+      id: randomUUID(),
+      folder: 'Personal',
+      title: 'Koshari for Friday',
+      tags: ['cooking', 'family'],
+      pinned: false,
+      body: '# Koshari\n\nServes **six**.\n\n- Rice and lentils\n- Macaroni\n- *Spicy* tomato sauce\n- Crispy onions',
+    },
+    {
+      id: whiteboard,
+      folder: 'Work',
+      title: 'Sprint planning whiteboard',
+      tags: ['meetings', 'to-do'],
+      pinned: false,
+      body: `The board after Sunday's planning.\n\n![Whiteboard](attachment:${SEED_IMAGE_ID})\n\n## Follow-ups\n\n- [ ] Share the photo with the team\n- [ ] Move the blocked cards`,
+    },
+    {
+      id: randomUUID(),
+      folder: 'Work',
+      title: 'Quarterly report outline',
+      tags: ['ideas', 'reports'],
+      pinned: false,
+      body: '## Outline\n\n- Highlights\n- Numbers\n- Next quarter',
+    },
+    {
+      id: randomUUID(),
+      folder: null,
+      title: 'Gift ideas',
+      tags: ['family', 'ideas'],
+      pinned: false,
+      body: '- A cookbook for Mama\n- Headphones for Omar',
+    },
   ];
-  for (const [id, folder, title, tags, pinned, body] of notes)
+  for (const { id, folder, title, tags, pinned, body } of notes)
     await client.query(
       `insert into notes (id, user_id, folder_id, title, body, tags, pinned, version, created_at, updated_at)
        values ($1, $2, $3, $4, $5, $6, $7, 1, $8, $8)`,
@@ -208,7 +209,7 @@ async function seedNotes(client: pg.PoolClient, clock: Clock): Promise<void> {
 /** Puts the seeded Attachment's image in the persona's private folder. Safe to run again. */
 export async function uploadSeedImage(store: AttachmentStore): Promise<void> {
   await store.put(
-    `${PERSONA.id}/${SEED_IMAGE_ID}`,
+    objectPath(PERSONA.id, SEED_IMAGE_ID),
     new Uint8Array(await readFile(SEED_IMAGE)),
     'image/png',
   );

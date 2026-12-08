@@ -30,15 +30,17 @@ const LINE_MARKER = /^(?:#{1,2} |- \[(?: |x|X)\] |- )/;
 /** The words of a line with its bold and italic runs; an unclosed marker stays as text. */
 export function parseSpans(line: string): Span[] {
   const spans: Span[] = [];
-  // A marker opens and closes against a word, so `2 * 3` stays text.
-  const pattern = /\*\*(\S(?:.*?\S)?)\*\*|\*(\S(?:.*?\S)?)\*/g;
+  // A marker opens and closes against a word, so `2 * 3` stays text. A single `*` is never half of a `**`,
+  // so `*a **b** c*` is italic around bold; what a marker holds is parsed again, for the marker inside.
+  const pattern =
+    /\*\*(\S(?:.*?\S)?)\*\*|\*(?!\*)([^\s*](?:.*?[^\s*])?)\*(?!\*)/g;
   let last = 0;
   for (let m = pattern.exec(line); m; m = pattern.exec(line)) {
     if (m.index > last) spans.push({ text: line.slice(last, m.index) });
+    const style: Omit<Span, 'text'> =
+      m[1] !== undefined ? { bold: true } : { italic: true };
     spans.push(
-      m[1] !== undefined
-        ? { text: m[1], bold: true }
-        : { text: m[2]!, italic: true },
+      ...parseSpans(m[1] ?? m[2]!).map((span) => ({ ...span, ...style })),
     );
     last = m.index + m[0].length;
   }
@@ -107,7 +109,8 @@ export function applyFormat(
       selection: { start: start + mark.length, end: end + mark.length },
     };
   }
-  const lineStart = body.lastIndexOf('\n', start - 1) + 1;
+  // lastIndexOf reads a negative start as 0, which would find a newline at 0 for a caret before it.
+  const lineStart = start === 0 ? 0 : body.lastIndexOf('\n', start - 1) + 1;
   const rest = body.slice(lineStart);
   const old = LINE_MARKER.exec(rest)?.[0] ?? '';
   const marker = { heading: '# ', bullet: '- ', check: '- [ ] ' }[format];
@@ -177,7 +180,10 @@ export function noteTags(note: NoteRecord): string[] {
   }
 }
 
-/** Every Tag on any Note once, the first spelling kept, in name order. */
+/**
+ * Every Tag on any Note once, the first spelling kept, in name order. The backend merges spellings within
+ * one Note's Tags; this merges them across Notes for the filter, so it changes only what the list shows.
+ */
 export function allTags(notes: NoteRecord[]): string[] {
   const seen = new Map<string, string>();
   for (const note of notes)

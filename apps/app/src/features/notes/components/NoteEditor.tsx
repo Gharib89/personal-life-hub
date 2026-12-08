@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import type { TranslationKey } from '../../../core/i18n';
@@ -57,9 +57,16 @@ export function NoteEditor({
   const { t } = useI18n();
   const { space } = useTheme();
   const { height } = useWindowDimensions();
-  const [noteId, setNoteId] = useState(note?.id);
+  // Refs, not state: an image upload awaits for many seconds, and what it saves after must see the Note
+  // created and the text typed in the meantime, not the values its closure began with.
+  const noteId = useRef(note?.id);
+  const latestBody = useRef(note?.body ?? '');
   const [title, setTitle] = useState(note?.title ?? '');
-  const [body, setBody] = useState(note?.body ?? '');
+  const [body, setBodyState] = useState(note?.body ?? '');
+  const setBody = (next: string) => {
+    latestBody.current = next;
+    setBodyState(next);
+  };
   const [selection, setSelection] = useState<Selection>({ start: 0, end: 0 });
   const [folderId, setFolderId] = useState(note?.folder_id ?? '');
   const [tags, setTags] = useState(note ? noteTags(note).join(', ') : '');
@@ -70,7 +77,7 @@ export function NoteEditor({
   const [uploading, setUploading] = useState(false);
 
   // Writes the draft (with `nextBody` when the body changed in the same step), creating the Note the first time.
-  async function persist(nextBody = body): Promise<string> {
+  async function persist(nextBody = latestBody.current): Promise<string> {
     const fields = {
       title: title.trim(),
       body: nextBody,
@@ -78,12 +85,12 @@ export function NoteEditor({
       tags: parseTagInput(tags),
       pinned,
     };
-    if (noteId) {
-      await notes.updateNote(noteId, fields);
-      return noteId;
+    if (noteId.current) {
+      await notes.updateNote(noteId.current, fields);
+      return noteId.current;
     }
     const id = await notes.createNote(fields);
-    setNoteId(id);
+    noteId.current = id;
     return id;
   }
   const failed = (err: unknown) =>
@@ -120,7 +127,7 @@ export function NoteEditor({
       const added = await onAddImage(id);
       if (added && 'error' in added) return setImageError(added.error);
       if (added) {
-        const next = addImage(body, added.id);
+        const next = addImage(latestBody.current, added.id);
         setBody(next);
         await persist(next);
       }

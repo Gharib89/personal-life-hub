@@ -76,6 +76,39 @@ describe('parseBody', () => {
     ]);
   });
 
+  it('nests bold inside italic and italic inside bold, and keeps adjacent runs apart', () => {
+    expect(parseBody('*a **b** c*')).toEqual([
+      {
+        kind: 'paragraph',
+        spans: [
+          { text: 'a ', italic: true },
+          { text: 'b', bold: true, italic: true },
+          { text: ' c', italic: true },
+        ],
+      },
+    ]);
+    expect(parseBody('**a *b* c**')).toEqual([
+      {
+        kind: 'paragraph',
+        spans: [
+          { text: 'a ', bold: true },
+          { text: 'b', italic: true, bold: true },
+          { text: ' c', bold: true },
+        ],
+      },
+    ]);
+    expect(parseBody('**a** *b*')).toEqual([
+      {
+        kind: 'paragraph',
+        spans: [
+          { text: 'a', bold: true },
+          { text: ' ' },
+          { text: 'b', italic: true },
+        ],
+      },
+    ]);
+  });
+
   it('reads an empty body as one blank line', () => {
     expect(parseBody('')).toEqual([{ kind: 'blank' }]);
   });
@@ -126,6 +159,12 @@ describe('applyFormat', () => {
     );
     expect(applyFormat('# milk', { start: 0, end: 0 }, 'bullet').body).toBe(
       '- milk',
+    );
+  });
+
+  it('formats the first line when the body starts with a blank one', () => {
+    expect(applyFormat('\nmilk', { start: 0, end: 0 }, 'bullet').body).toBe(
+      '- \nmilk',
     );
   });
 });

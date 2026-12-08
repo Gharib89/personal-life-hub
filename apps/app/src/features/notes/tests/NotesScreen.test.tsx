@@ -7,8 +7,35 @@ import { SyncProvider } from '../../../core/sync/SyncProvider';
 import NotesScreen from '../NotesScreen';
 import { render } from '../../../../test-support/render';
 
-// The picker's native module does not exist under happy-dom, and no test here picks an image.
-vi.mock('expo-image-picker', () => ({ launchImageLibraryAsync: vi.fn() }));
+// The picker's native module does not exist under happy-dom: it always picks one PNG.
+vi.mock('expo-image-picker', () => ({
+  launchImageLibraryAsync: vi.fn(async () => ({
+    canceled: false,
+    assets: [{ uri: 'file:///board.png', mimeType: 'image/png' }],
+  })),
+}));
+// No backend runs here: the upload waits until a test lets it finish, and the queue never drains, so the
+// image hook does not wait for it.
+let finishUpload: () => void = () => {};
+vi.mock('../../../core/auth', async (importOriginal) => {
+  const auth = await importOriginal<typeof import('../../../core/auth')>();
+  return {
+    ...auth,
+    api: {
+      ...auth.api,
+      uploadAttachment: vi.fn(
+        () =>
+          new Promise((resolve) => {
+            finishUpload = () => resolve({ outcome: 'applied' });
+          }),
+      ),
+    },
+  };
+});
+vi.mock('../../../core/sync', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../core/sync')>()),
+  settleUploads: async () => {},
+}));
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -249,6 +276,25 @@ describe('NotesScreen', () => {
     expect(byTestId('note-image-att1')?.textContent).toMatch(
       /Loading image|Couldn't load this image/,
     );
+  });
+
+  it('adds an image to a new Note once, keeping the text typed during the upload', async () => {
+    await press('note-new');
+    await eventually(() => expect(byTestId('note-body')).not.toBeNull());
+    await typeInto('note-title', 'Board');
+    await typeInto('note-body', 'Look');
+
+    await press('note-add-image');
+    await eventually(async () => expect(await notesOf()).toHaveLength(1));
+    await typeInto('note-body', 'Look closer');
+    await act(async () => finishUpload());
+
+    await eventually(async () =>
+      expect((await notesOf())[0]?.body).toMatch(
+        /^Look closer\n!\[\]\(attachment:[^)]+\)/,
+      ),
+    );
+    expect(await notesOf()).toHaveLength(1);
   });
 
   it('creates a Folder from its sheet, and renames the selected one', async () => {

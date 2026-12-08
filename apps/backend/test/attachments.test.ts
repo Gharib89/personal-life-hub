@@ -111,6 +111,22 @@ describe('image Attachments', () => {
     expect((await upload(u, await newNote(u), id)).status).toBe(409);
   });
 
+  it('refuses an id that a racing upload to another Note took while the image was being stored', async () => {
+    const u = await newUser();
+    const [mine, racing] = [await newNote(u), await newNote(u)];
+    const id = randomUUID();
+    s.store.duringPut = async () => {
+      s.store.duringPut = null;
+      expect((await upload(u, racing, id)).status).toBe(201);
+    };
+    try {
+      expect((await upload(u, mine, id)).status).toBe(409);
+    } finally {
+      s.store.duringPut = null;
+    }
+    expect(await attachmentRow(id)).toMatchObject({ note_id: racing });
+  });
+
   it('takes only images: JPEG, PNG, WebP and GIF', async () => {
     const u = await newUser();
     const noteId = await newNote(u);

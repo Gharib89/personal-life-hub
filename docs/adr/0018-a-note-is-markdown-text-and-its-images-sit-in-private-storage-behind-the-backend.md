@@ -16,5 +16,6 @@ We chose Markdown text because one editor has to work on web and Android with no
 
 - The backend needs `SUPABASE_SECRET_KEY`. Without it the Attachment routes answer 503, and Notes still work without images.
 - Adding an image needs a connection, and the Note must have uploaded first. The device waits for its queue, then retries a `not_found` answer a few times.
+- Showing an image needs a connection too: a device keeps no image bytes and asks for a signed link each time it shows one. Offline, a Note's text works in full, and its images show the error placeholder.
 - Formatting is per line. There is no table, colour or nested list, and a marker typed by hand is formatting.
 - An image line whose Attachment never arrived shows an error placeholder, not broken text.

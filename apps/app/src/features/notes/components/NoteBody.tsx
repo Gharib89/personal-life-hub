@@ -10,11 +10,7 @@ function Spans({ spans }: { spans: Span[] }) {
   return (
     <>
       {spans.map((s, i) => (
-        <Text
-          key={i}
-          weight={s.bold ? 'bold' : undefined}
-          style={s.italic ? { fontStyle: 'italic' } : undefined}
-        >
+        <Text key={i} weight={s.bold ? 'bold' : undefined} italic={s.italic}>
           {s.text}
         </Text>
       ))}

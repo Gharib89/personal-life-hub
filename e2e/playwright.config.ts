@@ -13,6 +13,8 @@ export const SUPABASE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 
 // The local stack's secret key, which the backend needs to keep Attachment images in the
 // local Storage: read from the running stack, never written here, so the secret scan stays on.
+// The specs import this file, so each worker loads it again: the key read once goes into the
+// environment the workers inherit, and they skip the read.
 function localSecretKey(): string {
   if (process.env.SUPABASE_SECRET_KEY) return process.env.SUPABASE_SECRET_KEY;
   const status = execFileSync(
@@ -29,6 +31,7 @@ function localSecretKey(): string {
     throw new Error(
       'supabase status printed no SECRET_KEY: is the local stack up?',
     );
+  process.env.SUPABASE_SECRET_KEY = key;
   return key;
 }
 
