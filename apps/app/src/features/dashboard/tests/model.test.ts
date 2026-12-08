@@ -10,7 +10,7 @@ import {
   parseItems,
   platformOf,
 } from '../model';
-import type { LayoutItem, ModuleKey } from '../model';
+import type { LayoutAction, LayoutItem, ModuleKey } from '../model';
 
 const all = new Set<ModuleKey>(MODULES.map((m) => m.key));
 const item = (
@@ -123,22 +123,24 @@ describe('applyLayoutAction', () => {
 
   it('returns the stored Layout itself for an action that changes nothing, so nothing is written', () => {
     const atMax = [item('tasks', 4, 8)];
-    for (const action of [
-      { kind: 'move', module: 'calendar', by: -1 },
-      { kind: 'move', module: 'prayer_times', by: 1 },
-      { kind: 'move', module: 'tasks', by: 0 },
-      { kind: 'resize', module: 'tasks', size: { span: 9, rows: 9 } },
-      { kind: 'add', module: 'tasks' },
-    ] as const)
-      expect(
-        applyLayoutAction(action.kind === 'resize' ? atMax : web, all, action),
-      ).toBe(action.kind === 'resize' ? atMax : web);
     const hidden = [item('tasks', 2, 3, true)];
-    expect(
-      applyLayoutAction(hidden, all, { kind: 'hide', module: 'tasks' }),
-    ).toBe(hidden);
+    const removed = applyLayoutAction(web, all, {
+      kind: 'remove',
+      module: 'tasks',
+    });
     const empty: LayoutItem[] = [];
-    expect(applyLayoutAction(empty, all, { kind: 'reset' })).toBe(empty);
+    const cases: [LayoutItem[], LayoutAction][] = [
+      [web, { kind: 'move', module: 'calendar', by: -1 }],
+      [web, { kind: 'move', module: 'prayer_times', by: 1 }],
+      [web, { kind: 'move', module: 'tasks', by: 0 }],
+      [atMax, { kind: 'resize', module: 'tasks', size: { span: 9, rows: 9 } }],
+      [web, { kind: 'add', module: 'tasks' }],
+      [hidden, { kind: 'hide', module: 'tasks' }],
+      [removed, { kind: 'remove', module: 'tasks' }],
+      [empty, { kind: 'reset' }],
+    ];
+    for (const [items, action] of cases)
+      expect(applyLayoutAction(items, all, action)).toBe(items);
   });
 
   it('moves a Module that had no entry yet, writing the whole order down', () => {

@@ -39,7 +39,7 @@ export const ar: Record<TranslationKey, string> = {
   'dashboard.modulesHint': 'تُشغَّل الوحدات أو تُوقَف لحسابك كله، على كل الأجهزة.',
   'dashboard.close': 'إغلاق',
   'dashboard.placeholder': 'قريبًا',
-  'dashboard.waiting': 'بانتظار المزامنة الأولى...',
+  'dashboard.waiting': 'في انتظار أول مزامنة...',
   'dashboard.saveFailed': 'تعذّر حفظ التغيير: {reason}',
   'arrange.drag': 'اسحب للنقل',
   'arrange.resize': 'اسحب لتغيير الحجم',

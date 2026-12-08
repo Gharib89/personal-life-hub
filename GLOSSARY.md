@@ -138,7 +138,7 @@ One self-contained capability of the hub (Calendar, Tasks, Notes, Weather, Praye
 _Avoid_: Widget, app, card (for the capability)
 
 **Layout**:
-The arrangement of enabled Modules for one platform, web or mobile. A Layout shows or hides each enabled Module, at most once; hiding a Module on a Layout does not disable it. Each Module a Layout shows has the width and height the User gave it there. A Layout belongs to the platform, not to the screen: a phone's browser shows the web Layout, stacked in its order. **Hiding** a Module keeps its place and size on the Layout for when it is added back; **removing** it forgets them, so it comes back last at its default size. Neither disables it.
+The arrangement of enabled Modules for one platform, web or mobile. A Layout shows or hides each enabled Module, at most once; hiding a Module on a Layout does not disable it. Each Module a Layout shows has the width and height the User gave it there. A Layout belongs to the platform, not to the screen: a phone's browser shows the web Layout, stacked in its order. Hiding a Module keeps its place and size on the Layout for when it is added back; removing it forgets them, so it comes back last at its default size. Neither disables it.
 _Avoid_: Dashboard (for the arrangement), view
 
 **Arrange mode**:
