@@ -9,6 +9,7 @@ import { FixedClock } from './clock/adapters/fixed-clock.ts';
 import { SystemClock } from './clock/adapters/system-clock.ts';
 import { loadConfig } from './config.ts';
 import { createJobs } from './jobs.ts';
+import { supabaseStorage } from './storage/adapters/supabase-storage.ts';
 
 const config = loadConfig(process.env);
 
@@ -39,7 +40,17 @@ const app = createApp({
   jobs,
   corsOrigins: config.corsOrigins,
   ...(fixedClock ? { fixedClock } : {}),
+  ...(config.supabaseSecretKey
+    ? {
+        attachments: supabaseStorage({
+          supabaseUrl: config.supabaseUrl,
+          secretKey: config.supabaseSecretKey,
+        }),
+      }
+    : {}),
 });
+if (!config.supabaseSecretKey)
+  console.warn('SUPABASE_SECRET_KEY is unset: image Attachments are off');
 
 const server = serve({ fetch: app.fetch, port: config.port }, (info) => {
   console.log(

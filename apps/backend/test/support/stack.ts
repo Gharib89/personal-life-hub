@@ -11,6 +11,7 @@ import { loadConfig } from '../../src/config.ts';
 import { createJobs } from '../../src/jobs.ts';
 import type { Jobs } from '../../src/jobs.ts';
 import { createTestDatabase } from './db.ts';
+import { MemoryStore } from './memory-store.ts';
 import { ScriptedAi } from './scripted-ai.ts';
 import type { TestDatabase } from './db.ts';
 
@@ -25,6 +26,8 @@ export type Stack = {
   // The AI port's scripted fake, and the assistant every AI feature calls through it.
   ai: ScriptedAi;
   assistant: Assistant;
+  // The Attachment store port's fake.
+  store: MemoryStore;
   db: TestDatabase;
   token: (
     sub: string,
@@ -42,7 +45,8 @@ export type Stack = {
 
 // A real throwaway Postgres, a local JWKS in place of Supabase's, and a fixed Clock.
 export async function createStack(
-  opts: { corsOrigins?: string[] } = {},
+  // attachmentStore false: the backend runs with no store, as one without SUPABASE_SECRET_KEY does.
+  opts: { corsOrigins?: string[]; attachmentStore?: false } = {},
 ): Promise<Stack> {
   const db = await createTestDatabase();
   const pool = new pg.Pool({ connectionString: db.url });
@@ -68,6 +72,7 @@ export async function createStack(
   const ai = new ScriptedAi();
   const assistant = createAssistant({ pool, clock, ai });
 
+  const store = new MemoryStore();
   const app = createApp({
     clock,
     pool,
@@ -75,6 +80,7 @@ export async function createStack(
     jobs,
     fixedClock: clock,
     corsOrigins: opts.corsOrigins ?? loadConfig({}).corsOrigins,
+    ...(opts.attachmentStore === false ? {} : { attachments: store }),
   });
 
   const sign =
@@ -98,6 +104,7 @@ export async function createStack(
     jobs,
     ai,
     assistant,
+    store,
     db,
     token: sign(privateKey),
     tokenSignedByStranger: (sub) => sign(stranger.privateKey)(sub),

@@ -42,6 +42,17 @@ describe('config', () => {
     );
   });
 
+  it('takes the Storage key from the environment only, and Storage from the Supabase URL', () => {
+    expect(loadConfig({}).supabaseSecretKey).toBeNull();
+    expect(loadConfig({}).supabaseUrl).toBe('http://127.0.0.1:54321');
+    const c = loadConfig({
+      SUPABASE_URL: 'https://x.supabase.co',
+      SUPABASE_SECRET_KEY: 'sb_secret_test',
+    });
+    expect(c.supabaseUrl).toBe('https://x.supabase.co');
+    expect(c.supabaseSecretKey).toBe('sb_secret_test');
+  });
+
   it('takes the JWKS URL, issuer and port from the environment', () => {
     const c = loadConfig({
       SUPABASE_JWKS_URL: 'https://x/jwks',

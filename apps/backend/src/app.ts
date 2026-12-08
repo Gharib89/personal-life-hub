@@ -1,7 +1,13 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import type pg from 'pg';
 import { provisionAccount } from './account.ts';
+import {
+  addAttachment,
+  attachmentUrl,
+  MAX_IMAGE_BYTES,
+} from './attachments.ts';
 import {
   confirmInteraction,
   deleteAllInteractions,
@@ -13,12 +19,15 @@ import type { TokenVerifier } from './auth.ts';
 import type { Clock } from './clock/clock.ts';
 import type { FixedClock } from './clock/adapters/fixed-clock.ts';
 import type { Jobs } from './jobs.ts';
+import type { AttachmentStore } from './storage/store.ts';
 
 export type AppDeps = {
   clock: Clock;
   pool: pg.Pool;
   verifier: TokenVerifier;
   jobs: Jobs;
+  // Absent when the backend has no storage key: Attachment routes answer 503.
+  attachments?: AttachmentStore;
   // Present only when the backend runs on a fixed Clock: turns on the /test routes.
   fixedClock?: FixedClock;
   // Origins allowed to call /v1 from a browser.
@@ -117,6 +126,46 @@ export function createApp(deps: AppDeps) {
     if (result === 'already')
       return c.json({ error: 'already_confirmed' }, 409);
     return c.body(null, 204);
+  });
+
+  // An image added to a Note (ADR 0018): the raw bytes, typed by Content-Type.
+  v1.put(
+    '/notes/:noteId/attachments/:id',
+    bodyLimit({
+      maxSize: MAX_IMAGE_BYTES,
+      onError: (c) => c.json({ error: 'too_large' }, 413),
+    }),
+    async (c) => {
+      const store = deps.attachments;
+      if (!store) return c.json({ error: 'attachments_unavailable' }, 503);
+      const contentType = (c.req.header('content-type') ?? '')
+        .split(';')[0]!
+        .trim()
+        .toLowerCase();
+      const result = await addAttachment(
+        deps.pool,
+        deps.clock,
+        store,
+        c.get('userId'),
+        c.req.param('noteId'),
+        c.req.param('id'),
+        contentType,
+        new Uint8Array(await c.req.arrayBuffer()),
+      );
+      return c.json(result.body, result.status);
+    },
+  );
+
+  v1.get('/attachments/:id/url', async (c) => {
+    const store = deps.attachments;
+    if (!store) return c.json({ error: 'attachments_unavailable' }, 503);
+    const url = await attachmentUrl(
+      deps.pool,
+      store,
+      c.get('userId'),
+      c.req.param('id'),
+    );
+    return url ? c.json({ url }) : c.json({ error: 'not_found' }, 404);
   });
 
   app.route('/v1', v1);
