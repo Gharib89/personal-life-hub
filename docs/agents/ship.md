@@ -12,7 +12,7 @@ Host: github
 
 Carry: None.
 Bootstrap: None.
-Disposable: node_modules/, public/
+Disposable: node_modules/, public/, supabase/.temp/
 
 ## Local gate
 
@@ -30,9 +30,11 @@ Push policy: Default.
 
 Both legs are jobs in `.github/workflows/ci.yml`. A phase tag is `p1` to `p7`, and only there does an untested binding rule fail `br-coverage`.
 
-The same workflow's `web-e2e` job, the Playwright smoke on the local stack, is skipped on a PR: expected, not a leg. It runs on a push to main or a phase tag, so a broken smoke first shows on main after the merge; run `pnpm e2e` locally (README, Checks) before merging a change to the sign-in or Preferences screens.
+The same workflow's `web-e2e` job, the Playwright smoke on the local stack, is skipped on a PR: expected, not a leg. It runs on a push to main or a phase tag, so the `web-e2e` verification below runs it locally before the merge.
 
 `.github/workflows/claude-review.yml` runs on `issue_comment`, not `pull_request`: it is a reviewer, not a leg.
+
+Three more workflows never run on a PR, so none is a leg: `deploy.yml` (a phase tag or a manual dispatch: deploys the demo VM and publishes the APK), `keep-alive.yml` (scheduled: keeps the free plans awake) and `seed-reset.yml` (manual dispatch: resets the demo's seed data).
 
 ## Reviewers
 
@@ -72,9 +74,19 @@ docs/contributing/coding-standards.md
 
 ## Verification
 
-None.
+### web-e2e
 
-The backend's tests run against a throwaway local Postgres through the harness; nothing calls a live external system (Supabase, PowerSync) yet. Re-run `/setup-skills` when one does.
+Proves: the web app signs in through the local Supabase Auth, syncs through the local PowerSync service and the backend, and renders Preferences, end to end in Chromium
+Applies when: the change touches what the browser flow runs through: app screens, navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, the local Supabase config or a migration, the app's Expo build config (app.json, metro.config.js), the root scripts that start the stack, or a bump of a package the app or backend depends on
+Run: pnpm e2e
+Needs: Supabase local (`pnpm exec supabase status` exits 0; start it with `pnpm db:start`), PowerSync local (`curl -fs http://127.0.0.1:8080/probes/liveness`; start it with `pnpm sync:start`), Chromium (`pnpm exec playwright install chromium`)
+Without it: hand-off
+Also proven by CI: None.
+Claims to probe: PowerSync sync-rule and client API shapes, and Supabase Auth session behaviour, against the installed majors before building on them
+Timebox: 15 minutes
+Paths: apps/**, e2e/**, powersync/**, supabase/**, package.json, pnpm-lock.yaml, pnpm-workspace.yaml
+
+The web E2E also runs in CI's `web-e2e` job, but only on a push to main or a phase tag, so no PR can rely on it.
 
 ## Versioning and changelog
 
@@ -98,13 +110,13 @@ File as an issue labelled `needs-triage`.
 
 ## Docs sync
 
-Targets: README.md, GLOSSARY.md, docs/adr/
+Targets: README.md, GLOSSARY.md, docs/adr/, docs/runbook.md
 Agent-facing: docs/agents/, .claude/skills/, CLAUDE.md
 
 ## Current docs
 
 Sources: context7
-Pinned: expo@58, react-native@0.88, typescript@7, vitest@5, pg-boss@12
+Pinned: expo@58, react-native@0.88, typescript@7, vitest@5, pg-boss@12, @powersync/react-native@2, @powersync/web@2, @powersync/common@2, @powersync/react@2, @supabase/supabase-js@2
 
 ## Cloud lane
 
