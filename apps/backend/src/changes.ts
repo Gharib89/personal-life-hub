@@ -327,8 +327,18 @@ export async function applyChange(
     return await withTransaction(
       pool,
       async (client): Promise<ChangeResult> => {
+        // The lock comes first, so a re-send racing its original waits for it to commit and then finds it
+        // in applied_changes below, rather than reading the moved version as a Sync Conflict.
+        const found = await client.query(
+          `select version, ${owner} as owner from ${table} where id = $1 for update`,
+          [id],
+        );
+        const row = found.rows[0] as
+          { version: number; owner: string } | undefined;
+
         // A change re-sent after it was applied (the app died before PowerSync marked it uploaded) still
-        // carries its old base: answer it as applied, whatever the row's version is now (ADR 0010).
+        // carries its old base: answer it as applied, whatever the row's version is now (ADR 0010). It runs
+        // before the existence check, so a re-sent create is applied, not already_exists.
         if (changeId !== undefined) {
           const applied = await client.query(
             'select version from applied_changes where user_id = $1 and change_id = $2',
@@ -342,12 +352,6 @@ export async function applyChange(
             };
         }
 
-        const found = await client.query(
-          `select version, ${owner} as owner from ${table} where id = $1 for update`,
-          [id],
-        );
-        const row = found.rows[0] as
-          { version: number; owner: string } | undefined;
         if (creating && row) return reject('already_exists');
         if (!creating) {
           if (!row) return reject('not_found');

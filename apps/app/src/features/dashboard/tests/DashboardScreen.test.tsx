@@ -257,10 +257,10 @@ describe('DashboardScreen greeting header', () => {
 
   it('greets without a name when the display name is empty', async () => {
     await seed('  ');
-    await vi.waitFor(() =>
-      expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026'),
-    );
-    expect(greeting()).toBe('Good morning');
+    // Wait on the greeting itself: the date reads the same as the previous test's, so it can match before
+    // this test's row has rendered.
+    await vi.waitFor(() => expect(greeting()).toBe('Good morning'));
+    expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026');
   });
 
   it('greets in Arabic, right to left, with an Arabic date', async () => {
