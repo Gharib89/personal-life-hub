@@ -57,8 +57,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
     });
-  } catch {
-    console.error(`migration-versions: cannot read ${ref} with git ls-tree`);
+  } catch (e) {
+    const why = (e as { stderr?: string }).stderr?.trim() || String(e);
+    console.error(
+      `migration-versions: cannot read ${ref} with git ls-tree: ${why}`,
+    );
     process.exit(2);
   }
   const base = listing
