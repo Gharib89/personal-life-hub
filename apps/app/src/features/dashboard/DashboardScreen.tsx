@@ -12,6 +12,7 @@ import {
   Sheet,
   Switch,
   Text,
+  columnWidth,
   message,
   useGridColumns,
   useIsRTL,
@@ -44,7 +45,7 @@ export default function DashboardScreen() {
   const arrangeBy = (action: LayoutAction) => run(act(action));
   const cell = {
     columns,
-    column: (gridWidth - grid.gap * (columns - 1)) / columns + grid.gap,
+    column: columnWidth(gridWidth, columns) + grid.gap,
     row: grid.rowHeight + grid.gap,
   };
 

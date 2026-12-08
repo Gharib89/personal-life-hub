@@ -15,6 +15,10 @@ export function useGridColumns(): number {
   return gridColumns(useWindowDimensions().width);
 }
 
+/** One column's width on a grid `width` px wide with `columns` columns, the gaps between them taken out. */
+export const columnWidth = (width: number, columns: number) =>
+  (width - grid.gap * (columns - 1)) / columns;
+
 /**
  * The width and height of a Module frame `span` columns wide and `rows` rows tall, on a grid `width` px wide
  * with `columns` columns. A span clamps to the columns available and rows to 1-8, so a Layout saved on a wide
@@ -26,9 +30,9 @@ export function moduleFrameSize(
 ): { width: number; height: number } {
   const cols = Math.max(1, Math.min(span, columns));
   const tall = Math.max(1, Math.min(rows, grid.maxRows));
-  const columnWidth = (width - grid.gap * (columns - 1)) / columns;
+  const column = columnWidth(width, columns);
   return {
-    width: cols * columnWidth + (cols - 1) * grid.gap,
+    width: cols * column + (cols - 1) * grid.gap,
     height: tall * grid.rowHeight + (tall - 1) * grid.gap,
   };
 }

@@ -7,7 +7,8 @@
 create table public.modules (
   id uuid primary key,
   user_id uuid not null references public.users (id),
-  module text not null,
+  module text not null
+    check (module in ('calendar', 'tasks', 'notes', 'weather', 'prayer_times')),
   enabled boolean not null,
   settings jsonb not null check (jsonb_typeof(settings) = 'object'),
   version integer not null default 1,

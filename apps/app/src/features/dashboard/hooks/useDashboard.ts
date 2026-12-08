@@ -68,6 +68,7 @@ export function useDashboard(): Dashboard {
         // An action that changes nothing writes nothing (see applyLayoutAction).
         if (next !== stored) await saveLayout(db, layout.id, next);
       });
+      // The queue only orders the writes; the caller gets `write` itself, so a failure still reaches the screen.
       writes.current = write.catch(() => {});
       return write;
     },
