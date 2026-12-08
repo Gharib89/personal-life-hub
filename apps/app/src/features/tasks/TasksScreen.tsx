@@ -28,7 +28,7 @@ export default function TasksScreen() {
   const { t } = useI18n();
   const { space } = useTheme();
   // A view's key, or the id of the Task List selected.
-  const [view, setView] = useState<string>('today');
+  const [selected, setView] = useState<string>('today');
   const [title, setTitle] = useState('');
   const [editing, setEditing] = useState<string>();
   const [failed, setFailed] = useState<string>();
@@ -39,7 +39,12 @@ export default function TasksScreen() {
     write.catch((err: unknown) => setFailed(message(err)));
   };
 
-  const list = tasks.lists.find((l) => l.id === view);
+  const list = tasks.lists.find((l) => l.id === selected);
+  // A selected Task List can leave the device (a sync checkpoint drops a rejected or removed row): show Today.
+  const view =
+    list || (VIEWS as readonly string[]).includes(selected)
+      ? selected
+      : 'today';
   const shown = list
     ? tasks.views.open.filter((x) => x.task_list_id === list.id)
     : tasks.views[view as ViewKey];

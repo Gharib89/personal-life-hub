@@ -149,6 +149,21 @@ describe('TasksScreen', () => {
     expect(added).toMatchObject({ task_list_id: 'l1', due_date: null });
   });
 
+  it('falls back to Today when the selected Task List leaves the device', async () => {
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l2', 'Due today', '2026-12-07', 1)",
+    );
+    await press('task-list-chip-Inbox');
+    await eventually(() => expect(byTestId('task-row-Due today')).toBeNull());
+
+    // A sync checkpoint drops a rejected or removed Task List's row.
+    await db.execute("DELETE FROM task_lists WHERE id = 'l1'");
+
+    await eventually(() =>
+      expect(byTestId('task-row-Due today')).not.toBeNull(),
+    );
+  });
+
   it('saves an edited Task and ticks a Subtask from the editor', async () => {
     await db.execute(
       "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l1', 'Plan', '2026-12-07', 1)",
