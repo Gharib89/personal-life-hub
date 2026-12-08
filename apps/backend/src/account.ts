@@ -88,10 +88,16 @@ export async function provisionUser(
        values ($1, $2, 'Calendar', 'local', 1, $3)`,
       [randomUUID(), userId, now],
     );
+    // The Local Task List starts as the Default Task List.
+    const taskListId = randomUUID();
     await client.query(
-      `insert into task_lists (id, user_id, name, source, version, created_at)
-       values ($1, $2, 'Tasks', 'local', 1, $3)`,
-      [randomUUID(), userId, now],
+      `insert into task_lists (id, user_id, name, source, version, created_at, updated_at)
+       values ($1, $2, 'Tasks', 'local', 1, $3, $3)`,
+      [taskListId, userId, now],
+    );
+    await client.query(
+      'update preferences set default_task_list_id = $1 where id = $2',
+      [taskListId, userId],
     );
     // Every Module starts enabled with no settings, and each platform's Layout starts empty, which
     // shows the enabled Modules in their default order and sizes (BR-02, ADR 0015).
