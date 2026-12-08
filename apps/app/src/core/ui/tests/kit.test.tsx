@@ -13,7 +13,12 @@ import {
   Checkbox,
   EmptyState,
   ErrorState,
+  Fab,
   Field,
+  Menu,
+  TabBar,
+  TopBar,
+  Wordmark,
   gridColumns,
   Icon,
   ListRow,
@@ -53,6 +58,11 @@ afterEach(async () => {
 const byTestId = (root: ParentNode, id: string) =>
   root.querySelector<HTMLElement>(`[data-testid="${id}"]`) as HTMLElement;
 const click = (el: HTMLElement) => act(async () => el.click());
+// The colour of the innermost element holding `text`, which is the Text itself.
+const inkOf = (root: ParentNode, text: string) =>
+  [...root.querySelectorAll<HTMLElement>('*')]
+    .filter((el) => el.textContent === text)
+    .at(-1)?.style.color;
 
 // react-native-web resolves start/end against the nearest `dir`, as the web build does under `dir="rtl"`.
 const Dir = ({
@@ -102,6 +112,25 @@ describe('right-to-left', () => {
     expect(byTestId(ltr, 'icon-chevron-right').style.transform).toBe('');
   });
 
+  it('mirrors the back icon only in right-to-left', async () => {
+    const rtl = await render(
+      <Dir dir="rtl">
+        <Icon name="back" />
+      </Dir>,
+    );
+    expect(byTestId(rtl, 'icon-chevron-left').style.transform).toContain(
+      'scaleX(-1)',
+    );
+    await unmount?.();
+
+    const ltr = await render(
+      <Dir dir="ltr">
+        <Icon name="back" />
+      </Dir>,
+    );
+    expect(byTestId(ltr, 'icon-chevron-left').style.transform).toBe('');
+  });
+
   it('puts start-side edges on the right under dir="rtl"', async () => {
     const rtl = await render(
       <Dir dir="rtl">
@@ -129,6 +158,18 @@ describe('controls', () => {
     await click(byTestId(root, 'off'));
     expect(onPress).toHaveBeenCalledTimes(1);
     expect(byTestId(root, 'off').getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('Button highlight fills with `highlight` and writes its label in `onHighlight`', async () => {
+    const root = await render(
+      <Button testID="add" kind="highlight" title="Add" onPress={() => {}} />,
+    );
+    expect(byTestId(root, 'add').style.backgroundColor).toBe(
+      rnWebColour(palettes.light.highlight),
+    );
+    expect(inkOf(byTestId(root, 'add'), 'Add')).toBe(
+      rnWebColour(palettes.light.onHighlight),
+    );
   });
 
   it('Field labels its input', async () => {
@@ -241,6 +282,204 @@ describe('controls', () => {
     expect(document.body.textContent).toContain('Pick one');
     await click(byTestId(document.body, 'sheet-close'));
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('navigation', () => {
+  const items = [
+    { key: 'home', label: 'Home', icon: 'home' as const },
+    { key: 'tasks', label: 'Tasks', icon: 'tasks' as const },
+  ];
+  const bar = (compact: boolean, onSettings = () => {}) => (
+    <TopBar
+      name="Morrow"
+      links={items}
+      active="tasks"
+      onNavigate={() => {}}
+      compact={compact}
+      searchLabel="Search Events, Tasks and Notes"
+      bellLabel="Notifications"
+      settingsLabel="Settings"
+      onSettings={onSettings}
+    />
+  );
+
+  it('TopBar shows the links and the search field when not compact, the active link in accent on accentSoft', async () => {
+    const root = await render(bar(false));
+    expect(byTestId(root, 'nav-home').textContent).toBe('Home');
+    expect(byTestId(root, 'nav-tasks').textContent).toBe('Tasks');
+    expect(byTestId(root, 'search-field').textContent).toBe(
+      'Search Events, Tasks and Notes',
+    );
+    expect(byTestId(root, 'search')).toBeNull();
+    expect(byTestId(root, 'nav-tasks').getAttribute('aria-current')).toBe(
+      'page',
+    );
+    expect(byTestId(root, 'nav-home').getAttribute('aria-current')).toBeNull();
+    expect(byTestId(root, 'nav-tasks').style.backgroundColor).toBe(
+      rnWebColour(palettes.light.accentSoft),
+    );
+    expect(inkOf(byTestId(root, 'nav-tasks'), 'Tasks')).toBe(
+      rnWebColour(palettes.light.accent),
+    );
+    expect(byTestId(root, 'top-bar').style.backgroundColor).toBe(
+      rnWebColour(palettes.light.surface),
+    );
+  });
+
+  it('TopBar drops the links and swaps the search field for an icon button when compact', async () => {
+    const root = await render(bar(true));
+    expect(byTestId(root, 'nav-home')).toBeNull();
+    expect(byTestId(root, 'search-field')).toBeNull();
+    expect(byTestId(root, 'search').getAttribute('aria-label')).toBe(
+      'Search Events, Tasks and Notes',
+    );
+    expect(byTestId(root, 'bell')).not.toBeNull();
+  });
+
+  it('TopBar reports a link press and calls the settings handler', async () => {
+    const onSettings = vi.fn();
+    const onNavigate = vi.fn();
+    const root = await render(
+      <TopBar
+        name="Morrow"
+        links={items}
+        active="home"
+        onNavigate={onNavigate}
+        compact={false}
+        searchLabel="Search"
+        bellLabel="Notifications"
+        settingsLabel="Settings"
+        onSettings={onSettings}
+      />,
+    );
+    await click(byTestId(root, 'nav-tasks'));
+    expect(onNavigate).toHaveBeenCalledWith('tasks');
+    await click(byTestId(root, 'open-preferences'));
+    expect(onSettings).toHaveBeenCalledOnce();
+  });
+
+  it('TabBar lists its items, marks the active one and reports a press', async () => {
+    const onNavigate = vi.fn();
+    const root = await render(
+      <TabBar
+        items={items}
+        active="tasks"
+        onNavigate={onNavigate}
+        bottomInset={34}
+      />,
+    );
+    expect(byTestId(root, 'tab-home').textContent).toBe('Home');
+    expect(byTestId(root, 'tab-tasks').getAttribute('aria-selected')).toBe(
+      'true',
+    );
+    expect(byTestId(root, 'tab-home').getAttribute('aria-selected')).toBe(
+      'false',
+    );
+    expect(inkOf(byTestId(root, 'tab-tasks'), 'Tasks')).toBe(
+      rnWebColour(palettes.light.accent),
+    );
+    expect(inkOf(byTestId(root, 'tab-home'), 'Home')).toBe(
+      rnWebColour(palettes.light.textMuted),
+    );
+    // It stands clear of the gesture bar.
+    expect(byTestId(root, 'tab-bar').style.paddingBottom).toBe('34px');
+    await click(byTestId(root, 'tab-home'));
+    expect(onNavigate).toHaveBeenCalledWith('home');
+  });
+
+  it('Menu shows its title and content only while visible, and its scrim closes it', async () => {
+    const onClose = vi.fn();
+    const anchor = { current: null };
+    await render(
+      <Menu visible={false} anchor={anchor} onClose={onClose} title="Create">
+        <Text>Event</Text>
+      </Menu>,
+    );
+    expect(document.body.textContent).not.toContain('Create');
+    await unmount?.();
+
+    await render(
+      <Menu visible anchor={anchor} onClose={onClose} title="Create">
+        <Text>Event</Text>
+      </Menu>,
+    );
+    expect(document.body.textContent).toContain('Create');
+    expect(document.body.textContent).toContain('Event');
+    await click(byTestId(document.body, 'menu-scrim'));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it('Menu sits under its trigger, on the trigger end edge: the window edge in left-to-right, the trigger start in right-to-left', async () => {
+    const trigger = (
+      cb: (x: number, y: number, w: number, h: number) => void,
+    ) => cb(100, 50, 80, 40);
+    const anchor = { current: { measureInWindow: trigger } };
+    const panel = () =>
+      document.querySelector<HTMLElement>('[role="menu"]') as HTMLElement;
+    const menu = (
+      <Menu
+        visible
+        anchor={anchor as never}
+        onClose={() => {}}
+        title="Create"
+      />
+    );
+    const width = document.documentElement.clientWidth;
+    Object.defineProperty(document.documentElement, 'clientWidth', {
+      configurable: true,
+      value: 1280,
+    });
+    await act(async () => window.dispatchEvent(new Event('resize')));
+
+    await render(<Dir dir="ltr">{menu}</Dir>);
+    expect(panel().style.top).toBe('96px');
+    // 1280 - 100 - 80: the trigger's end edge, measured from the window's end.
+    expect(panel().style.right).toBe('1100px');
+    await unmount?.();
+
+    await render(<Dir dir="rtl">{menu}</Dir>);
+    expect(panel().style.top).toBe('96px');
+    expect(panel().style.left).toBe('100px');
+
+    Object.defineProperty(document.documentElement, 'clientWidth', {
+      configurable: true,
+      value: width,
+    });
+    await act(async () => window.dispatchEvent(new Event('resize')));
+  });
+
+  it('Wordmark writes the Arabic name with the Latin one under it, and draws the mark from the light palette', async () => {
+    const root = await render(<Wordmark name="مورو" subtitle="Morrow" />);
+    expect(root.textContent).toBe('موروMorrow');
+    expect(inkOf(root, 'Morrow')).toBe(rnWebColour(palettes.light.textMuted));
+    expect(byTestId(root, 'wordmark-mark').style.backgroundColor).toBe(
+      rnWebColour(palettes.light.inverse),
+    );
+    expect(byTestId(root, 'wordmark-sun').style.backgroundColor).toBe(
+      rnWebColour(palettes.light.highlight),
+    );
+    expect(byTestId(root, 'wordmark-horizon').style.backgroundColor).toBe(
+      rnWebColour(palettes.light.onInverse),
+    );
+  });
+
+  it('Wordmark has no subtitle line when none is given', async () => {
+    const root = await render(<Wordmark name="Morrow" />);
+    expect(root.textContent).toBe('Morrow');
+  });
+
+  it('Fab is a labelled button that reports a press', async () => {
+    const onPress = vi.fn();
+    const root = await render(
+      <Fab testID="fab" label="Add" onPress={onPress} />,
+    );
+    expect(byTestId(root, 'fab').getAttribute('aria-label')).toBe('Add');
+    expect(byTestId(root, 'fab').style.backgroundColor).toBe(
+      rnWebColour(palettes.light.highlight),
+    );
+    await click(byTestId(root, 'fab'));
+    expect(onPress).toHaveBeenCalledOnce();
   });
 });
 

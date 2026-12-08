@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
+import type { HostInstance } from 'react-native';
+import { useIsRTL } from '../lib/direction';
+import { useTheme } from '../lib/theme';
+import { Text } from './Text';
+
+type Box = { x: number; y: number; width: number; height: number };
+
+/**
+ * A popover under its trigger, aligned to the trigger's end edge (DESIGN.md, Menu). Pressing the scrim, or the
+ * system's back, calls `onClose`.
+ */
+export function Menu({
+  visible,
+  anchor,
+  onClose,
+  title,
+  children,
+}: {
+  visible: boolean;
+  /** The trigger's view, measured each time the menu opens. */
+  anchor: RefObject<HostInstance | null>;
+  onClose: () => void;
+  title: string;
+  children?: ReactNode;
+}) {
+  const { colors, space, radius, control, elevation } = useTheme();
+  const rtl = useIsRTL();
+  const { width: windowWidth } = useWindowDimensions();
+  const [box, setBox] = useState<Box>({ x: 0, y: 0, width: 0, height: 0 });
+  useEffect(() => {
+    if (visible)
+      anchor.current?.measureInWindow((x, y, width, height) =>
+        setBox({ x, y, width, height }),
+      );
+  }, [visible, anchor]);
+  return (
+    <Modal visible={visible} transparent onRequestClose={onClose}>
+      <Pressable
+        testID="menu-scrim"
+        aria-label={title}
+        onPress={onClose}
+        style={{ flex: 1 }}
+      />
+      <View
+        role="menu"
+        aria-label={title}
+        style={{
+          position: 'absolute',
+          top: box.y + box.height + space.xs,
+          end: rtl ? box.x : windowWidth - box.x - box.width,
+          minWidth: control.menuMinWidth,
+          backgroundColor: colors.surface,
+          borderWidth: control.hairline,
+          borderColor: colors.border,
+          borderRadius: radius.md,
+          boxShadow: elevation.card,
+          padding: space.sm,
+          gap: space.xs,
+        }}
+      >
+        <Text variant="heading">{title}</Text>
+        {children}
+      </View>
+    </Modal>
+  );
+}

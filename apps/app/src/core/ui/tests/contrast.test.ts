@@ -34,6 +34,8 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ),
   ['onAccent', 'accent'],
   ['onAccentSoft', 'accentSoft'],
+  // The active top-bar link.
+  ['accent', 'accentSoft'],
   ['surface', 'danger'],
   ['onHighlight', 'highlight'],
   ['onInverse', 'inverse'],
