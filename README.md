@@ -8,6 +8,7 @@ One Expo app (web and Android) on a TypeScript backend, with Supabase for Postgr
 - `apps/backend`: the Node service. It provisions a new User (`POST /v1/account`) and is the write API every signed-in device's change goes through (`POST /v1/changes`, [ADR 0010](docs/adr/0010-queued-changes-carry-their-base-and-a-rule-failure-is-parked.md)). Domain time comes from its Clock port ([ADR 0012](docs/adr/0012-the-backend-reads-time-through-a-clock-port.md)). It reaches AI only through its AI port (`src/ai/`: Claude, or a scripted fake in the tests), never for a User whose AI is off, and logs each call as an **AI Interaction** the User lists and deletes at `/v1/ai-interactions`; a daily job removes each after 90 days.
 - `supabase/`: the Supabase CLI project and its migrations.
 - `powersync/`: the sync streams, plus the local PowerSync service that runs them.
+- `deploy/`: the demo environment's images, compose file and deploy script. A phase tag deploys it and publishes the APK; a daily keep-alive keeps the free plans awake ([docs/runbook.md](docs/runbook.md)).
 
 ## Run it locally
 

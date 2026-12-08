@@ -243,7 +243,7 @@ describe('ensurePersonaSignIn', () => {
 
   it('reports a failed lookup as it is, not as another user', async () => {
     await expect(ensurePersonaSignIn(opts, taken(500))).rejects.toThrow(
-      "looking up the persona's sign-in failed: 500",
+      `looking up the sign-in of ${PERSONA.email} failed: 500`,
     );
   });
 

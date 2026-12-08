@@ -97,13 +97,14 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
   });
 }
 
-type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
+export type Fetcher = (url: string, init: RequestInit) => Promise<Response>;
 
 /**
- * Makes sure the persona can sign in: creates its Supabase Auth user with the persona's
- * id through the Auth admin API, or finds it there already.
+ * Makes sure a seeded User can sign in: creates its Supabase Auth user with the given id
+ * through the Auth admin API, or finds it there already.
  */
-export async function ensurePersonaSignIn(
+export async function ensureSignIn(
+  user: { id: string; email: string },
   opts: { supabaseUrl: string; secretKey: string; password: string },
   fetcher: Fetcher = fetch,
 ): Promise<'created' | 'exists'> {
@@ -115,8 +116,8 @@ export async function ensurePersonaSignIn(
     method: 'POST',
     headers: { ...admin, 'content-type': 'application/json' },
     body: JSON.stringify({
-      id: PERSONA.id,
-      email: PERSONA.email,
+      id: user.id,
+      email: user.email,
       password: opts.password,
       email_confirm: true,
     }),
@@ -124,28 +125,36 @@ export async function ensurePersonaSignIn(
   if (res.ok) return 'created';
   const body = await res.text();
   if (res.status === 422 && body.includes('email_exists')) {
-    // The email is taken; it is the persona's only if the persona's id holds it, or the
-    // persona would sign in as another User and see none of its seed.
+    // The email is taken; it is this User's only if this User's id holds it, or the
+    // sign-in would reach another User and see none of its rows.
     const mine = await fetcher(
-      `${opts.supabaseUrl}/auth/v1/admin/users/${PERSONA.id}`,
+      `${opts.supabaseUrl}/auth/v1/admin/users/${user.id}`,
       { method: 'GET', headers: admin },
     );
     if (!mine.ok && mine.status !== 404)
       throw new Error(
-        `looking up the persona's sign-in failed: ${mine.status} ${await mine.text()}`,
+        `looking up the sign-in of ${user.email} failed: ${mine.status} ${await mine.text()}`,
       );
     if (
       mine.ok &&
-      ((await mine.json()) as { email?: string }).email === PERSONA.email
+      ((await mine.json()) as { email?: string }).email === user.email
     )
       return 'exists';
     throw new Error(
-      `${PERSONA.email} belongs to another Supabase Auth user: delete it, then seed again`,
+      `${user.email} belongs to another Supabase Auth user: delete it, then run again`,
     );
   }
   throw new Error(
-    `creating the persona's sign-in failed: ${res.status} ${body}`,
+    `creating the sign-in of ${user.email} failed: ${res.status} ${body}`,
   );
+}
+
+/** Makes sure the persona can sign in, with the persona's id. */
+export function ensurePersonaSignIn(
+  opts: { supabaseUrl: string; secretKey: string; password: string },
+  fetcher: Fetcher = fetch,
+): Promise<'created' | 'exists'> {
+  return ensureSignIn(PERSONA, opts, fetcher);
 }
 
 type WallClock = Record<
