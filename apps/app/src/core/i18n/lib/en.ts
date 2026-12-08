@@ -24,6 +24,7 @@ export const en = {
   'preferences.currency': 'Base currency',
   'preferences.hijri': 'Show hijri dates',
   'preferences.hijriAdjustment': 'Hijri Adjustment (days)',
+  'preferences.defaultTaskList': 'Default Task List',
   'preferences.today': 'Today: {date}, {time}',
   'preferences.save': 'Save',
   'preferences.saveFailed': "Couldn't save: {reason}",

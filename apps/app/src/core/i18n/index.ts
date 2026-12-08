@@ -4,7 +4,7 @@ export { translations, useI18n } from './lib/context';
 export type { I18n } from './lib/context';
 export { deviceLanguage, deviceTimeZone } from './lib/device';
 export type { TranslationKey } from './lib/en';
-export { localeFormat } from './lib/format';
+export { localDay, localeFormat } from './lib/format';
 export type { Format, Language, LocaleSettings } from './lib/format';
 export { useLanguageSwitch } from './lib/switch';
 export type { LanguageSwitch } from './lib/switch';

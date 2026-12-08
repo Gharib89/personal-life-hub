@@ -10,7 +10,7 @@ import { Today } from './components/Today';
 import { usePreferences } from './hooks/usePreferences';
 
 export default function PreferencesScreen() {
-  const { prefs, save, setAi } = usePreferences();
+  const { prefs, taskLists, save, setAi } = usePreferences();
   const { space } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
@@ -35,7 +35,12 @@ export default function PreferencesScreen() {
       <Today />
       {prefs ? (
         <>
-          <PreferencesForm key={prefs.id} prefs={prefs} save={save} />
+          <PreferencesForm
+            key={prefs.id}
+            prefs={prefs}
+            taskLists={taskLists}
+            save={save}
+          />
           <AiSwitch on={prefs.ai_enabled === 1} setAi={setAi} />
         </>
       ) : (

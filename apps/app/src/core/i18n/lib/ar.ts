@@ -25,6 +25,7 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.currency': 'العملة الأساسية',
   'preferences.hijri': 'عرض التاريخ الهجري',
   'preferences.hijriAdjustment': 'تعديل التاريخ الهجري (أيام)',
+  'preferences.defaultTaskList': 'قائمة المهام الافتراضية',
   'preferences.today': 'اليوم: {date}، {time}',
   'preferences.save': 'حفظ',
   'preferences.saveFailed': 'تعذّر الحفظ: {reason}',

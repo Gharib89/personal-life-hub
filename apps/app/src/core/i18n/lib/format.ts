@@ -41,6 +41,17 @@ function knownZone(timeZone: string): string {
   }
 }
 
+/** The calendar day `instant` falls on in `timeZone`, as YYYY-MM-DD; a zone the runtime does not know reads as UTC. */
+export function localDay(timeZone: string, instant: Date): string {
+  // The en-CA locale writes a numeric date as YYYY-MM-DD.
+  return new Intl.DateTimeFormat('en-CA-u-ca-gregory-nu-latn', {
+    ...DAY,
+    month: '2-digit',
+    day: '2-digit',
+    timeZone: knownZone(timeZone),
+  }).format(instant);
+}
+
 /** Formatters for `settings`. Each renders an instant as it is; none changes or stores one (BR-01). */
 export function localeFormat(settings: LocaleSettings): Format {
   const tag = tags[settings.language];

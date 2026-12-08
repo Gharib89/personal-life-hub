@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { PowerSyncDatabase } from '@powersync/node';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Change, ChangeOutcome } from '../../api';
-import { AppSchema, Connector, localCreate, localWrite } from '../index';
+import { AppSchema, Connector, localCreate, localWrite, newId } from '../index';
 
 let db: PowerSyncDatabase;
 
@@ -89,6 +89,14 @@ describe('localCreate', () => {
         baseVersion: undefined,
       },
     ]);
+  });
+
+  it('makes a new row id with the database, a v4 uuid', async () => {
+    const [a, b] = [await newId(db), await newId(db)];
+    expect(a).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(a).not.toBe(b);
   });
 
   it('makes a later edit of the new row against version 1', async () => {
