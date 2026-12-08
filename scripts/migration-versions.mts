@@ -6,7 +6,7 @@
 //
 // Compares supabase/migrations/ in the working tree with <ref>'s copy: each
 // added migration's version must be unique in the tree and newer than <ref>'s
-// newest. Exit 1 lists each clash; exit 2 is a usage error.
+// newest. Exit 1 lists each clash; exit 2 is a usage error or a <ref> git cannot read.
 import { execFileSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { basename } from 'node:path';
@@ -51,9 +51,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const sql = (f: string) => f.endsWith('.sql');
-  const base = execFileSync('git', ['ls-tree', '--name-only', ref, `${dir}/`], {
-    encoding: 'utf8',
-  })
+  let listing: string;
+  try {
+    listing = execFileSync('git', ['ls-tree', '--name-only', ref, `${dir}/`], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+  } catch {
+    console.error(`migration-versions: cannot read ${ref} with git ls-tree`);
+    process.exit(2);
+  }
+  const base = listing
     .split('\n')
     .map((p) => basename(p))
     .filter(sql);

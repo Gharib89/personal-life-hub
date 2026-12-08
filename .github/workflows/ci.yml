@@ -83,6 +83,7 @@ jobs:
 
   # Whether web-e2e runs: always on a push, and on a PR that changes the paths
   # of the ship profile's web-e2e verification. A skipped web-e2e is no failure.
+  # The regex below is a copy of that `Paths:` line: change both in one PR.
   e2e-scope:
     runs-on: ubuntu-latest
     timeout-minutes: 5

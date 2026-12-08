@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { migrationVersionErrors } from './migration-versions.mts';
 
 const base = [
@@ -49,6 +51,20 @@ test('a file with no numeric version prefix fails', () => {
   const errors = migrationVersionErrors(base, [...base, 'add_table.sql']);
   assert.equal(errors.length, 1);
   assert.match(errors[0] ?? '', /no version prefix/);
+});
+
+test('a base ref git cannot read is a usage error, exit 2', () => {
+  const run = spawnSync(
+    process.execPath,
+    [
+      fileURLToPath(new URL('./migration-versions.mts', import.meta.url)),
+      '--base',
+      'no-such-ref',
+    ],
+    { encoding: 'utf8' },
+  );
+  assert.equal(run.status, 2);
+  assert.match(run.stderr, /cannot read no-such-ref/);
 });
 
 test('a base branch with no migrations admits any version', () => {

@@ -23,15 +23,15 @@ Tripwires: None.
 ## CI
 
 Legs:
-tests: the backend-seam and app tests on a throwaway local Postgres
+tests: the app lint, then the backend-seam and app tests on a throwaway local Postgres
 br-coverage: the BR coverage checker's own tests, then the business rules of the phase in progress that no test names; on a PR it only reports them, so red means the checker failed
 migration-versions: the migration versions checker's own tests, then each migration the PR adds, which must have a version unique in the tree and newer than the base branch's newest
 No-checks legal: no, ci.yml runs on every pull_request with no paths filter, so a PR always reports the tests, br-coverage and migration-versions legs
 Push policy: Default.
 
-The legs are jobs in `.github/workflows/ci.yml`; `tests` also runs the app lint. A phase tag is `p1` to `p7`, and only there does an untested binding rule fail `br-coverage`.
+The legs are jobs in `.github/workflows/ci.yml`. A phase tag is `p1` to `p7`, and only there does an untested binding rule fail `br-coverage`.
 
-The same workflow's `web-e2e` job, the Playwright smoke on the local stack, runs on a push to main or a phase tag, and on a PR that changes a path of the `web-e2e` verification's `Paths:` below (its `e2e-scope` job decides). It is not a leg, because it is skipped on a PR that changes none of those paths. A skipped `web-e2e` is expected; a failed one is red CI.
+The same workflow's `web-e2e` job, the Playwright smoke on the local stack, runs on a push to main or a phase tag, and on a PR that changes a path of the `web-e2e` verification's `Paths:` below (its `e2e-scope` job decides, from a regex that copies that `Paths:` line, so a change to one changes the other in the same PR). It is not a leg, because it is skipped on a PR that changes none of those paths. A skipped `web-e2e` is expected; a failed one is red CI.
 
 `.github/workflows/claude-review.yml` runs on `issue_comment`, not `pull_request`: it is a reviewer, not a leg.
 
@@ -87,7 +87,7 @@ Claims to probe: PowerSync sync-rule and client API shapes, and Supabase Auth se
 Timebox: 15 minutes
 Paths: apps/**, e2e/**, powersync/**, supabase/**, package.json, pnpm-lock.yaml, pnpm-workspace.yaml
 
-The web E2E also runs in CI's `web-e2e` job on every PR that changes these `Paths:`, so a PR's own CI shows an E2E break before the merge. `Also proven by CI:` stays `None.` because ship defers a verification only to a leg, and `web-e2e` is not one.
+CI's `web-e2e` job also runs this on a PR, as `## CI` says. `Also proven by CI:` stays `None.` because ship defers a verification only to a leg, and `web-e2e` is not one.
 
 ## Versioning and changelog
 
