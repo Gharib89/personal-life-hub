@@ -96,10 +96,7 @@ const preferenceColumns: Column[] = [
 
 // The tables a device may PATCH. Preferences is keyed by the User's own id; every other row names its
 // owner in `user_id`. A Module row's key and a Layout's platform are fixed at provisioning.
-const tables: Record<
-  string,
-  { columns: Column[]; owner: 'id' | 'user_id' }
-> = {
+const tables: Record<string, { columns: Column[]; owner: 'id' | 'user_id' }> = {
   preferences: { columns: preferenceColumns, owner: 'id' },
   modules: {
     owner: 'user_id',

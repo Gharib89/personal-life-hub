@@ -79,6 +79,9 @@ export const MODULES = [
   'prayer_times',
 ] as const;
 
+/** The platforms that each have a Layout (GLOSSARY: Layout). */
+export const PLATFORMS = ['web', 'mobile'] as const;
+
 // PowerSync uploads a JSON column as its text; a JSON value is accepted as is.
 function parseJson(value: unknown): unknown {
   if (typeof value !== 'string') return value;
@@ -138,7 +141,7 @@ export function validLayoutItems(value: unknown): LayoutItem[] | null {
   return parsed as LayoutItem[];
 }
 
-const UUID =/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID.test(value);

@@ -14,6 +14,7 @@ import {
   Text,
   message,
   useGridColumns,
+  useIsRTL,
   useTheme,
 } from '../../core/ui';
 import { ModuleCard } from './components/ModuleCard';
@@ -24,7 +25,8 @@ import type { LayoutAction, ModuleKey } from './model';
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
 export default function DashboardScreen() {
   const { ready, enabled, shown, hidden, act, setEnabled } = useDashboard();
-  const { t, language } = useI18n();
+  const { t } = useI18n();
+  const rtl = useIsRTL();
   const { space, grid } = useTheme();
   const columns = useGridColumns();
   const router = useRouter();
@@ -39,7 +41,7 @@ export default function DashboardScreen() {
     setFailed(undefined);
     write.catch((err: unknown) => setFailed(message(err)));
   };
-  const arrange = (action: LayoutAction) => run(act(action));
+  const arrangeBy = (action: LayoutAction) => run(act(action));
   const cell = {
     column: (gridWidth - grid.gap * (columns - 1)) / columns + grid.gap,
     row: grid.rowHeight + grid.gap,
@@ -85,7 +87,7 @@ export default function DashboardScreen() {
           </Banner>
         ) : null}
         {!ready ? (
-          <LoadingState testID="waiting" label={t('preferences.waiting')} />
+          <LoadingState testID="waiting" label={t('dashboard.waiting')} />
         ) : (
           <View
             testID="layout"
@@ -93,41 +95,41 @@ export default function DashboardScreen() {
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: grid.gap }}
           >
             {shown.map((module, index) => (
-                  <ModuleCard
-                    key={module.module}
-                    module={module}
-                    gridWidth={gridWidth}
-                    arranging={arranging}
-                    act={arrange}
-                    onMeasure={(rect) => rects.current.set(module.module, rect)}
-                    onDrop={(by) =>
-                      arrange({
-                        kind: 'move',
-                        module: module.module,
-                        by: dropMove(
-                          shown.map(
-                            (m) =>
-                              rects.current.get(m.module) ?? {
-                                x: 0,
-                                y: 0,
-                                width: 0,
-                                height: 0,
-                              },
-                          ),
-                          index,
-                          by,
-                        ),
-                      })
-                    }
-                    onResize={(by) =>
-                      arrange({
-                        kind: 'resize',
-                        module: module.module,
-                        size: dragResize(module, by, cell, language === 'ar'),
-                      })
-                    }
-                  />
-                ))}
+              <ModuleCard
+                key={module.module}
+                module={module}
+                gridWidth={gridWidth}
+                arranging={arranging}
+                act={arrangeBy}
+                onMeasure={(rect) => rects.current.set(module.module, rect)}
+                onDrop={(by) =>
+                  arrangeBy({
+                    kind: 'move',
+                    module: module.module,
+                    by: dropMove(
+                      shown.map(
+                        (m) =>
+                          rects.current.get(m.module) ?? {
+                            x: 0,
+                            y: 0,
+                            width: 0,
+                            height: 0,
+                          },
+                      ),
+                      index,
+                      by,
+                    ),
+                  })
+                }
+                onResize={(by) =>
+                  arrangeBy({
+                    kind: 'resize',
+                    module: module.module,
+                    size: dragResize(module, by, cell, rtl),
+                  })
+                }
+              />
+            ))}
           </View>
         )}
         {ready && arranging ? (
@@ -143,14 +145,14 @@ export default function DashboardScreen() {
                 title={t('arrange.add', {
                   module: t(moduleDefinition(module).titleKey),
                 })}
-                onPress={() => arrange({ kind: 'add', module })}
+                onPress={() => arrangeBy({ kind: 'add', module })}
                 testID={`add-${module}`}
               />
             ))}
             <Button
               kind="ghost"
               title={t('arrange.reset')}
-              onPress={() => arrange({ kind: 'reset' })}
+              onPress={() => arrangeBy({ kind: 'reset' })}
               testID="reset"
             />
           </View>

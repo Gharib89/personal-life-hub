@@ -4,11 +4,7 @@ import type { LayoutRecord, ModuleRecord } from '../../core/sync';
 export type { LayoutRecord, ModuleRecord };
 
 export type ModuleKey =
-  | 'calendar'
-  | 'tasks'
-  | 'notes'
-  | 'weather'
-  | 'prayer_times';
+  'calendar' | 'tasks' | 'notes' | 'weather' | 'prayer_times';
 
 /** What the dashboard needs to place a Module: its name, icon and the sizes its feature declares (ADR 0015). */
 export type ModuleDefinition = {
@@ -47,10 +43,10 @@ export const MAX_SIZE: ModuleSize = { span: 4, rows: 8 };
 export type LayoutItem = ModuleSize & { module: ModuleKey; hidden: boolean };
 export type ShownModule = ModuleSize & { module: ModuleKey };
 
-export type Platform = 'web' | 'mobile';
+export type LayoutPlatform = 'web' | 'mobile';
 
 /** A browser, a phone's included, shows the web Layout; the Android and iOS apps the mobile one. */
-export const platformOf = (os: string): Platform =>
+export const platformOf = (os: string): LayoutPlatform =>
   os === 'web' ? 'web' : 'mobile';
 
 /** A Layout row's synced JSON text; anything unreadable is the default Layout. */
@@ -138,8 +134,10 @@ export function dropMove(
     (r) => x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height,
   );
   if (to < 0)
-    to = rects.reduce((best, r, i) =>
-      distance(r) < distance(rects[best]!) ? i : best, 0);
+    to = rects.reduce(
+      (best, r, i) => (distance(r) < distance(rects[best]!) ? i : best),
+      0,
+    );
   return to - from;
 }
 
@@ -186,38 +184,43 @@ export function arrangeStep(
 /**
  * The Layout after one arranging action, written out in full. A move steps past shown Modules only; hide keeps
  * a Module's place and size for when it is added back, and remove forgets them, so it comes back last at its
- * default size. Reset is the empty, default Layout.
+ * default size. Reset is the empty, default Layout. An action that changes nothing returns `items` itself,
+ * so the caller writes nothing and a no-op never meets another device's arrangement as a Sync Conflict.
  */
-export function layoutAction(
+export function applyLayoutAction(
   items: LayoutItem[],
   enabled: ReadonlySet<ModuleKey>,
   action: LayoutAction,
 ): LayoutItem[] {
-  if (action.kind === 'reset') return [];
+  if (action.kind === 'reset') return items.length === 0 ? items : [];
   const full = complete(items, enabled);
   const at = full.findIndex((i) => i.module === action.module);
-  if (at < 0) return full;
+  if (at < 0) return items;
   const current = full[at]!;
+  const replace = (next: LayoutItem) =>
+    full.map((i) => (i === current ? next : i));
   switch (action.kind) {
     case 'move': {
-      const visible = full.filter(
-        (i) => enabled.has(i.module) && !i.hidden,
-      );
+      const visible = full.filter((i) => enabled.has(i.module) && !i.hidden);
       const target = visible[visible.indexOf(current) + action.by];
-      if (action.by === 0 || !target) return full;
+      if (action.by === 0 || !target) return items;
       const rest = full.filter((i) => i !== current);
       const to = rest.indexOf(target) + (action.by > 0 ? 1 : 0);
       return [...rest.slice(0, to), current, ...rest.slice(to)];
     }
-    case 'resize':
-      return full.map((i) =>
-        i === current ? { ...i, ...clampSize(i.module, action.size) } : i,
-      );
+    case 'resize': {
+      const size = clampSize(current.module, action.size);
+      if (size.span === current.span && size.rows === current.rows)
+        return items;
+      return replace({ ...current, ...size });
+    }
     case 'hide':
-    case 'add':
-      return full.map((i) =>
-        i === current ? { ...i, hidden: action.kind === 'hide' } : i,
-      );
+    case 'add': {
+      const hidden = action.kind === 'hide';
+      return current.hidden === hidden
+        ? items
+        : replace({ ...current, hidden });
+    }
     case 'remove':
       return [
         ...full.filter((i) => i !== current),

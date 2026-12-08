@@ -39,6 +39,7 @@ export const en = {
     'Modules are on or off for your whole account, on every device.',
   'dashboard.close': 'Close',
   'dashboard.placeholder': 'Coming soon',
+  'dashboard.waiting': 'Waiting for the first sync...',
   'dashboard.saveFailed': "Couldn't save the change: {reason}",
   'arrange.drag': 'Drag to move',
   'arrange.resize': 'Drag to resize',

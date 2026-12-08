@@ -36,10 +36,10 @@ export const ar: Record<TranslationKey, string> = {
   'dashboard.arrange': 'ترتيب',
   'dashboard.done': 'تم',
   'dashboard.modules': 'الوحدات',
-  'dashboard.modulesHint':
-    'تُشغَّل الوحدات أو تُوقَف لحسابك كله، على كل الأجهزة.',
+  'dashboard.modulesHint': 'تُشغَّل الوحدات أو تُوقَف لحسابك كله، على كل الأجهزة.',
   'dashboard.close': 'إغلاق',
   'dashboard.placeholder': 'قريبًا',
+  'dashboard.waiting': 'بانتظار المزامنة الأولى...',
   'dashboard.saveFailed': 'تعذّر حفظ التغيير: {reason}',
   'arrange.drag': 'اسحب للنقل',
   'arrange.resize': 'اسحب لتغيير الحجم',

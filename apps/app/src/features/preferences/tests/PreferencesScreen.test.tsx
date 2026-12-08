@@ -70,6 +70,10 @@ beforeEach(async () => {
     "INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, version) VALUES ('p1', 'Ann', 'UTC', 1, 1)",
   );
   await vi.waitFor(() => expect(nameInput()?.value).toBe('Ann'));
+  // The fresh row has AI unset: wait until the switch stops showing the last test's row.
+  await vi.waitFor(() =>
+    expect(byTestId('ai-switch')?.getAttribute('aria-checked')).toBe('false'),
+  );
 });
 
 afterEach(async () => {

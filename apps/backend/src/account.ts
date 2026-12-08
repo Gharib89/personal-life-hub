@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import type pg from 'pg';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
-import { MODULES, validLanguage, validTimeZone } from './validation.ts';
+import {
+  MODULES,
+  PLATFORMS,
+  validLanguage,
+  validTimeZone,
+} from './validation.ts';
 
 /** The Preferences a new User starts with, apart from the ids and timestamps. */
 export type NewPreferences = {
@@ -96,7 +101,7 @@ export async function provisionUser(
          values ($1, $2, $3, true, '{}', 1, $4)`,
         [randomUUID(), userId, module, now],
       );
-    for (const platform of ['web', 'mobile'])
+    for (const platform of PLATFORMS)
       await client.query(
         `insert into layouts (id, user_id, platform, items, version, updated_at)
          values ($1, $2, $3, '[]', 1, $4)`,

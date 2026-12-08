@@ -7,7 +7,7 @@ import {
   saveLayout,
   saveModuleEnabled,
 } from '../data/dashboardRepository';
-import { arrange, layoutAction, parseItems, platformOf } from '../model';
+import { applyLayoutAction, arrange, parseItems, platformOf } from '../model';
 import type {
   LayoutAction,
   LayoutRecord,
@@ -57,8 +57,10 @@ export function useDashboard(): Dashboard {
     shown,
     hidden,
     act: async (action) => {
-      if (layout)
-        await saveLayout(db, layout.id, layoutAction(items, enabled, action));
+      if (!layout) return;
+      const next = applyLayoutAction(items, enabled, action);
+      // An action that changes nothing writes nothing (see applyLayoutAction).
+      if (next !== items) await saveLayout(db, layout.id, next);
     },
     setEnabled: async (module, on) => {
       const row = modules.find((m) => m.module === module);

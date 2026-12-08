@@ -6,9 +6,9 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useI18n } from '../../../core/i18n';
-import { Button, Card, Icon, Text, useTheme } from '../../../core/ui';
+import { Button, Card, Icon, Text, useIsRTL, useTheme } from '../../../core/ui';
 import { ARRANGE_STEPS, arrangeStep, moduleDefinition } from '../model';
-import type { ArrangeStep, LayoutAction, ShownModule } from '../model';
+import type { LayoutAction, ShownModule } from '../model';
 
 type Drag = { x: number; y: number };
 
@@ -36,8 +36,8 @@ export function ModuleCard({
   onResize: (by: Drag) => void;
   onMeasure: (rect: LayoutRectangle) => void;
 }) {
-  const { t, language } = useI18n();
-  const rtl = language === 'ar';
+  const { t } = useI18n();
+  const rtl = useIsRTL();
   const { colors, space, radius, control } = useTheme();
   const definition = moduleDefinition(module.module);
   const title = t(definition.titleKey);
@@ -66,10 +66,7 @@ export function ModuleCard({
     },
   });
   const dragStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateX: drag.value.x },
-      { translateY: drag.value.y },
-    ],
+    transform: [{ translateX: drag.value.x }, { translateY: drag.value.y }],
     zIndex: drag.value.x || drag.value.y ? 1 : 0,
   }));
   // The outline previews the size a resize asks for; the Layout snaps it to whole columns and rows on release.
@@ -89,9 +86,11 @@ export function ModuleCard({
           ? ARRANGE_STEPS.map((name) => ({ name, label: t(`arrange.${name}`) }))
           : undefined
       }
-      onAccessibilityAction={(e) =>
-        act(arrangeStep(e.nativeEvent.actionName as ArrangeStep, module))
-      }
+      onAccessibilityAction={(e) => {
+        // Only the steps offered here: a platform action such as `activate` arranges nothing.
+        const step = ARRANGE_STEPS.find((s) => s === e.nativeEvent.actionName);
+        if (step) act(arrangeStep(step, module));
+      }}
       onLayout={(e) => onMeasure(e.nativeEvent.layout)}
       style={dragStyle}
     >
@@ -114,7 +113,9 @@ export function ModuleCard({
         }
       >
         {arranging ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+          <View
+            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}
+          >
             <Button
               kind="ghost"
               title={t('arrange.moveEarlier')}

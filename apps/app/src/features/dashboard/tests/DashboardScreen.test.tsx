@@ -91,7 +91,7 @@ describe('DashboardScreen', () => {
     expect(shownModules()).toContain('calendar');
   });
 
-  it("moves, hides, adds back and resets on the web Layout only, leaving the mobile Layout as it was", async () => {
+  it('moves, hides, adds back and resets on the web Layout only, leaving the mobile Layout as it was', async () => {
     await press('arrange');
     await press('later-calendar');
     await vi.waitFor(async () =>
@@ -108,7 +108,9 @@ describe('DashboardScreen', () => {
     await vi.waitFor(() => expect(shownModules()).toContain('notes'));
 
     await press('reset');
-    await vi.waitFor(async () => expect((await layout('web')).items).toBe('[]'));
+    await vi.waitFor(async () =>
+      expect((await layout('web')).items).toBe('[]'),
+    );
     await vi.waitFor(() => expect(shownModules()).toEqual(KEYS));
     // Four writes, each bumping the local version the connector uploads as its base.
     expect((await layout('web')).version).toBe(5);

@@ -6,7 +6,7 @@ import {
   arrangeStep,
   dragResize,
   dropMove,
-  layoutAction,
+  applyLayoutAction,
   parseItems,
   platformOf,
 } from '../model';
@@ -50,7 +50,10 @@ describe('arrange', () => {
   });
 
   it('follows the stored order and sizes, and puts an enabled Module with no entry last', () => {
-    const { shown } = arrange([item('weather', 4, 2), item('notes', 1, 5)], all);
+    const { shown } = arrange(
+      [item('weather', 4, 2), item('notes', 1, 5)],
+      all,
+    );
     expect(shown.slice(0, 2)).toEqual([
       { module: 'weather', span: 4, rows: 2 },
       { module: 'notes', span: 1, rows: 5 },
@@ -91,18 +94,22 @@ describe('arrange', () => {
   });
 });
 
-describe('layoutAction', () => {
+describe('applyLayoutAction', () => {
   const web = [item('calendar'), item('tasks'), item('notes')];
 
   it('moves a Module earlier and later past the shown Modules only', () => {
-    const hiddenMiddle = [item('calendar'), item('tasks', 2, 3, true), item('notes')];
-    const later = layoutAction(hiddenMiddle, all, {
+    const hiddenMiddle = [
+      item('calendar'),
+      item('tasks', 2, 3, true),
+      item('notes'),
+    ];
+    const later = applyLayoutAction(hiddenMiddle, all, {
       kind: 'move',
       module: 'calendar',
       by: 1,
     });
     expect(shownKeys(later).slice(0, 2)).toEqual(['notes', 'calendar']);
-    const earlier = layoutAction(web, all, {
+    const earlier = applyLayoutAction(web, all, {
       kind: 'move',
       module: 'notes',
       by: -1,
@@ -114,14 +121,28 @@ describe('layoutAction', () => {
     ]);
   });
 
-  it('leaves the Layout as it is when a move would go past either end', () => {
+  it('returns the stored Layout itself for an action that changes nothing, so nothing is written', () => {
+    const atMax = [item('tasks', 4, 8)];
+    for (const action of [
+      { kind: 'move', module: 'calendar', by: -1 },
+      { kind: 'move', module: 'prayer_times', by: 1 },
+      { kind: 'move', module: 'tasks', by: 0 },
+      { kind: 'resize', module: 'tasks', size: { span: 9, rows: 9 } },
+      { kind: 'add', module: 'tasks' },
+    ] as const)
+      expect(
+        applyLayoutAction(action.kind === 'resize' ? atMax : web, all, action),
+      ).toBe(action.kind === 'resize' ? atMax : web);
+    const hidden = [item('tasks', 2, 3, true)];
     expect(
-      layoutAction(web, all, { kind: 'move', module: 'calendar', by: -1 }),
-    ).toEqual(layoutAction(web, all, { kind: 'move', module: 'calendar', by: 0 }));
+      applyLayoutAction(hidden, all, { kind: 'hide', module: 'tasks' }),
+    ).toBe(hidden);
+    const empty: LayoutItem[] = [];
+    expect(applyLayoutAction(empty, all, { kind: 'reset' })).toBe(empty);
   });
 
   it('moves a Module that had no entry yet, writing the whole order down', () => {
-    const moved = layoutAction([], all, {
+    const moved = applyLayoutAction([], all, {
       kind: 'move',
       module: 'tasks',
       by: -1,
@@ -136,7 +157,7 @@ describe('layoutAction', () => {
   });
 
   it('resizes within the Module minimum and every column by 8 rows', () => {
-    const grown = layoutAction(web, all, {
+    const grown = applyLayoutAction(web, all, {
       kind: 'resize',
       module: 'tasks',
       size: { span: 7, rows: 12 },
@@ -146,7 +167,7 @@ describe('layoutAction', () => {
       span: 4,
       rows: 8,
     });
-    const shrunk = layoutAction(web, all, {
+    const shrunk = applyLayoutAction(web, all, {
       kind: 'resize',
       module: 'tasks',
       size: { span: 0, rows: 0 },
@@ -159,14 +180,20 @@ describe('layoutAction', () => {
   });
 
   it('hides a Module in place, and adding it back restores its place and size', () => {
-    const sized = layoutAction(web, all, {
+    const sized = applyLayoutAction(web, all, {
       kind: 'resize',
       module: 'tasks',
       size: { span: 4, rows: 6 },
     });
-    const hidden = layoutAction(sized, all, { kind: 'hide', module: 'tasks' });
+    const hidden = applyLayoutAction(sized, all, {
+      kind: 'hide',
+      module: 'tasks',
+    });
     expect(arrange(hidden, all).hidden).toEqual(['tasks']);
-    const back = layoutAction(hidden, all, { kind: 'add', module: 'tasks' });
+    const back = applyLayoutAction(hidden, all, {
+      kind: 'add',
+      module: 'tasks',
+    });
     expect(arrange(back, all).shown[1]).toEqual({
       module: 'tasks',
       span: 4,
@@ -175,29 +202,37 @@ describe('layoutAction', () => {
   });
 
   it('removes a Module, so adding it back puts it last at its default size', () => {
-    const sized = layoutAction(web, all, {
+    const sized = applyLayoutAction(web, all, {
       kind: 'resize',
       module: 'calendar',
       size: { span: 4, rows: 6 },
     });
-    const removed = layoutAction(sized, all, {
+    const removed = applyLayoutAction(sized, all, {
       kind: 'remove',
       module: 'calendar',
     });
     expect(arrange(removed, all).hidden).toEqual(['calendar']);
-    const back = layoutAction(removed, all, { kind: 'add', module: 'calendar' });
+    const back = applyLayoutAction(removed, all, {
+      kind: 'add',
+      module: 'calendar',
+    });
     const shown = arrange(back, all).shown;
     expect(shown.at(-1)).toEqual({ module: 'calendar', span: 2, rows: 3 });
   });
 
   it('resets to the default Layout', () => {
-    expect(layoutAction(web, all, { kind: 'reset' })).toEqual([]);
+    expect(applyLayoutAction(web, all, { kind: 'reset' })).toEqual([]);
   });
 
   it("keeps a disabled Module's entry, so enabling it again restores its place", () => {
-    const enabled = new Set<ModuleKey>(['calendar', 'tasks', 'weather', 'prayer_times']);
+    const enabled = new Set<ModuleKey>([
+      'calendar',
+      'tasks',
+      'weather',
+      'prayer_times',
+    ]);
     const stored = [item('notes', 4, 6), item('calendar'), item('tasks')];
-    const moved = layoutAction(stored, enabled, {
+    const moved = applyLayoutAction(stored, enabled, {
       kind: 'move',
       module: 'tasks',
       by: -1,
@@ -257,9 +292,7 @@ describe('arrangeStep', () => {
       'taller',
       'shorter',
     ]);
-    expect(
-      ARRANGE_STEPS.map((step) => arrangeStep(step, tasks)),
-    ).toEqual([
+    expect(ARRANGE_STEPS.map((step) => arrangeStep(step, tasks))).toEqual([
       { kind: 'move', module: 'tasks', by: -1 },
       { kind: 'move', module: 'tasks', by: 1 },
       { kind: 'resize', module: 'tasks', size: { span: 3, rows: 3 } },
