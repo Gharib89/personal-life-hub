@@ -200,7 +200,10 @@ describe('ShellLayout from 768 px', () => {
     expect(byTestId('screen-insets')?.textContent).toBe('0,34');
   });
 
-  it('pushes Preferences over the shell from the settings button', async () => {
+  it('pushes Preferences over the shell from the settings button, which is named for the screen it opens', async () => {
+    expect(byTestId('open-preferences')?.getAttribute('aria-label')).toBe(
+      'Preferences',
+    );
     await press('open-preferences');
     expect(router.push).toHaveBeenCalledWith('/preferences');
   });

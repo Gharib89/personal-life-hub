@@ -106,14 +106,14 @@ All components read the tokens through `useTheme`.
 - **Top bar:**
   - On `surface` with a bottom hairline `border`.
   - It holds the wordmark: the mark plus "Morrow", and in Arabic "مورو" with "Morrow" under it in `caption` `textMuted`.
-  - From 768 px the four destinations follow as links (icon and label), the active one in `accent` text on `accentSoft`, then the search field ("Search Events, Tasks and Notes", flexible, capped width).
+  - From 768 px the four Destinations follow as links (icon and label), the active one in `accent` text on `accentSoft`, then the search field ("Search Events, Tasks and Notes", flexible, capped width).
   - Below 768 px there are no links and the search field is an icon button.
   - The bell and settings icon buttons sit at the end. Search and the bell do nothing yet; settings opens Preferences.
 - **Navigation:**
   - Below 768 px a bottom tab bar holds Home, Calendar, Tasks and Notes on every platform: each an icon over a `caption` label, active in `accent` and bold, on `surface` with a top hairline `border`, padded for the bottom safe area.
-  - From 768 px the same destinations are the top bar's links.
-  - A disabled Module's destination hides.
-  - One list of destinations feeds the tab bar, the links and the Add chooser.
+  - From 768 px the same Destinations are the top bar's links.
+  - A disabled Module's Destination hides.
+  - One list of Destinations feeds the tab bar, the links and the Add chooser.
 - **Add:**
   - The orange `highlight` button.
   - On Home it opens a "Create" chooser: a Sheet below 768 px and an anchored Menu from 768 px. A row whose feature is not built is disabled, with a "Coming soon" badge.

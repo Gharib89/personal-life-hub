@@ -50,7 +50,7 @@ export default function ShellLayout() {
         compact={compact}
         searchLabel={t('shell.search')}
         bellLabel={t('shell.notifications')}
-        settingsLabel={t('shell.settings')}
+        settingsLabel={t('preferences.title')}
         onSettings={() => router.push('/preferences')}
       />
       <View style={{ flex: 1 }}>

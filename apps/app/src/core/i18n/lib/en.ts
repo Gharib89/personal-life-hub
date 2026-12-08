@@ -35,7 +35,6 @@ export const en = {
   'shell.brand': 'Morrow',
   'shell.search': 'Search Events, Tasks and Notes',
   'shell.notifications': 'Notifications',
-  'shell.settings': 'Settings',
   'shell.emptyTitle': 'Nothing here yet',
   'shell.emptyBody': 'This screen is on its way.',
   'dashboard.title': 'Home',
