@@ -157,7 +157,19 @@ export function dragResize(
   };
 }
 
-/** The one-step arranging actions a screen reader offers on a Module in Arrange mode. */
+/**
+ * A shown Module as the grid draws it on `columns` columns: a span wider than the screen shows the screen's width,
+ * so a resize starts from what the User sees rather than from a stored span it cannot show.
+ */
+export const fitColumns = (
+  module: ShownModule,
+  columns: number,
+): ShownModule => ({ ...module, span: Math.min(module.span, columns) });
+
+/**
+ * The arranging actions a screen reader offers on a Module in Arrange mode, the card being one accessibility
+ * element there: every one-step move and resize, and hiding and removing it.
+ */
 export const ARRANGE_STEPS = [
   'moveEarlier',
   'moveLater',
@@ -165,6 +177,8 @@ export const ARRANGE_STEPS = [
   'narrower',
   'taller',
   'shorter',
+  'hide',
+  'remove',
 ] as const;
 export type ArrangeStep = (typeof ARRANGE_STEPS)[number];
 
@@ -174,6 +188,7 @@ export function arrangeStep(
 ): LayoutAction {
   if (step === 'moveEarlier') return { kind: 'move', module, by: -1 };
   if (step === 'moveLater') return { kind: 'move', module, by: 1 };
+  if (step === 'hide' || step === 'remove') return { kind: step, module };
   const size = {
     span: span + (step === 'wider' ? 1 : step === 'narrower' ? -1 : 0),
     rows: rows + (step === 'taller' ? 1 : step === 'shorter' ? -1 : 0),

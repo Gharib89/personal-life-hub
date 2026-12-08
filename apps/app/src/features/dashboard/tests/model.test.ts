@@ -6,6 +6,7 @@ import {
   arrangeStep,
   dragResize,
   dropMove,
+  fitColumns,
   applyLayoutAction,
   parseItems,
   platformOf,
@@ -285,7 +286,7 @@ describe('dragResize', () => {
 describe('arrangeStep', () => {
   const tasks = { module: 'tasks' as const, span: 2, rows: 3 };
 
-  it('offers a screen reader a move earlier and later, and one step wider, narrower, taller and shorter', () => {
+  it('offers a screen reader a move earlier and later, one step wider, narrower, taller and shorter, and hide and remove', () => {
     expect(ARRANGE_STEPS).toEqual([
       'moveEarlier',
       'moveLater',
@@ -293,6 +294,8 @@ describe('arrangeStep', () => {
       'narrower',
       'taller',
       'shorter',
+      'hide',
+      'remove',
     ]);
     expect(ARRANGE_STEPS.map((step) => arrangeStep(step, tasks))).toEqual([
       { kind: 'move', module: 'tasks', by: -1 },
@@ -301,6 +304,26 @@ describe('arrangeStep', () => {
       { kind: 'resize', module: 'tasks', size: { span: 1, rows: 3 } },
       { kind: 'resize', module: 'tasks', size: { span: 2, rows: 4 } },
       { kind: 'resize', module: 'tasks', size: { span: 2, rows: 2 } },
+      { kind: 'hide', module: 'tasks' },
+      { kind: 'remove', module: 'tasks' },
     ]);
+  });
+
+  it('steps from the width the grid shows, so narrower on two columns visibly narrows a four-column Module', () => {
+    const wide = { module: 'tasks' as const, span: 4, rows: 3 };
+    expect(arrangeStep('narrower', fitColumns(wide, 2))).toEqual({
+      kind: 'resize',
+      module: 'tasks',
+      size: { span: 1, rows: 3 },
+    });
+    expect(
+      dragResize(
+        fitColumns(wide, 2),
+        { x: -160, y: 0 },
+        { column: 160, row: 80 },
+        false,
+      ),
+    ).toEqual({ span: 1, rows: 3 });
+    expect(fitColumns(wide, 4)).toEqual(wide);
   });
 });

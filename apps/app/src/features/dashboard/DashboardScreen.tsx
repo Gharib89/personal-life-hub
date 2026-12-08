@@ -19,7 +19,13 @@ import {
 } from '../../core/ui';
 import { ModuleCard } from './components/ModuleCard';
 import { useDashboard } from './hooks/useDashboard';
-import { MODULES, dragResize, dropMove, moduleDefinition } from './model';
+import {
+  MODULES,
+  dragResize,
+  dropMove,
+  fitColumns,
+  moduleDefinition,
+} from './model';
 import type { LayoutAction, ModuleKey } from './model';
 
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
@@ -94,42 +100,44 @@ export default function DashboardScreen() {
             onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
             style={{ flexDirection: 'row', flexWrap: 'wrap', gap: grid.gap }}
           >
-            {shown.map((module, index) => (
-              <ModuleCard
-                key={module.module}
-                module={module}
-                gridWidth={gridWidth}
-                arranging={arranging}
-                act={arrangeBy}
-                onMeasure={(rect) => rects.current.set(module.module, rect)}
-                onDrop={(by) =>
-                  arrangeBy({
-                    kind: 'move',
-                    module: module.module,
-                    by: dropMove(
-                      shown.map(
-                        (m) =>
-                          rects.current.get(m.module) ?? {
-                            x: 0,
-                            y: 0,
-                            width: 0,
-                            height: 0,
-                          },
+            {shown
+              .map((stored) => fitColumns(stored, columns))
+              .map((module, index) => (
+                <ModuleCard
+                  key={module.module}
+                  module={module}
+                  gridWidth={gridWidth}
+                  arranging={arranging}
+                  act={arrangeBy}
+                  onMeasure={(rect) => rects.current.set(module.module, rect)}
+                  onDrop={(by) =>
+                    arrangeBy({
+                      kind: 'move',
+                      module: module.module,
+                      by: dropMove(
+                        shown.map(
+                          (m) =>
+                            rects.current.get(m.module) ?? {
+                              x: 0,
+                              y: 0,
+                              width: 0,
+                              height: 0,
+                            },
+                        ),
+                        index,
+                        by,
                       ),
-                      index,
-                      by,
-                    ),
-                  })
-                }
-                onResize={(by) =>
-                  arrangeBy({
-                    kind: 'resize',
-                    module: module.module,
-                    size: dragResize(module, by, cell, rtl),
-                  })
-                }
-              />
-            ))}
+                    })
+                  }
+                  onResize={(by) =>
+                    arrangeBy({
+                      kind: 'resize',
+                      module: module.module,
+                      size: dragResize(module, by, cell, rtl),
+                    })
+                  }
+                />
+              ))}
           </View>
         )}
         {ready && arranging ? (
