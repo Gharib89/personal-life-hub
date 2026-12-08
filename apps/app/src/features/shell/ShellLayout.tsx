@@ -5,7 +5,7 @@ import {
   SafeAreaInsetsContext,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
-import { useI18n } from '../../core/i18n';
+import { translations, useI18n } from '../../core/i18n';
 import { TabBar, TopBar, useGridColumns, useTheme } from '../../core/ui';
 import { DESTINATIONS, useDashboard, visibleDestinations } from '../dashboard';
 
@@ -14,7 +14,7 @@ import { DESTINATIONS, useDashboard, visibleDestinations } from '../dashboard';
  * The destinations come from the dashboard's list, minus those of disabled Modules.
  */
 export default function ShellLayout() {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { colors } = useTheme();
   const router = useRouter();
   const pathname = usePathname();
@@ -40,7 +40,10 @@ export default function ShellLayout() {
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <TopBar
         name={t('shell.brand')}
-        subtitle={t('shell.brandLatin') || undefined}
+        // Under a translated name, the English one, as the brand is known by it (DESIGN.md, Top bar).
+        subtitle={
+          language === 'en' ? undefined : translations.en['shell.brand']
+        }
         links={items}
         active={active}
         onNavigate={go}

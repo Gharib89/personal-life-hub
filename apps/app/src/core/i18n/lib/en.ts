@@ -14,8 +14,6 @@ export const en = {
   'preferences.title': 'Preferences',
   'preferences.back': 'Back',
   'shell.brand': 'Morrow',
-  // The Latin name under the Arabic one; empty in English, which already shows it.
-  'shell.brandLatin': '',
   'shell.search': 'Search Events, Tasks and Notes',
   'shell.notifications': 'Notifications',
   'shell.settings': 'Settings',

@@ -15,7 +15,6 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.title': 'التفضيلات',
   'preferences.back': 'رجوع',
   'shell.brand': 'مورو',
-  'shell.brandLatin': 'Morrow',
   'shell.search': 'ابحث في الأحداث والمهام والملاحظات',
   'shell.notifications': 'الإشعارات',
   'shell.settings': 'الإعدادات',
