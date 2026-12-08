@@ -13,6 +13,7 @@ const preferences = new Table(
     language: column.text,
     hijri_display: column.integer,
     hijri_adjustment: column.integer,
+    default_location_id: column.text,
     version: column.integer,
     updated_at: column.text,
   },
@@ -61,14 +62,30 @@ const layouts = new Table(
   { trackPrevious: { columns: ['version'] } },
 );
 
+// A named place the User keeps (ADR 0003); the device inserts it, so `version` starts at 1 here too.
+const saved_locations = new Table({
+  user_id: column.text,
+  name: column.text,
+  place: column.text,
+  country: column.text,
+  country_code: column.text,
+  latitude: column.real,
+  longitude: column.real,
+  time_zone: column.text,
+  version: column.integer,
+  updated_at: column.text,
+});
+
 export const AppSchema = new Schema({
   preferences,
   calendars,
   task_lists,
   modules,
   layouts,
+  saved_locations,
 });
 export type Database = (typeof AppSchema)['types'];
 export type PreferencesRecord = Database['preferences'];
 export type ModuleRecord = Database['modules'];
 export type LayoutRecord = Database['layouts'];
+export type SavedLocationRecord = Database['saved_locations'];

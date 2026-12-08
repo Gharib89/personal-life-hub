@@ -5,8 +5,13 @@ import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import DashboardScreen from '../DashboardScreen';
+import { device } from '../../../../test-support/expo-location';
 import { render } from '../../../../test-support/render';
 import { setViewportWidth } from '../../../../test-support/viewport';
+
+// expo-router cannot load on Node; the set-a-location card only pushes the Saved Locations screen.
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('expo-router', () => ({ useRouter: () => router }));
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -321,5 +326,109 @@ describe('DashboardScreen controls by width', () => {
     // The menu draws once Add is measured.
     await vi.waitFor(() => expect(inDocument('create-tasks')).not.toBeNull());
     expect(inDocument('create-calendar')).toBeNull();
+  });
+});
+
+describe('DashboardScreen and Saved Locations', () => {
+  const preferences = (defaultLocation: string | null) =>
+    sync(
+      'INSERT INTO preferences (id, time_zone, default_location_id, version) VALUES (?, ?, ?, 1)',
+      ['u1', 'Africa/Cairo', defaultLocation],
+    );
+  const savedLocations = () =>
+    sync(
+      `INSERT INTO saved_locations (id, user_id, name, place, country, country_code, latitude, longitude, time_zone, version)
+       VALUES ('home', 'u1', 'Home', 'Nasr City', 'Egypt', 'EG', 30.06, 31.33, 'Africa/Cairo', 1)`,
+    );
+  const makeHomeDefault = () =>
+    sync("UPDATE preferences SET default_location_id = 'home' WHERE id = 'u1'");
+
+  beforeEach(async () => {
+    device.reset();
+    await db.execute('DELETE FROM saved_locations');
+  });
+
+  it('shows the set-a-location card in the Modules that need a place until there is a Default Location', async () => {
+    await preferences(null);
+    await vi.waitFor(() =>
+      expect(inDocument('set-location-weather')).not.toBeNull(),
+    );
+    expect(inDocument('set-location-prayer_times')).not.toBeNull();
+    expect(inDocument('set-location-calendar')).toBeNull();
+    await press('set-location-weather-button');
+    expect(router.push).toHaveBeenCalledWith('/locations');
+
+    await savedLocations();
+    await makeHomeDefault();
+    await vi.waitFor(() =>
+      expect(inDocument('set-location-weather')).toBeNull(),
+    );
+    expect(inDocument('set-location-prayer_times')).toBeNull();
+  });
+
+  it("states in each place-using Module's settings which Saved Location it reads", async () => {
+    await preferences(null);
+    await press('arrange');
+    await press('modules');
+    await vi.waitFor(() =>
+      expect(inDocument('reads-prayer_times')?.textContent).toBe(
+        'Reads the Default Location, once one is set',
+      ),
+    );
+    expect(inDocument('reads-weather')?.textContent).toBe(
+      'Reads every Saved Location',
+    );
+    expect(inDocument('reads-calendar')).toBeNull();
+
+    await savedLocations();
+    await makeHomeDefault();
+    await vi.waitFor(() =>
+      expect(inDocument('reads-prayer_times')?.textContent).toBe(
+        'Reads the Default Location: Home',
+      ),
+    );
+  });
+
+  it('BR-23: withdrawing location permission leaves every Module working on Saved Locations', async () => {
+    await savedLocations();
+    await preferences('home');
+    // What the dashboard shows, its Modules sheet included, on Saved Locations.
+    const seen = async () => {
+      await vi.waitFor(() => expect(shownModules()).toHaveLength(5));
+      await press('arrange');
+      await press('modules');
+      await vi.waitFor(() =>
+        expect(inDocument('reads-prayer_times')?.textContent).toBe(
+          'Reads the Default Location: Home',
+        ),
+      );
+      return {
+        modules: shownModules(),
+        setLocationCards: document.querySelectorAll(
+          '[data-testid^="set-location-"]',
+        ).length,
+        weather: inDocument('reads-weather')?.textContent,
+        prayerTimes: inDocument('reads-prayer_times')?.textContent,
+      };
+    };
+
+    device.granted = true;
+    const granted = await seen();
+    await screen.unmount();
+    device.granted = false;
+    screen = await render(
+      <SyncProvider>
+        <I18nProvider>
+          <Probe />
+          <DashboardScreen />
+        </I18nProvider>
+      </SyncProvider>,
+    );
+    const withdrawn = await seen();
+
+    expect(withdrawn).toEqual(granted);
+    expect(withdrawn.setLocationCards).toBe(0);
+    // No Module reads the position or even the permission: only Use my position does (ADR 0003).
+    expect(device.calls).toEqual([]);
   });
 });

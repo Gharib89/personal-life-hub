@@ -122,6 +122,17 @@ describe('adding a Saved Location', () => {
     });
   });
 
+  it('keeps a place whose insert leaves the country out, as PowerSync leaves out a null column', async () => {
+    const u = await newUser();
+    const { country: _c, country_code: _cc, ...uncountried } = cairo;
+    const { res } = await put(u, uncountried);
+    expect(res.status).toBe(200);
+    expect((await locations(u.sub))[0]).toMatchObject({
+      country: null,
+      country_code: null,
+    });
+  });
+
   it('answers the same insert sent again as applied and stores it once', async () => {
     const u = await newUser();
     const id = randomUUID();

@@ -25,3 +25,20 @@ export async function localWrite<T extends keyof Database>(
     [...entries.map(([, value]) => value), id],
   );
 }
+
+/**
+ * The one path for a new row: inserts it at version 1, the version the backend gives it on applying the
+ * insert, so a write queued after it is made against the same base. The connector drops the version on upload.
+ */
+export async function localInsert<T extends keyof Database>(
+  db: AbstractPowerSyncDatabase,
+  table: T,
+  id: string,
+  values: Columns<T>,
+): Promise<void> {
+  const columns = Object.keys(values);
+  await db.execute(
+    `INSERT INTO ${table} (id, ${columns.join(', ')}, version) VALUES (?, ${columns.map(() => '?').join(', ')}, 1)`,
+    [id, ...Object.values(values)],
+  );
+}

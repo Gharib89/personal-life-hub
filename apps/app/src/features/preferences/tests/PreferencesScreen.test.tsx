@@ -15,6 +15,7 @@ const router = vi.hoisted(() => ({
   canGoBack: vi.fn(() => true),
   back: vi.fn(),
   replace: vi.fn(),
+  push: vi.fn(),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 
@@ -364,5 +365,28 @@ describe('PreferencesScreen language switch on mobile', () => {
     await vi.waitFor(() => expect(byTestId('save-error')).not.toBeNull());
     expect(reloadAppAsync).not.toHaveBeenCalled();
     expect(byTestId('language')?.textContent).toContain('العربية');
+  });
+});
+
+describe('PreferencesScreen Default Location', () => {
+  it('shows the Default Location and opens the Saved Locations from it', async () => {
+    await vi.waitFor(() =>
+      expect(byTestId('saved-locations')?.textContent).toContain(
+        'No Default Location yet',
+      ),
+    );
+    await changeRow('DELETE FROM saved_locations');
+    await changeRow(
+      `INSERT INTO saved_locations (id, user_id, name, place, latitude, longitude, time_zone, version)
+       VALUES ('home', 'p1', 'Home', 'Nasr City', 30.06, 31.33, 'Africa/Cairo', 1)`,
+    );
+    await changeRow("UPDATE preferences SET default_location_id = 'home'");
+    await vi.waitFor(() =>
+      expect(byTestId('saved-locations')?.textContent).toContain(
+        'Default Location: Home',
+      ),
+    );
+    await act(async () => byTestId('saved-locations')?.click());
+    expect(router.push).toHaveBeenCalledWith('/locations');
   });
 });

@@ -1,7 +1,8 @@
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { useI18n } from '../../i18n';
 import { Banner, Button, Field, Screen, Text, message } from '../../ui';
+import { SessionContext } from '../lib/context';
 import { supabase } from '../lib/supabase';
 
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
@@ -10,6 +11,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { t } = useI18n();
+  const { setOnboarding } = useContext(SessionContext);
   const signUp = mode === 'sign-up';
 
   async function submit() {
@@ -21,6 +23,8 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         ? await supabase.auth.signUp(credentials)
         : await supabase.auth.signInWithPassword(credentials);
       if (failure) setError(failure.message);
+      // A new account starts with onboarding, which the signed-in screens open.
+      else if (signUp) setOnboarding(true);
     } catch (err) {
       setError(message(err));
     } finally {

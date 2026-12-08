@@ -2,6 +2,9 @@ import { config } from '../config';
 
 // The only module that calls `fetch` (ADR 0013); ESLint holds the rest of the app to that.
 
+export { searchPlaces, timeZoneAt } from './lib/places';
+export type { Place } from './lib/places';
+
 /** One queued change, carrying the version it was made against (ADR 0010). */
 export type Change = {
   table: string;

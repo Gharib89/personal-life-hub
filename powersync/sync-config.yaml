@@ -14,3 +14,4 @@ streams:
       # Both Layouts reach every device; each device shows its own platform's.
       - SELECT * FROM modules WHERE user_id = auth.user_id()
       - SELECT * FROM layouts WHERE user_id = auth.user_id()
+      - SELECT * FROM saved_locations WHERE user_id = auth.user_id()

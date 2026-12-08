@@ -7,13 +7,15 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useI18n } from '../../../core/i18n';
 import { Button, Card, Icon, Text, useIsRTL, useTheme } from '../../../core/ui';
+import { SetLocationCard } from '../../locations';
 import { ARRANGE_STEPS, arrangeStep, moduleDefinition } from '../model';
 import type { LayoutAction, ShownModule } from '../model';
 
 type Drag = { x: number; y: number };
 
 /**
- * One Module on the Layout. Placeholders show only their name until their feature replaces them. In Arrange
+ * One Module on the Layout. Placeholders show only their name until their feature replaces them; one that needs
+ * a place shows the set-a-location card while the User has no Default Location. In Arrange
  * mode the card carries a drag handle, a resize handle at its end corner, buttons for the one-step moves and
  * hiding, and the same steps as screen-reader actions.
  */
@@ -24,12 +26,15 @@ export function ModuleCard({
   columns,
   gridWidth,
   arranging,
+  noLocation,
   act,
   onDrop,
   onResize,
   onMeasure,
 }: {
   module: ShownModule;
+  /** The User has no Default Location yet. */
+  noLocation: boolean;
   /** It shows first or last, so it cannot move earlier or later. */
   first: boolean;
   last: boolean;
@@ -155,6 +160,11 @@ export function ModuleCard({
               testID={`remove-${module.module}`}
             />
           </View>
+        ) : definition.reads && noLocation ? (
+          <SetLocationCard
+            module={title}
+            testID={`set-location-${module.module}`}
+          />
         ) : (
           <Text tone="textMuted">{t('dashboard.placeholder')}</Text>
         )}
