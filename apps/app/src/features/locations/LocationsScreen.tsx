@@ -61,8 +61,10 @@ export default function LocationsScreen() {
     setName(place.place ?? '');
   };
 
-  const find = () =>
-    run(async () => {
+  // Enter submits too, so the Search button's guard lives here.
+  const find = () => {
+    if (busy || query.trim() === '') return;
+    return run(async () => {
       setChosen(undefined);
       const found = await search(query);
       if ('outcome' in found) {
@@ -74,6 +76,7 @@ export default function LocationsScreen() {
           setNotice(t('locations.noResults', { query: query.trim() }));
       }
     });
+  };
   const usePosition = () =>
     run(async () => {
       setResults(undefined);

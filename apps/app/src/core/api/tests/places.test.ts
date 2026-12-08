@@ -84,4 +84,12 @@ describe('timeZoneAt', () => {
     vi.stubGlobal('fetch', json({}));
     expect(await timeZoneAt(30, 31)).toMatchObject({ outcome: 'transient' });
   });
+
+  it('names Open-Meteo, not a search, when it answers with an error', async () => {
+    vi.stubGlobal('fetch', json({}, 503));
+    expect(await timeZoneAt(30, 31)).toEqual({
+      outcome: 'transient',
+      reason: 'Open-Meteo answered 503',
+    });
+  });
 });

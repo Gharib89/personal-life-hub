@@ -38,7 +38,8 @@ import type { LayoutAction, ModuleKey } from './model';
 export default function DashboardScreen() {
   const { ready, enabled, shown, hidden, act, setEnabled } = useDashboard();
   const places = useSavedLocations();
-  const noLocation = places.ready && !places.defaultLocation;
+  // Any Saved Location ends the card: the Default arrives only with the download after the backend fills it.
+  const noLocation = places.ready && places.locations.length === 0;
   const { t } = useI18n();
   const rtl = useIsRTL();
   const { space, grid, control } = useTheme();

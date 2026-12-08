@@ -170,6 +170,24 @@ describe('LocationsScreen', () => {
     expect(device.calls).toEqual([]);
   });
 
+  it('sends no search when Enter is pressed in an empty field', async () => {
+    const fetchMock = openMeteo();
+    await typeInto('place-query', '   ');
+    await act(async () => {
+      byTestId('place-query')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+    });
+    await typeInto('place-query', 'Sheikh Zayed');
+    await act(async () => {
+      byTestId('place-query')?.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+    });
+    await vi.waitFor(() => expect(byTestId('result-0')).not.toBeNull());
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
   it('says so when a search finds nothing, or fails', async () => {
     vi.stubGlobal(
       'fetch',

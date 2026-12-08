@@ -27,7 +27,10 @@ async function getJson(url: URL): Promise<unknown | Transient> {
   try {
     const res = await fetch(url.toString(), { signal: controller.signal });
     if (!res.ok)
-      return { outcome: 'transient', reason: `search answered ${res.status}` };
+      return {
+        outcome: 'transient',
+        reason: `Open-Meteo answered ${res.status}`,
+      };
     return await res.json();
   } catch (err) {
     const reason = controller.signal.aborted

@@ -355,7 +355,7 @@ describe('DashboardScreen and Saved Locations', () => {
     await db.execute('DELETE FROM saved_locations');
   });
 
-  it('shows the set-a-location card in the Modules that need a place until there is a Default Location', async () => {
+  it('shows the set-a-location card in the Modules that need a place until there is a Saved Location, before the Default arrives', async () => {
     await preferences(null);
     await vi.waitFor(() =>
       expect(inDocument('set-location-weather')).not.toBeNull(),
@@ -365,8 +365,8 @@ describe('DashboardScreen and Saved Locations', () => {
     await press('set-location-weather-button');
     expect(router.push).toHaveBeenCalledWith('/locations');
 
+    // Saved on this device: the backend's Default fill has not come down yet.
     await savedLocations();
-    await makeHomeDefault();
     await vi.waitFor(() =>
       expect(inDocument('set-location-weather')).toBeNull(),
     );
