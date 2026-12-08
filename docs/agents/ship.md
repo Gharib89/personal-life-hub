@@ -77,14 +77,14 @@ docs/contributing/coding-standards.md
 ### web-e2e
 
 Proves: the web app signs in through the local Supabase Auth, syncs through the local PowerSync service and the backend, and renders Preferences, end to end in Chromium
-Applies when: the change touches what the browser flow runs through: app screens, navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, the local Supabase config or a migration, or a bump of a package the app or backend depends on
+Applies when: the change touches what the browser flow runs through: app screens, navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, the local Supabase config or a migration, the app's Expo build config (app.json, metro.config.js), the root scripts that start the stack, or a bump of a package the app or backend depends on
 Run: pnpm e2e
 Needs: Supabase local (`pnpm exec supabase status` exits 0; start it with `pnpm db:start`), PowerSync local (`curl -fs http://127.0.0.1:8080/probes/liveness`; start it with `pnpm sync:start`), Chromium (`pnpm exec playwright install chromium`)
 Without it: hand-off
 Also proven by CI: None.
 Claims to probe: PowerSync sync-rule and client API shapes, and Supabase Auth session behaviour, against the installed majors before building on them
 Timebox: 15 minutes
-Paths: apps/app/src/**, apps/app/package.json, apps/backend/src/**, apps/backend/package.json, pnpm-lock.yaml, e2e/**, powersync/**, supabase/**
+Paths: apps/**, e2e/**, powersync/**, supabase/**, package.json, pnpm-lock.yaml, pnpm-workspace.yaml
 
 The web E2E also runs in CI's `web-e2e` job, but only on a push to main or a phase tag, so no PR can rely on it.
 
