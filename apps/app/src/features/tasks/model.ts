@@ -49,6 +49,21 @@ export function taskViews(tasks: TaskRecord[], today: string): TaskViews {
   };
 }
 
+/**
+ * A due date the editor can send: YYYY-MM-DD naming a day the calendar has (2026-02-30 fails the round trip).
+ * The form's input check, mirroring the write API's validDate (apps/backend/src/validation.ts), which still
+ * decides: until #68 keeps Rejected Changes, a rejected save would be lost after the editor closed.
+ */
+export function isCalendarDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
+}
+
+/** A due time the editor can send, HH:MM from 00:00 to 23:59; the input check beside the write API's validTime. */
+export const isClockTime = (text: string) =>
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(text);
+
 export type RuleFreq = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 /** The recurrence JSON text for a repeat every `interval` `freq`s that never ends; null for none. */

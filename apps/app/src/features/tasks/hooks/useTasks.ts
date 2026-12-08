@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { deviceTimeZone } from '../../../core/i18n';
+import { deviceTimeZone, useMinuteClock } from '../../../core/i18n';
 import { useDatabase, useSyncedQuery } from '../../../core/sync';
 import * as repo from '../data/tasksRepository';
 import type { TaskFields } from '../data/tasksRepository';
@@ -24,12 +23,8 @@ export function useTasks() {
   const subtasks = useSyncedQuery<SubtaskRecord>(repo.subtasksQuery);
   const prefs = useSyncedQuery<PreferencesRow>(repo.taskPreferencesQuery)[0];
 
-  // A minute clock, as the Greeting keeps, so Today and Overdue roll at the User's midnight with no sync.
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
+  // Today and Overdue roll at the User's midnight with no sync.
+  const now = useMinuteClock();
   const today = localDate(prefs?.time_zone || deviceTimeZone(), now);
   const views: TaskViews = taskViews(tasks, today);
   const preferred = lists.find((l) => l.id === prefs?.default_task_list_id);

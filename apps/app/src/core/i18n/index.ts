@@ -2,6 +2,7 @@
 // `I18nProvider.tsx`.
 export { translations, useI18n } from './lib/context';
 export type { I18n } from './lib/context';
+export { useMinuteClock } from './hooks/useMinuteClock';
 export { deviceLanguage, deviceTimeZone } from './lib/device';
 export type { TranslationKey } from './lib/en';
 export { localDay, localeFormat } from './lib/format';
