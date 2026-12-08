@@ -74,6 +74,10 @@ describe('parseBody', () => {
     expect(parseBody('2 * 3 = 6 and **open')).toEqual([
       { kind: 'paragraph', spans: [{ text: '2 * 3 = 6 and **open' }] },
     ]);
+    // The second star of an unclosed ** never opens italic.
+    expect(parseBody('**open* x')).toEqual([
+      { kind: 'paragraph', spans: [{ text: '**open* x' }] },
+    ]);
   });
 
   it('nests bold inside italic and italic inside bold, and keeps adjacent runs apart', () => {

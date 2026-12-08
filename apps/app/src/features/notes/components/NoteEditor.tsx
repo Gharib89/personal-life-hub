@@ -127,8 +127,9 @@ export function NoteEditor({
       const added = await onAddImage(id);
       if (added && 'error' in added) return setImageError(added.error);
       if (added) {
-        // Only the body: the other fields this closure holds may be older than what was typed during the
-        // upload, and they stay in the draft until it is saved.
+        // The body as it is now, with the image line, is saved at once, since the Attachment already exists;
+        // the other fields this closure holds may be older than a Save made during the upload, so they are
+        // not written here.
         const next = addImage(latestBody.current, added.id);
         setBody(next);
         await notes.updateNote(id, { body: next });
