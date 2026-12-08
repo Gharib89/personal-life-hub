@@ -37,11 +37,14 @@ describe('translations', () => {
     );
   });
 
-  it('writes every Arabic entry in Arabic, but the name of English itself', () => {
+  it('writes every Arabic entry in Arabic, but the name of English itself and the brand name under its Arabic one', () => {
     const latinOnly = Object.entries(translations.ar).filter(
       ([, text]) => !/[؀-ۿ]/.test(text),
     );
-    expect(latinOnly).toEqual([['language.en', 'English']]);
+    expect(latinOnly.sort()).toEqual([
+      ['language.en', 'English'],
+      ['shell.brandLatin', 'Morrow'],
+    ]);
   });
 });
 
