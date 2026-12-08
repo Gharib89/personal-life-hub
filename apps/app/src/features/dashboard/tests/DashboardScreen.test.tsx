@@ -75,6 +75,13 @@ beforeEach(async () => {
     [MOBILE],
   );
   await vi.waitFor(() => expect(shownModules()).toHaveLength(5));
+  // The database outlives each test, so the screen first renders the previous test's Preferences row (the
+  // Arabic greeting test's included): wait until the deleted row has left the language before any test reads text.
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector('[lang]')?.getAttribute('lang')).toBe(
+      'en',
+    ),
+  );
 });
 
 afterEach(async () => {
@@ -257,10 +264,10 @@ describe('DashboardScreen greeting header', () => {
 
   it('greets without a name when the display name is empty', async () => {
     await seed('  ');
-    await vi.waitFor(() =>
-      expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026'),
-    );
-    expect(greeting()).toBe('Good morning');
+    // Wait on the greeting itself: the date reads the same as the previous test's, so it can match before
+    // this test's row has rendered.
+    await vi.waitFor(() => expect(greeting()).toBe('Good morning'));
+    expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026');
   });
 
   it('greets in Arabic, right to left, with an Arabic date', async () => {

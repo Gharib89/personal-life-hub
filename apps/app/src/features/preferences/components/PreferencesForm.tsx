@@ -11,7 +11,7 @@ import {
   Text,
 } from '../../../core/ui';
 import { toDraft } from '../model';
-import type { Draft, PreferencesRecord } from '../model';
+import type { Draft, PreferencesRecord, TaskListOption } from '../model';
 
 const LANGUAGES: Language[] = ['en', 'ar'];
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
@@ -19,9 +19,11 @@ const ADJUSTMENTS = [-2, -1, 0, 1, 2];
 
 export function PreferencesForm({
   prefs,
+  taskLists,
   save,
 }: {
   prefs: PreferencesRecord;
+  taskLists: TaskListOption[];
   save: (edits: Partial<Draft>) => Promise<void>;
 }) {
   const { t, format, language: inEffect } = useI18n();
@@ -112,6 +114,13 @@ export function PreferencesForm({
         value={shown.currency}
         onChangeText={(v) => edit({ currency: v })}
         autoCapitalize="characters"
+      />
+      <Select
+        testID="default-task-list"
+        label={t('preferences.defaultTaskList')}
+        value={shown.defaultTaskList}
+        options={taskLists.map((l) => ({ value: l.id, label: l.name ?? '' }))}
+        onChange={(v) => edit({ defaultTaskList: v })}
       />
       <Switch
         testID="hijri"

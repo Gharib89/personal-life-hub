@@ -1,0 +1,119 @@
+import { localDay } from '../../core/i18n';
+import type {
+  SubtaskRecord,
+  TaskListRecord,
+  TaskRecord,
+} from '../../core/sync';
+
+export type { SubtaskRecord, TaskListRecord, TaskRecord };
+
+/** The Preferences columns Tasks reads. */
+export type PreferencesRow = {
+  id: string;
+  time_zone: string | null;
+  default_task_list_id: string | null;
+};
+
+/** The date the User's wall clock reads in `timeZone` at `now`, as YYYY-MM-DD. */
+export const localDate = localDay;
+
+export type TaskViews = {
+  today: TaskRecord[];
+  overdue: TaskRecord[];
+  completed: TaskRecord[];
+  open: TaskRecord[];
+};
+
+/**
+ * The Task views for the User's `today` (YYYY-MM-DD). A completed Task is only in `completed` (BR-04): it
+ * never goes back to another view.
+ */
+export function taskViews(tasks: TaskRecord[], today: string): TaskViews {
+  const open = tasks
+    .filter((t) => !t.completed_at)
+    .sort((a, b) => {
+      if (a.due_date === b.due_date) return 0;
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return a.due_date < b.due_date ? -1 : 1;
+    });
+  return {
+    today: open.filter((t) => t.due_date === today),
+    overdue: open.filter((t) => t.due_date && t.due_date < today),
+    completed: tasks
+      .filter((t) => t.completed_at)
+      .sort((a, b) =>
+        (b.completed_at as string).localeCompare(a.completed_at as string),
+      ),
+    open,
+  };
+}
+
+/**
+ * A due date the editor can send: YYYY-MM-DD naming a day the calendar has (2026-02-30 fails the round trip).
+ * The form's input check, mirroring the write API's validDate (apps/backend/src/validation.ts), which still
+ * decides: until #68 keeps Rejected Changes, a rejected save would be lost after the editor closed.
+ */
+export function isCalendarDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const day = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().startsWith(text);
+}
+
+/** A due time the editor can send, HH:MM from 00:00 to 23:59; the input check beside the write API's validTime. */
+export const isClockTime = (text: string) =>
+  /^([01]\d|2[0-3]):[0-5]\d$/.test(text);
+
+export type RuleFreq = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
+
+/** The recurrence JSON text for a repeat every `interval` `freq`s that never ends; null for none. */
+export function ruleFor(freq: RuleFreq, interval: number): string | null {
+  if (freq === 'none') return null;
+  return JSON.stringify({ freq, interval, end: { type: 'never' } });
+}
+
+/** The interval of a stored recurrence; 1 when there is no rule or it does not read. */
+export function ruleInterval(recurrence: string | null): number {
+  try {
+    const { interval } = JSON.parse(recurrence ?? '') as { interval?: unknown };
+    return typeof interval === 'number' && interval >= 1 ? interval : 1;
+  } catch {
+    return 1;
+  }
+}
+
+/**
+ * The position writes that move the Task List `id` by `delta` places (-1 earlier, 1 later) in `lists`, which
+ * are in display order. Every list that changes place gets its index as its position, so lists that shared a
+ * position are told apart. Empty when `id` is already at that end.
+ */
+export function moveList(
+  lists: TaskListRecord[],
+  id: string,
+  delta: -1 | 1,
+): { id: string; position: number }[] {
+  const from = lists.findIndex((l) => l.id === id);
+  const to = from + delta;
+  if (from < 0 || to < 0 || to >= lists.length) return [];
+  const order = [...lists];
+  [order[from], order[to]] = [order[to], order[from]];
+  return order.flatMap((l, position) =>
+    l.position === position ? [] : [{ id: l.id, position }],
+  );
+}
+
+/** The frequency of a stored recurrence; none when there is no rule or it does not read. */
+export function ruleFreq(recurrence: string | null): RuleFreq {
+  if (!recurrence) return 'none';
+  try {
+    const { freq } = JSON.parse(recurrence) as { freq?: string };
+    return freq === 'daily' ||
+      freq === 'weekly' ||
+      freq === 'monthly' ||
+      freq === 'yearly'
+      ? freq
+      : 'none';
+  } catch {
+    return 'none';
+  }
+}

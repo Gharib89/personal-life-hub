@@ -48,7 +48,14 @@ export function Switch({ label, value, onValueChange, testID }: ToggleProps) {
   );
 }
 
-export function Checkbox({ label, value, onValueChange, testID }: ToggleProps) {
+/** A tick box. With `hideLabel` the label is only read by a screen reader, for a row that shows its own text. */
+export function Checkbox({
+  label,
+  value,
+  onValueChange,
+  testID,
+  hideLabel,
+}: ToggleProps & { hideLabel?: boolean }) {
   const { colors, space, radius, control } = useTheme();
   const { size, border, glyph } = control.checkbox;
   return (
@@ -74,7 +81,7 @@ export function Checkbox({ label, value, onValueChange, testID }: ToggleProps) {
       >
         {value ? <Icon name="check" size={glyph} tone="onAccent" /> : null}
       </View>
-      <Text style={{ flex: 1 }}>{label}</Text>
+      {hideLabel ? null : <Text style={{ flex: 1 }}>{label}</Text>}
     </Pressable>
   );
 }

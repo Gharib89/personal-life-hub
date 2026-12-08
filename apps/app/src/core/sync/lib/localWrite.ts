@@ -25,3 +25,29 @@ export async function localWrite<T extends keyof Database>(
     [...entries.map(([, value]) => value), id],
   );
 }
+
+/**
+ * A new row's id, a v4 uuid made by PowerSync's SQLite `uuid()`, so a create works offline on every
+ * platform: Hermes has no `crypto.randomUUID`.
+ */
+export async function newId(db: AbstractPowerSyncDatabase): Promise<string> {
+  return (await db.get<{ id: string }>('SELECT uuid() AS id')).id;
+}
+
+/**
+ * The one path for a local create: inserts the row at version 1, the version the backend gives a created
+ * row, so a later `localWrite` of it is made against that base. It uploads as a create (PowerSync's PUT)
+ * with no base; the backend sets the owner and timestamps.
+ */
+export async function localCreate<T extends keyof Database>(
+  db: AbstractPowerSyncDatabase,
+  table: T,
+  id: string,
+  values: Columns<T>,
+): Promise<void> {
+  const columns = Object.keys(values);
+  await db.execute(
+    `INSERT INTO ${table} (id, ${columns.join(', ')}, version) VALUES (?, ${columns.map(() => '?').join(', ')}, 1)`,
+    [id, ...Object.values(values)],
+  );
+}

@@ -3,6 +3,9 @@ import type { PreferencesRecord } from '../../core/sync';
 
 export type { PreferencesRecord };
 
+/** A Task List the Default Task List can be set to. */
+export type TaskListOption = { id: string; name: string | null };
+
 /** The form's value for each field the User can edit: text as typed, a choice as its value, a switch as on/off. */
 export type Draft = {
   displayName: string;
@@ -13,6 +16,8 @@ export type Draft = {
   language: Language;
   hijriDisplay: boolean;
   hijriAdjustment: string;
+  /** A Task List id; empty only while the row has none, since the form offers only the User's Task Lists. */
+  defaultTaskList: string;
 };
 
 type Column = keyof Omit<PreferencesRecord, 'id' | 'version' | 'updated_at'>;
@@ -29,6 +34,7 @@ const columns: Record<keyof Draft, Column> = {
   language: 'language',
   hijriDisplay: 'hijri_display',
   hijriAdjustment: 'hijri_adjustment',
+  defaultTaskList: 'default_task_list_id',
 };
 
 export const toDraft = (p: PreferencesRecord): Draft => ({
@@ -40,6 +46,7 @@ export const toDraft = (p: PreferencesRecord): Draft => ({
   language: p.language === 'ar' ? 'ar' : 'en',
   hijriDisplay: p.hijri_display === 1,
   hijriAdjustment: String(p.hijri_adjustment ?? 0),
+  defaultTaskList: p.default_task_list_id ?? '',
 });
 
 /**
