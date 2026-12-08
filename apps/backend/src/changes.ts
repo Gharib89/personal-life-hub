@@ -14,13 +14,16 @@ import {
   validInstant,
   validLanguage,
   validLayoutItems,
+  validBody,
   validModuleSettings,
+  validNoteTitle,
   validNotes,
   validPosition,
   validPriority,
   validRecurrence,
   validRef,
   validSwitch,
+  validTags,
   validTemperatureUnit,
   validTime,
   validTimeZone,
@@ -63,7 +66,11 @@ export type RejectionReason =
   | 'invalid_priority'
   | 'invalid_recurrence'
   | 'invalid_completed_at'
-  | 'invalid_completed';
+  | 'invalid_completed'
+  | 'invalid_folder'
+  | 'invalid_body'
+  | 'invalid_tags'
+  | 'invalid_pinned';
 
 // The write API's three answers (ADR 0010). A transient fault is none of them:
 // it is thrown, and the HTTP layer turns it into a 5xx.
@@ -88,7 +95,7 @@ type Column = {
   // A create must carry it.
   required?: true;
   // It names a row of this table, which must be the User's own.
-  ref?: 'task_lists' | 'tasks';
+  ref?: 'task_lists' | 'tasks' | 'folders';
 };
 
 // Data keys are the column names PowerSync uploads.
@@ -247,6 +254,43 @@ const tables: Record<string, TableSpec> = {
       },
       { name: 'position', check: validPosition, reason: 'invalid_position' },
       { name: 'completed', check: validSwitch, reason: 'invalid_completed' },
+    ],
+  },
+  // A Folder names no parent, so Folders are single-level.
+  folders: {
+    owner: 'user_id',
+    create: {},
+    columns: [
+      {
+        name: 'name',
+        check: validTitle,
+        reason: 'invalid_name',
+        required: true,
+      },
+      { name: 'position', check: validPosition, reason: 'invalid_position' },
+    ],
+  },
+  // Attachments are not here: the backend creates their rows with the image (attachments.ts).
+  notes: {
+    owner: 'user_id',
+    create: {},
+    columns: [
+      {
+        name: 'title',
+        check: validNoteTitle,
+        reason: 'invalid_title',
+        required: true,
+      },
+      { name: 'body', check: validBody, reason: 'invalid_body' },
+      {
+        name: 'folder_id',
+        check: validRef,
+        reason: 'invalid_folder',
+        nullable: true,
+        ref: 'folders',
+      },
+      { name: 'tags', check: validTags, reason: 'invalid_tags', json: true },
+      { name: 'pinned', check: validSwitch, reason: 'invalid_pinned' },
     ],
   },
 };
