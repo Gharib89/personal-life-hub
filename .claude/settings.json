@@ -51,7 +51,8 @@
     "powersync": {
       "source": {
         "source": "github",
-        "repo": "powersync-ja/agent-skills"
+        "repo": "powersync-ja/agent-skills",
+        "ref": "638c079d07587198ea6440b90d5dd38e02e3529b"
       }
     }
   }

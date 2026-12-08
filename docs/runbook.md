@@ -79,7 +79,7 @@ One hosted demo environment: the backend and the web build run as containers on 
    | `SUPABASE_PUBLISHABLE_KEY` | secret   | the project's publishable key                         |
    | `POWERSYNC_URL`            | secret   | the PowerSync Cloud instance URL                      |
    | `ANTHROPIC_API_KEY`        | secret   | the AI provider's key; empty turns AI off             |
-   | `EXPO_TOKEN`               | secret   | the expo.dev access token                             |
+   | `EXPO_TOKEN`               | secret   | an expo.dev robot access token                        |
    | `HUB_KEEPALIVE_PASSWORD`   | secret   | any long random password for the keep-alive's sign-in |
 
    `DATABASE_URL` is the session-mode pooler's URL (ADR 0005), and no value may hold a single quote: the env file quotes each value with them.
