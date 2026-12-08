@@ -41,7 +41,7 @@ export default function DashboardScreen() {
   const { space, grid, control } = useTheme();
   const columns = useGridColumns();
   const compact = columns === 1;
-  const creatable = visibleDestinations(enabled);
+  const destinations = visibleDestinations(enabled);
   const addAnchor = useRef<HostInstance>(null);
   const [range, setRange] = useState('today');
   const [adding, setAdding] = useState(false);
@@ -211,7 +211,7 @@ export default function DashboardScreen() {
           closeLabel={t('dashboard.close')}
           onClose={() => setAdding(false)}
         >
-          <CreateRows destinations={creatable} />
+          <CreateRows destinations={destinations} />
         </Sheet>
       ) : (
         <Menu
@@ -221,7 +221,7 @@ export default function DashboardScreen() {
           closeLabel={t('dashboard.close')}
           onClose={() => setAdding(false)}
         >
-          <CreateRows destinations={creatable} />
+          <CreateRows destinations={destinations} />
         </Menu>
       )}
       <Sheet

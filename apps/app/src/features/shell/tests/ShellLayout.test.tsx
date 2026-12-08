@@ -19,14 +19,20 @@ vi.mock('expo-router', () => ({
 vi.mock('expo-router/js-tabs', async () => {
   const { Text } = await import('react-native');
   const { useSafeAreaInsets } = await import('react-native-safe-area-context');
-  return {
-    Tabs: () => {
-      const insets = useSafeAreaInsets();
-      return (
+  // Like the real navigator, it shows only the screens the layout declares.
+  const Tabs = ({ children }: { children?: React.ReactNode }) => {
+    const insets = useSafeAreaInsets();
+    return (
+      <>
         <Text testID="screen-insets">{`${insets.top},${insets.bottom}`}</Text>
-      );
-    },
+        {children}
+      </>
+    );
   };
+  Tabs.Screen = ({ name }: { name: string }) => (
+    <Text testID={`route-${name}`}>{name}</Text>
+  );
+  return { Tabs };
 });
 
 let db: ReturnType<typeof useDatabase>;
@@ -87,6 +93,18 @@ const links = () =>
   [...screen.container.querySelectorAll('[data-testid^="nav-"]')].map((el) =>
     el.getAttribute('data-testid'),
   );
+
+it('declares a screen for each route of the shell, as the navigator renders no undeclared route', async () => {
+  const routes = [
+    ...screen.container.querySelectorAll('[data-testid^="route-"]'),
+  ].map((el) => el.getAttribute('data-testid'));
+  expect(routes).toEqual([
+    'route-index',
+    'route-calendar',
+    'route-tasks',
+    'route-notes',
+  ]);
+});
 
 describe('ShellLayout below 768 px', () => {
   beforeEach(() => setViewportWidth(390));

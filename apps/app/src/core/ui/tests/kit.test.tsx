@@ -464,6 +464,8 @@ describe('navigation', () => {
   it('Wordmark writes the Arabic name with the Latin one under it, and draws the mark from the light palette', async () => {
     const root = await render(<Wordmark name="مورو" subtitle="Morrow" />);
     expect(root.textContent).toBe('موروMorrow');
+    const image = root.querySelector('[role="img"]');
+    expect(image?.getAttribute('aria-label')).toBe('مورو');
     expect(inkOf(root, 'Morrow')).toBe(rnWebColour(palettes.light.textMuted));
     expect(byTestId(root, 'wordmark-mark').style.backgroundColor).toBe(
       rnWebColour(palettes.light.inverse),

@@ -27,6 +27,7 @@ export function Wordmark({
   });
   return (
     <View
+      accessible
       role="img"
       accessibilityLabel={name}
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}

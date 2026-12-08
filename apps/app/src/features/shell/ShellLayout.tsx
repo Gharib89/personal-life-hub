@@ -55,7 +55,15 @@ export default function ShellLayout() {
       />
       <View style={{ flex: 1 }}>
         <SafeAreaInsetsContext.Provider value={inner}>
-          <Tabs screenOptions={{ headerShown: false }} tabBar={() => null} />
+          {/* The navigator renders only the routes declared here; each destination's route file is named after its href. */}
+          <Tabs screenOptions={{ headerShown: false }} tabBar={() => null}>
+            {DESTINATIONS.map((d) => (
+              <Tabs.Screen
+                key={d.key}
+                name={d.href === '/' ? 'index' : d.href.slice(1)}
+              />
+            ))}
+          </Tabs>
         </SafeAreaInsetsContext.Provider>
       </View>
       {compact ? (
