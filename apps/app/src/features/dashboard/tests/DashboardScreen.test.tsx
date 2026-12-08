@@ -75,6 +75,13 @@ beforeEach(async () => {
     [MOBILE],
   );
   await vi.waitFor(() => expect(shownModules()).toHaveLength(5));
+  // The database outlives each test, so the screen first renders the previous test's Preferences row (the
+  // Arabic greeting test's included): wait until the deleted row has left the language before any test reads text.
+  await vi.waitFor(() =>
+    expect(screen.container.querySelector('[lang]')?.getAttribute('lang')).toBe(
+      'en',
+    ),
+  );
 });
 
 afterEach(async () => {
