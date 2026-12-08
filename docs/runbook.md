@@ -41,7 +41,7 @@ One hosted demo environment: the backend and the web build run as containers on 
 
 1. **The VM.** Create a small Ubuntu VM in Azure with Docker Engine and the compose plugin, and a user in the `docker` group that signs in with an SSH key. Open ports 22, 80 and 443 in its network security group.
 2. **The DNS label.** On the VM's public IP, set a DNS name label, which gives `<label>.<region>.cloudapp.azure.com`. Caddy gets the certificate for it on the first deploy.
-3. **The admin values.** Copy `.env.example` at the repo root to `.env` and fill it in as the steps below produce each value; the commands below read it with `set -a; . ./.env; set +a`.
+3. **The admin values.** Copy `.env.example` at the repo root to `.env` and fill it in as the steps below produce each value; the commands below read it with `set -a; . ./.env; set +a`. That reads it as shell, so single-quote each value and keep single quotes out of the values, and percent-encode the password inside `DATABASE_URL`.
 4. **Supabase.** Create a free project near the VM, then apply the migrations and create PowerSync's replication role (the same grants as `supabase/dev/powersync-role.sql`, with a password of your own):
 
    ```sh
@@ -54,7 +54,7 @@ One hosted demo environment: the backend and the web build run as containers on 
    SQL
    ```
 
-   The migrations create the `powersync` publication. psql quotes the password (`:'pw'`), so any character in it is safe.
+   The migrations create the `powersync` publication. psql quotes the password (`:'pw'`) in the SQL, so a value `.env` holds intact reaches the role intact.
 
 5. **PowerSync.** Create a project in the PowerSync dashboard with one instance in the EU region, then point `powersync/service.yaml` at the Supabase project's ref and deploy it with `sync-config.yaml`:
 
