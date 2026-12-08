@@ -44,7 +44,9 @@ export function useSavedLocations(): {
     search: (query) => searchPlaces(query, language),
     fromPosition: placeFromPosition,
     add: async (name, place) => {
-      if (prefs) await addSavedLocation(db, prefs.id, name, place);
+      // The Preferences row is keyed by the User's own id, the owner a new Saved Location names.
+      const userId = prefs?.id;
+      if (userId) await addSavedLocation(db, userId, name, place);
     },
     makeDefault: async (locationId) => {
       if (prefs) await setDefaultLocation(db, prefs.id, locationId);

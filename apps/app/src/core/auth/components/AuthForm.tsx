@@ -1,8 +1,8 @@
 import { Link } from 'expo-router';
-import { useContext, useState } from 'react';
+import { useState } from 'react';
 import { useI18n } from '../../i18n';
 import { Banner, Button, Field, Screen, Text, message } from '../../ui';
-import { SessionContext } from '../lib/context';
+import { useSessionState } from '../index';
 import { supabase } from '../lib/supabase';
 
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
@@ -11,7 +11,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { t } = useI18n();
-  const { setOnboarding } = useContext(SessionContext);
+  const { setOnboarding } = useSessionState();
   const signUp = mode === 'sign-up';
 
   async function submit() {

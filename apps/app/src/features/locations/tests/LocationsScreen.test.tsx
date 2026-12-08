@@ -128,11 +128,12 @@ const seedLocations = () =>
 describe('LocationsScreen', () => {
   it('lists the Saved Locations with their place and country, the Default Location marked', async () => {
     await seedLocations();
-    await vi.waitFor(() => expect(byTestId('location-Home')).not.toBeNull());
+    await vi.waitFor(() =>
+      expect(byTestId('location-Home')?.textContent).toContain('Default'),
+    );
     expect(byTestId('location-Home')?.textContent).toContain(
       'Nasr City, Egypt',
     );
-    expect(byTestId('location-Home')?.textContent).toContain('Default');
     expect(byTestId('location-Work')?.textContent).not.toContain('Default');
     expect(byTestId('make-default-Work')).not.toBeNull();
   });

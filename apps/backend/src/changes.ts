@@ -140,10 +140,12 @@ const tables: Record<string, TableRule> = {
   saved_locations: {
     owner: 'user_id',
     insert: true,
-    // The first Saved Location becomes the Default Location (ADR 0003).
+    // The first Saved Location becomes the Default Location (ADR 0003). The version stays: no device made this
+    // change, so a Preferences change the device queued against its own copy still applies, and loses nothing,
+    // since a device that sets the Default itself means to replace this one.
     inserted: (client, id, userId, now) =>
       client.query(
-        `update preferences set default_location_id = $1, version = version + 1, updated_at = $2
+        `update preferences set default_location_id = $1, updated_at = $2
          where id = $3 and default_location_id is null`,
         [id, now, userId],
       ),

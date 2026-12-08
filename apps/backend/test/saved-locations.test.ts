@@ -99,11 +99,24 @@ describe('adding a Saved Location', () => {
     const first = await put(u, cairo);
     expect(await prefs(u.sub)).toEqual({
       default_location_id: first.id,
-      version: 2,
+      version: 1,
     });
     await put(u, { ...cairo, name: 'Work' });
     expect(await prefs(u.sub)).toEqual({
       default_location_id: first.id,
+      version: 1,
+    });
+  });
+
+  it('moves the Default with a Preferences change made against the copy from before the first Saved Location', async () => {
+    const u = await newUser();
+    await put(u, cairo);
+    const work = await put(u, { ...cairo, name: 'Work' });
+    // Make default, tapped before the download brought the backend's Default fill: the base is still 1.
+    const res = await setDefault(u, work.id, 1);
+    expect(res.status).toBe(200);
+    expect(await prefs(u.sub)).toEqual({
+      default_location_id: work.id,
       version: 2,
     });
   });
@@ -198,36 +211,27 @@ describe('adding a Saved Location', () => {
 });
 
 describe('the Default Location', () => {
-  it('moves to another of the User’s Saved Locations', async () => {
-    const u = await newUser();
-    await put(u, cairo);
-    const work = await put(u, { ...cairo, name: 'Work' });
-    const res = await setDefault(u, work.id, 2);
-    expect(res.status).toBe(200);
-    expect(await prefs(u.sub)).toEqual({
-      default_location_id: work.id,
-      version: 3,
-    });
-  });
-
   it("refuses another User's Saved Location, an unknown one and a non-id", async () => {
     const ann = await newUser();
     const bob = await newUser();
     const { id: annHome } = await put(ann, cairo);
-    await put(bob, cairo);
+    const { id: bobHome } = await put(bob, cairo);
     await rejected(
-      await setDefault(bob, annHome, 2),
+      await setDefault(bob, annHome, 1),
       'invalid_default_location',
     );
     await rejected(
-      await setDefault(bob, randomUUID(), 2),
+      await setDefault(bob, randomUUID(), 1),
       'invalid_default_location',
     );
     await rejected(
-      await setDefault(bob, 'home', 2),
+      await setDefault(bob, 'home', 1),
       'invalid_default_location',
     );
-    await rejected(await setDefault(bob, null, 2), 'invalid_default_location');
-    expect((await prefs(bob.sub)).version).toBe(2);
+    await rejected(await setDefault(bob, null, 1), 'invalid_default_location');
+    expect(await prefs(bob.sub)).toEqual({
+      default_location_id: bobHome,
+      version: 1,
+    });
   });
 });
