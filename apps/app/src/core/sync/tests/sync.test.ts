@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { PowerSyncDatabase } from '@powersync/node';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Change, ChangeOutcome } from '../../api';
-import { AppSchema, Connector, localWrite } from '../index';
+import { AppSchema, Connector, localCreate, localWrite } from '../index';
 
 let db: PowerSyncDatabase;
 
@@ -64,6 +64,44 @@ describe('localWrite', () => {
     const tx = await db.getNextCrudTransaction();
     expect(tx?.crud.map((e) => [e.opData, e.previousValues])).toEqual([
       [{ time_zone: 'Asia/Tokyo', version: 2 }, { version: 1 }],
+    ]);
+  });
+});
+
+describe('localCreate', () => {
+  it('inserts the row at version 1 and uploads it as a create with no base', async () => {
+    await localCreate(db, 'task_lists', 'l1', { name: 'Home', position: 1 });
+    expect(
+      await db.get('SELECT name, position, version FROM task_lists'),
+    ).toEqual({ name: 'Home', position: 1, version: 1 });
+
+    const received: Change[] = [];
+    await connectorFor(async (change) => {
+      received.push(change);
+      return { outcome: 'applied', version: 1 };
+    }).uploadData(db);
+    expect(received).toMatchObject([
+      {
+        table: 'task_lists',
+        op: 'PUT',
+        id: 'l1',
+        data: { name: 'Home', position: 1 },
+        baseVersion: undefined,
+      },
+    ]);
+  });
+
+  it('makes a later edit of the new row against version 1', async () => {
+    await localCreate(db, 'task_lists', 'l1', { name: 'Home' });
+    await localWrite(db, 'task_lists', 'l1', { name: 'House' });
+    const create = await db.getNextCrudTransaction();
+    expect(create?.crud.map((e) => [e.op, e.previousValues])).toEqual([
+      ['PUT', undefined],
+    ]);
+    await create?.complete();
+    const edit = await db.getNextCrudTransaction();
+    expect(edit?.crud.map((e) => [e.op, e.previousValues])).toEqual([
+      ['PATCH', { version: 1 }],
     ]);
   });
 });
