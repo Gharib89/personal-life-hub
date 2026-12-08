@@ -1,6 +1,7 @@
 import type { Recurrence } from './recurrence.ts';
 
-// Business-rule checks for Preferences values. Each returns the value to store
+// Business-rule checks for the values the write API stores (Preferences, Task
+// Lists, Tasks and Subtasks). Each returns the value to store
 // (normalised) or null when the rule fails.
 
 // An IANA zone name the runtime knows. Returns the canonical name, or null.
