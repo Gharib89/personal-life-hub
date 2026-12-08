@@ -127,9 +127,11 @@ export function NoteEditor({
       const added = await onAddImage(id);
       if (added && 'error' in added) return setImageError(added.error);
       if (added) {
+        // Only the body: the other fields this closure holds may be older than what was typed during the
+        // upload, and they stay in the draft until it is saved.
         const next = addImage(latestBody.current, added.id);
         setBody(next);
-        await persist(next);
+        await notes.updateNote(id, { body: next });
       }
     } catch (err: unknown) {
       failed(err);

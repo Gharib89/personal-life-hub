@@ -115,15 +115,17 @@ describe('image Attachments', () => {
     const u = await newUser();
     const [mine, racing] = [await newNote(u), await newNote(u)];
     const id = randomUUID();
+    let racingStatus = 0;
     s.store.duringPut = async () => {
       s.store.duringPut = null;
-      expect((await upload(u, racing, id)).status).toBe(201);
+      racingStatus = (await upload(u, racing, id)).status;
     };
     try {
       expect((await upload(u, mine, id)).status).toBe(409);
     } finally {
       s.store.duringPut = null;
     }
+    expect(racingStatus).toBe(201);
     expect(await attachmentRow(id)).toMatchObject({ note_id: racing });
   });
 

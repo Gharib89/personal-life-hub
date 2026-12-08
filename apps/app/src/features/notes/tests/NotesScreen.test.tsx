@@ -278,7 +278,7 @@ describe('NotesScreen', () => {
     );
   });
 
-  it('adds an image to a new Note once, keeping the text typed during the upload', async () => {
+  it('adds an image to a new Note once, keeping the text typed and saved during the upload', async () => {
     await press('note-new');
     await eventually(() => expect(byTestId('note-body')).not.toBeNull());
     await typeInto('note-title', 'Board');
@@ -286,7 +286,9 @@ describe('NotesScreen', () => {
 
     await press('note-add-image');
     await eventually(async () => expect(await notesOf()).toHaveLength(1));
+    await typeInto('note-title', 'Board 2');
     await typeInto('note-body', 'Look closer');
+    await press('note-save');
     await act(async () => finishUpload());
 
     await eventually(async () =>
@@ -294,7 +296,9 @@ describe('NotesScreen', () => {
         /^Look closer\n!\[\]\(attachment:[^)]+\)/,
       ),
     );
-    expect(await notesOf()).toHaveLength(1);
+    const saved = await notesOf();
+    expect(saved).toHaveLength(1);
+    expect(saved[0]?.title).toBe('Board 2');
   });
 
   it('creates a Folder from its sheet, and renames the selected one', async () => {

@@ -33,7 +33,7 @@ export function parseSpans(line: string): Span[] {
   // A marker opens and closes against a word, so `2 * 3` stays text. A single `*` is never half of a `**`,
   // so `*a **b** c*` is italic around bold; what a marker holds is parsed again, for the marker inside.
   const pattern =
-    /\*\*(\S(?:.*?\S)?)\*\*|\*(?!\*)([^\s*](?:.*?[^\s*])?)\*(?!\*)/g;
+    /\*\*(\S(?:.*?\S)?)\*\*|(?<!\*)\*(?!\*)([^\s*](?:.*?[^\s*])?)\*(?!\*)/g;
   let last = 0;
   for (let m = pattern.exec(line); m; m = pattern.exec(line)) {
     if (m.index > last) spans.push({ text: line.slice(last, m.index) });
