@@ -4,12 +4,18 @@ import { withTransaction } from './db.ts';
 import {
   isUuid,
   validBaseCurrency,
+  validCountry,
+  validCountryCode,
   validDisplayName,
   validFirstDayOfWeek,
   validHijriAdjustment,
   validLanguage,
+  validLatitude,
   validLayoutItems,
+  validLocationName,
+  validLongitude,
   validModuleSettings,
+  validPlace,
   validSwitch,
   validTemperatureUnit,
   validTimeZone,
@@ -23,6 +29,7 @@ export type RejectionReason =
   | 'missing_base_version'
   | 'no_changes'
   | 'unknown_field'
+  | 'missing_field'
   | 'not_found'
   | 'invalid_display_name'
   | 'invalid_time_zone'
@@ -35,7 +42,14 @@ export type RejectionReason =
   | 'invalid_hijri_adjustment'
   | 'invalid_enabled'
   | 'invalid_module_settings'
-  | 'invalid_layout';
+  | 'invalid_layout'
+  | 'invalid_default_location'
+  | 'invalid_location_name'
+  | 'invalid_place'
+  | 'invalid_country'
+  | 'invalid_country_code'
+  | 'invalid_latitude'
+  | 'invalid_longitude';
 
 // The write API's three answers (ADR 0010). A transient fault is none of them:
 // it is thrown, and the HTTP layer turns it into a 5xx.
@@ -55,6 +69,10 @@ type Column = {
   reason: RejectionReason;
   // A jsonb column takes its value as JSON text: pg would send a JS array as a Postgres array.
   json?: true;
+  // Null is a value of its own here, stored without the check.
+  nullable?: true;
+  // The value is the id of one of the User's own rows in this table.
+  ownRowOf?: string;
 };
 
 // Data keys are the column names PowerSync uploads.
@@ -92,12 +110,67 @@ const preferenceColumns: Column[] = [
     check: validHijriAdjustment,
     reason: 'invalid_hijri_adjustment',
   },
+  // Never back to null: once a User has a Saved Location, exactly one is the Default (ADR 0003).
+  {
+    name: 'default_location_id',
+    check: (v) => (isUuid(v) ? v.toLowerCase() : null),
+    reason: 'invalid_default_location',
+    ownRowOf: 'saved_locations',
+  },
 ];
+
+type TableRule = {
+  columns: Column[];
+  owner: 'id' | 'user_id';
+  // A device may insert rows (PowerSync's PUT), each carrying every column that is not nullable.
+  insert?: true;
+  // What else a new row changes, in the same transaction.
+  inserted?: (
+    client: pg.PoolClient,
+    id: string,
+    userId: string,
+    now: Date,
+  ) => Promise<unknown>;
+};
 
 // The tables a device may PATCH. Preferences is keyed by the User's own id; every other row names its
 // owner in `user_id`. A Module row's key and a Layout's platform are fixed at provisioning.
-const tables: Record<string, { columns: Column[]; owner: 'id' | 'user_id' }> = {
+const tables: Record<string, TableRule> = {
   preferences: { columns: preferenceColumns, owner: 'id' },
+  saved_locations: {
+    owner: 'user_id',
+    insert: true,
+    // The first Saved Location becomes the Default Location (ADR 0003).
+    inserted: (client, id, userId, now) =>
+      client.query(
+        `update preferences set default_location_id = $1, version = version + 1, updated_at = $2
+         where id = $3 and default_location_id is null`,
+        [id, now, userId],
+      ),
+    columns: [
+      {
+        name: 'name',
+        check: validLocationName,
+        reason: 'invalid_location_name',
+      },
+      { name: 'place', check: validPlace, reason: 'invalid_place' },
+      {
+        name: 'country',
+        check: validCountry,
+        reason: 'invalid_country',
+        nullable: true,
+      },
+      {
+        name: 'country_code',
+        check: validCountryCode,
+        reason: 'invalid_country_code',
+        nullable: true,
+      },
+      { name: 'latitude', check: validLatitude, reason: 'invalid_latitude' },
+      { name: 'longitude', check: validLongitude, reason: 'invalid_longitude' },
+      { name: 'time_zone', check: validTimeZone, reason: 'invalid_time_zone' },
+    ],
+  },
   modules: {
     owner: 'user_id',
     columns: [
@@ -138,16 +211,22 @@ export async function applyChange(
       ? change.table
       : undefined;
   if (!table) return reject('unsupported_table');
-  const { columns, owner } = tables[table]!;
-  if (change.op !== 'PATCH') return reject('unsupported_op');
+  const rule = tables[table]!;
+  const { columns, owner } = rule;
+  const inserting = change.op === 'PUT' && rule.insert === true;
+  if (change.op !== 'PATCH' && !inserting) return reject('unsupported_op');
   if (
     !isUuid(change.id) ||
     (owner === 'id' && change.id.toLowerCase() !== userId)
   )
     return reject('not_your_row');
   const id = change.id.toLowerCase();
+  // An insert has no version to have been made against.
   const base = change.baseVersion;
-  if (typeof base !== 'number' || !Number.isInteger(base) || base < 1)
+  if (
+    !inserting &&
+    (typeof base !== 'number' || !Number.isInteger(base) || base < 1)
+  )
     return reject('missing_base_version');
   // Optional while older app builds, which send none, are in the field.
   const changeId = change.changeId;
@@ -162,20 +241,40 @@ export async function applyChange(
   const data = change.data;
   if (typeof data !== 'object' || data === null || Array.isArray(data))
     return reject('malformed_request');
-  const entries = Object.entries(data);
+  // An inserted row carries its owner, as the device wrote it locally: it can only be this User.
+  const { user_id: rowOwner, ...fields } = data as Record<string, unknown>;
+  if (inserting && rowOwner !== undefined && rowOwner !== userId)
+    return reject('not_your_row');
+  const entries = Object.entries(inserting ? fields : data);
   if (entries.length === 0) return reject('no_changes');
 
-  const sets: string[] = [];
+  const names: string[] = [];
   const params: unknown[] = [];
+  const ownRows: { table: string; id: unknown; reason: RejectionReason }[] = [];
   for (const [key, value] of entries) {
     const column = columns.find((c) => c.name === key);
     if (!column) return reject('unknown_field');
-    const checked = column.check(value);
-    if (checked === null) return reject(column.reason);
+    const keepNull = value === null && column.nullable === true;
+    const checked = keepNull ? null : column.check(value);
+    if (checked === null && !keepNull) return reject(column.reason);
+    if (column.ownRowOf)
+      ownRows.push({
+        table: column.ownRowOf,
+        id: checked,
+        reason: column.reason,
+      });
     params.push(column.json ? JSON.stringify(checked) : checked);
-    sets.push(`${column.name} = $${params.length}`);
+    names.push(column.name);
   }
+  if (inserting && columns.some((c) => !c.nullable && !names.includes(c.name)))
+    return reject('missing_field');
 
+  if (inserting)
+    return withTransaction(pool, (client) =>
+      insertRow(client, clock, userId, table, id, names, params, changeId),
+    );
+
+  const sets = names.map((name, i) => `${name} = $${i + 1}`);
   return withTransaction(pool, async (client): Promise<ChangeResult> => {
     const found = await client.query(
       `select version, ${owner} as owner from ${table} where id = $1 for update`,
@@ -204,6 +303,13 @@ export async function applyChange(
         body: { outcome: 'sync_conflict', currentVersion: row.version },
       };
     }
+    for (const own of ownRows) {
+      const mine = await client.query(
+        `select 1 from ${own.table} where id = $1 and user_id = $2`,
+        [own.id, userId],
+      );
+      if (mine.rowCount === 0) return reject(own.reason);
+    }
     const version = row.version + 1;
     params.push(version, clock.now(), id);
     await client.query(
@@ -218,4 +324,41 @@ export async function applyChange(
       );
     return { status: 200, body: { outcome: 'applied', version } };
   });
+}
+
+// A device's new row, at version 1. Sent again after it was applied, it is answered as applied with the
+// row's version and writes nothing; an id another User's row holds is not this User's to take.
+async function insertRow(
+  client: pg.PoolClient,
+  clock: Clock,
+  userId: string,
+  table: string,
+  id: string,
+  names: string[],
+  params: unknown[],
+  changeId: string | undefined,
+): Promise<ChangeResult> {
+  const found = await client.query(
+    `select version, user_id from ${table} where id = $1 for update`,
+    [id],
+  );
+  const row = found.rows[0] as { version: number; user_id: string } | undefined;
+  if (row)
+    return row.user_id === userId
+      ? { status: 200, body: { outcome: 'applied', version: row.version } }
+      : reject('not_your_row');
+  const now = clock.now();
+  const values = [id, userId, ...params];
+  await client.query(
+    `insert into ${table} (id, user_id, ${names.join(', ')}, version, updated_at)
+     values (${values.map((_, i) => `$${i + 1}`).join(', ')}, 1, $${values.length + 1})`,
+    [...values, now],
+  );
+  await tables[table]!.inserted?.(client, id, userId, now);
+  if (changeId !== undefined)
+    await client.query(
+      'insert into applied_changes (user_id, change_id, version) values ($1, $2, $3)',
+      [userId, changeId, 1],
+    );
+  return { status: 200, body: { outcome: 'applied', version: 1 } };
 }
