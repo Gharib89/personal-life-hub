@@ -7,8 +7,11 @@ export { localCreate, localWrite, newId } from './lib/localWrite';
 export { AppSchema } from './lib/schema';
 export { settleUploads } from './lib/uploads';
 export type {
+  AttachmentRecord,
   Database,
+  FolderRecord,
   LayoutRecord,
+  NoteRecord,
   ModuleRecord,
   PreferencesRecord,
   SubtaskRecord,

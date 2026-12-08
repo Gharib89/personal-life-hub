@@ -7,6 +7,9 @@ import { supabase } from './lib/supabase';
 // and the sign-in and sign-up screens `AuthScreens.tsx`.
 export type { SessionState };
 
+/** The backend client with the session's token, for the calls that are not queued changes. */
+export { api } from './lib/api';
+
 /** The session, and the last error provisioning, connecting or clearing the local data met. */
 export const useSessionState = (): SessionState => useContext(SessionContext);
 

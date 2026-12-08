@@ -103,6 +103,45 @@ const layouts = new Table(
   { trackPrevious: { columns: ['version'] } },
 );
 
+const folders = new Table(
+  {
+    user_id: column.text,
+    name: column.text,
+    position: column.integer,
+    version: column.integer,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+// body is the Markdown subset of ADR 0018; tags is a JSON array of Tag names; pinned is 0 or 1.
+const notes = new Table(
+  {
+    user_id: column.text,
+    folder_id: column.text,
+    title: column.text,
+    body: column.text,
+    tags: column.text,
+    pinned: column.integer,
+    version: column.integer,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+// The backend creates these with the image; the device only reads them.
+const attachments = new Table({
+  user_id: column.text,
+  note_id: column.text,
+  content_type: column.text,
+  byte_size: column.integer,
+  version: column.integer,
+  created_at: column.text,
+  updated_at: column.text,
+});
+
 export const AppSchema = new Schema({
   preferences,
   calendars,
@@ -111,6 +150,9 @@ export const AppSchema = new Schema({
   subtasks,
   modules,
   layouts,
+  folders,
+  notes,
+  attachments,
 });
 export type Database = (typeof AppSchema)['types'];
 export type PreferencesRecord = Database['preferences'];
@@ -119,3 +161,6 @@ export type TaskRecord = Database['tasks'];
 export type SubtaskRecord = Database['subtasks'];
 export type ModuleRecord = Database['modules'];
 export type LayoutRecord = Database['layouts'];
+export type FolderRecord = Database['folders'];
+export type NoteRecord = Database['notes'];
+export type AttachmentRecord = Database['attachments'];
