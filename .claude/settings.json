@@ -1,4 +1,10 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(.claude/skills/ship-run/scripts/merge.sh:*)",
+      "Bash(.claude/skills/ship-run/scripts/run-file.sh gate admit:*)"
+    ]
+  },
   "hooks": {
     "PostToolUse": [
       {

@@ -9,6 +9,8 @@ export type Change = {
   id: string;
   data: Record<string, unknown>;
   baseVersion: number | undefined;
+  /** The same on every re-send of this change and unique across devices, so the backend answers a repeat as applied. */
+  changeId?: string;
 };
 
 /**
