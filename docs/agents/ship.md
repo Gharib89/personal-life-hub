@@ -109,6 +109,8 @@ Default.
 
 File as an issue labelled `needs-triage`.
 
+An issue labelled `needs-design` is never shipped: its screen's design page is not yet Approved, so it carries no `ready-for-agent`. A run on an issue that adds or changes a screen builds from the Approved page its row in `docs/design/screens.md` links, and from `DESIGN.md` and the typed tokens for every value.
+
 ## Docs sync
 
 Targets: README.md, GLOSSARY.md, docs/adr/, docs/runbook.md
