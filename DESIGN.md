@@ -184,12 +184,11 @@ The app is called **Morrow**. The Arabic transliteration **مورو** appears on
   - A sun in the fourth cell, a circle of radius 6.5 centred at 31, 31 in `#f5b731`.
   - The mark keeps these colours in both themes; they live in `tokens.ts` as `mark`, beside the palettes.
   - Sources: [light](docs/design/morrow-mark-light.svg) and [dark](docs/design/morrow-mark-dark.svg), the same mark.
-  - The PNGs below still show the old Dawn sun mark until #139 re-renders them.
   - The app icon, the Android adaptive icon's foreground, the light and dark splash images and the favicon are PNGs rendered from these sources into `apps/app/assets/images/`, which `apps/app/app.json` points at. Re-render them when the mark changes:
     - The 1024 px app icon is the light mark without its corner radius, because the OS masks the corners itself.
     - The adaptive foreground is the mark's tiles and sun without its square, at 1.5 × on the 108-unit canvas. The 26.5-unit-wide glyph then spans about 40 units, well inside the 66-unit safe zone the launcher's mask never crops.
     - The splash images are the light and dark marks, shown 120 px wide.
-    - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use the `mark` colours; the adaptive background and the splash backgrounds (`bg` in each scheme) in `app.json` still hold the Dawn values until #139.
+    - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use the `mark` colours; the adaptive background (`mark.square`) and the splash backgrounds (`bg` in each scheme) in `app.json` copy them, and `apps/app/src/core/ui/tests/app-config.test.ts` fails when they drift.
     - The favicon is the light mark at 64 px.
 - **The wordmark:** the mark, then "Morrow" in IBM Plex Sans 600 at 0.62 × the mark's size, with 0.2 letter spacing. It heads the top bar and the sign-in and sign-up forms.
   - In Arabic the name reads "مورو" in IBM Plex Sans Arabic 600 at the `heading` size, with no letter spacing, which would pull its joined letters apart. In the top bar "Morrow" is a `caption` line under it; the sign-in and sign-up forms, whose text is all Arabic, show the Arabic name alone.
