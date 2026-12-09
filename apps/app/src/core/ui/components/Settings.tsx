@@ -155,8 +155,8 @@ function SectionLink({
 
 /**
  * One setting (DESIGN.md, SettingsRow): its label and an optional muted caption, then its control at the end. A
- * control that shows a value to change (a Select, a Field) passes `wide` and takes up to 280 px; a Switch or a
- * plain value keeps its own width. A control inside writes no label of its own (a Switch's `hideLabel`).
+ * control that shows a value to change (a Select) passes `wide` and takes up to 280 px; a Switch or a plain value
+ * keeps its own width. A control inside writes no label of its own (a Switch's `hideLabel`).
  */
 export function SettingsRow({
   label,
