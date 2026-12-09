@@ -7,6 +7,8 @@ import {
   SUPABASE_URL,
   SUPABASE_KEY,
 } from './playwright.config';
+import { openDestination } from './destination';
+import { shot } from './shot';
 
 // A valid 1x1 PNG.
 const PNG = Buffer.from(
@@ -47,7 +49,7 @@ test('a User keeps Notes in Folders with Tags, a checklist and an image Attachme
   await expect(page.getByTestId('module-calendar')).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByTestId('nav-notes').click();
+  await openDestination(page, 'notes');
   await expect(page.getByTestId('note-new')).toBeVisible({ timeout: 30_000 });
 
   // A Folder.
@@ -82,6 +84,7 @@ test('a User keeps Notes in Folders with Tags, a checklist and an image Attachme
   const rows = page.locator('[data-testid^="note-row-"]');
   await expect(rows.first()).toHaveAttribute('data-testid', 'note-row-Koshari');
   await expect(rows.last()).toHaveAttribute('data-testid', 'note-row-Report');
+  await shot(page, 'notes');
 
   // Search finds a Note by a word in its body; clearing it brings the list back.
   await page.getByTestId('note-search').fill('lentils');
@@ -131,4 +134,5 @@ test('a User keeps Notes in Folders with Tags, a checklist and an image Attachme
     'src',
     /\/storage\/v1\/object\/sign\/attachments\//,
   );
+  await shot(page, 'note-editor');
 });
