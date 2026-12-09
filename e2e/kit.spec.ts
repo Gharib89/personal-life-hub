@@ -83,29 +83,31 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page).toHaveScreenshot(`kit-menu-${scheme}-${name}.png`);
       });
 
-      test("shows each control's focus ring", async ({ page }) => {
-        await openKit(page, width);
-        // A Tab first, so the browser treats later focus as keyboard focus and :focus-visible matches.
-        await page.keyboard.press('Tab');
-        for (const [control, locate] of Object.entries(FOCUSABLE)) {
-          const target = locate(page);
-          await target.focus();
-          await expect(target).toBeFocused();
-          const box = await target.boundingBox();
-          if (!box) throw new Error(`${control} has no box`);
-          await expect(page).toHaveScreenshot(
-            `kit-focus-${control}-${scheme}-${name}.png`,
-            {
-              clip: {
-                x: box.x - RING_MARGIN,
-                y: box.y - RING_MARGIN,
-                width: box.width + 2 * RING_MARGIN,
-                height: box.height + 2 * RING_MARGIN,
+      // A control draws its ring the same at either width, so the clipped ring shots are taken at desktop only.
+      if (name === 'desktop')
+        test("shows each control's focus ring", async ({ page }) => {
+          await openKit(page, width);
+          // A Tab first, so the browser treats later focus as keyboard focus and :focus-visible matches.
+          await page.keyboard.press('Tab');
+          for (const [control, locate] of Object.entries(FOCUSABLE)) {
+            const target = locate(page);
+            await target.focus();
+            await expect(target).toBeFocused();
+            const box = await target.boundingBox();
+            if (!box) throw new Error(`${control} has no box`);
+            await expect(page).toHaveScreenshot(
+              `kit-focus-${control}-${scheme}-${name}.png`,
+              {
+                clip: {
+                  x: box.x - RING_MARGIN,
+                  y: box.y - RING_MARGIN,
+                  width: box.width + 2 * RING_MARGIN,
+                  height: box.height + 2 * RING_MARGIN,
+                },
               },
-            },
-          );
-        }
-      });
+            );
+          }
+        });
 
       test('has no accessibility violations', async ({ page }) => {
         // Three axe passes over the full-height page run close to the default 30 s timeout.
