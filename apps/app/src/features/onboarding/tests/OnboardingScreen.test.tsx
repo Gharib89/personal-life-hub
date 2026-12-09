@@ -6,7 +6,7 @@ import { render } from '../../../../test-support/render';
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
-const session = vi.hoisted(() => ({ setOnboarding: vi.fn() }));
+const session = vi.hoisted(() => ({ endOnboarding: vi.fn() }));
 vi.mock('../../../core/auth', () => ({
   useSessionState: () => ({ onboarding: true, ...session }),
 }));
@@ -24,7 +24,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   router.replace.mockClear();
-  session.setOnboarding.mockClear();
+  session.endOnboarding.mockClear();
   await screen.unmount();
 });
 
@@ -34,13 +34,13 @@ describe('OnboardingScreen', () => {
       'Weather and Prayer Times need a place',
     );
     await press('onboarding-set-location');
-    expect(session.setOnboarding).toHaveBeenCalledWith(false);
+    expect(session.endOnboarding).toHaveBeenCalledOnce();
     expect(router.replace).toHaveBeenCalledWith('/locations');
   });
 
   it('can be skipped, going Home with onboarding over', async () => {
     await press('onboarding-skip');
-    expect(session.setOnboarding).toHaveBeenCalledWith(false);
+    expect(session.endOnboarding).toHaveBeenCalledOnce();
     expect(router.replace).toHaveBeenCalledWith('/');
   });
 });

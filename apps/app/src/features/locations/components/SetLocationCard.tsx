@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import { Button, Text, useTheme } from '../../../core/ui';
 
-/** A Module's body while the User has no Default Location: what is missing and the one step to fix it. */
+/** A Module's body while the User has no Saved Location: what is missing and the one step to fix it. */
 export function SetLocationCard({
   module,
   testID,

@@ -69,6 +69,38 @@ describe('searchPlaces', () => {
   });
 });
 
+describe('searchPlaces on a malformed answer', () => {
+  it.each([
+    ['a null body', null],
+    ['a string body', 'oops'],
+    ['results that are not a list', { results: 'many' }],
+  ])('finds nothing in %s', async (_label, body) => {
+    vi.stubGlobal('fetch', json(body));
+    expect(await searchPlaces('Cairo', 'en')).toEqual([]);
+  });
+
+  it('skips results that are not objects and keeps the rest', async () => {
+    vi.stubGlobal(
+      'fetch',
+      json({
+        results: [
+          null,
+          7,
+          {
+            name: 'Cairo',
+            latitude: 30.06,
+            longitude: 31.25,
+            timezone: 'Africa/Cairo',
+          },
+        ],
+      }),
+    );
+    expect(await searchPlaces('Cairo', 'en')).toMatchObject([
+      { place: 'Cairo', timeZone: 'Africa/Cairo' },
+    ]);
+  });
+});
+
 describe('timeZoneAt', () => {
   it('returns the time zone Open-Meteo gives the coordinates', async () => {
     const fetchMock = json({ timezone: 'Africa/Cairo' });
@@ -80,8 +112,11 @@ describe('timeZoneAt', () => {
     expect(url.searchParams.get('timezone')).toBe('auto');
   });
 
-  it('is transient without an answer naming a time zone', async () => {
-    vi.stubGlobal('fetch', json({}));
+  it.each([
+    ['an answer naming no time zone', {}],
+    ['a null body', null],
+  ])('is transient on %s', async (_label, body) => {
+    vi.stubGlobal('fetch', json(body));
     expect(await timeZoneAt(30, 31)).toMatchObject({ outcome: 'transient' });
   });
 

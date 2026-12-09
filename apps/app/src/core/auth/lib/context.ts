@@ -5,14 +5,17 @@ export type SessionState = {
   // undefined while the stored session is still being read.
   session: Session | null | undefined;
   syncError: string | null;
-  /** The User has just created their account on this device and not yet finished or skipped onboarding. */
+  /** The signed-in User created their account on this device and has not yet finished or skipped onboarding. */
   onboarding: boolean;
-  setOnboarding: (on: boolean) => void;
+  /** Offers onboarding to the account just created, and to no other User signed in after it. */
+  startOnboarding: (userId: string) => void;
+  endOnboarding: () => void;
 };
 
 export const SessionContext = createContext<SessionState>({
   session: undefined,
   syncError: null,
   onboarding: false,
-  setOnboarding: () => {},
+  startOnboarding: () => {},
+  endOnboarding: () => {},
 });

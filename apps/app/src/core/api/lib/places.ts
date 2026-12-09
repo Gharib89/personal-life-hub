@@ -51,6 +51,10 @@ const isTransient = (v: unknown): v is Transient =>
 
 const text = (v: unknown) => (typeof v === 'string' && v ? v : null);
 
+// Open-Meteo's JSON is read field by field; anything that is not an object reads as an empty one.
+const fields = (v: unknown): Record<string, unknown> =>
+  typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
+
 /** Places named like `query`, in `language` where the search has that name; those without a time zone are left out. */
 export async function searchPlaces(
   query: string,
@@ -63,9 +67,10 @@ export async function searchPlaces(
   url.searchParams.set('format', 'json');
   const body = await getJson(url);
   if (isTransient(body)) return body;
-  const results = (body as { results?: unknown }).results;
+  const results = fields(body).results;
   if (!Array.isArray(results)) return [];
-  return results.flatMap((r: Record<string, unknown>) => {
+  return results.flatMap((entry: unknown) => {
+    const r = fields(entry);
     const place = text(r.name);
     const timeZone = text(r.timezone);
     const { latitude, longitude } = r;
@@ -102,7 +107,7 @@ export async function timeZoneAt(
   const body = await getJson(url);
   if (isTransient(body)) return body;
   return (
-    text((body as { timezone?: unknown }).timezone) ?? {
+    text(fields(body).timezone) ?? {
       outcome: 'transient',
       reason: 'no time zone for this position',
     }

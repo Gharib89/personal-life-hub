@@ -9,12 +9,12 @@ import { Button, Icon, Screen, Text, useTheme } from '../../core/ui';
  * onboarding is over; a skipped location stays a set-a-location card in those Modules.
  */
 export default function OnboardingScreen() {
-  const { setOnboarding } = useSessionState();
+  const { endOnboarding } = useSessionState();
   const { t } = useI18n();
   const { space, typeScale } = useTheme();
   const router = useRouter();
   const finish = (href: '/' | '/locations') => {
-    setOnboarding(false);
+    endOnboarding();
     router.replace(href);
   };
   return (

@@ -15,7 +15,7 @@ type Drag = { x: number; y: number };
 
 /**
  * One Module on the Layout. Placeholders show only their name until their feature replaces them; one that needs
- * a place shows the set-a-location card while the User has no Default Location. In Arrange
+ * a place shows the set-a-location card while the User has no Saved Location. In Arrange
  * mode the card carries a drag handle, a resize handle at its end corner, buttons for the one-step moves and
  * hiding, and the same steps as screen-reader actions.
  */
@@ -33,7 +33,7 @@ export function ModuleCard({
   onMeasure,
 }: {
   module: ShownModule;
-  /** The User has no Default Location yet. */
+  /** The User has no Saved Location yet. */
   noLocation: boolean;
   /** It shows first or last, so it cannot move earlier or later. */
   first: boolean;

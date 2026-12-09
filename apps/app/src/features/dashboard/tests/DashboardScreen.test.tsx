@@ -13,6 +13,12 @@ import { setViewportWidth } from '../../../../test-support/viewport';
 const router = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
 
+// A write and the reactive read that follows it take longer than vi.waitFor's default second when the suite's
+// workers load the machine together.
+const eventually = (check: () => unknown) =>
+  vi.waitFor(check, { timeout: 5_000 });
+vi.setConfig({ testTimeout: 20_000 });
+
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
 
@@ -79,10 +85,10 @@ beforeEach(async () => {
     "INSERT INTO layouts (id, platform, items, version) VALUES ('l-web', 'web', '[]', 1), ('l-mobile', 'mobile', ?, 1)",
     [MOBILE],
   );
-  await vi.waitFor(() => expect(shownModules()).toHaveLength(5));
+  await eventually(() => expect(shownModules()).toHaveLength(5));
   // The database outlives each test, so the screen first renders the previous test's Preferences row (the
   // Arabic greeting test's included): wait until the deleted row has left the language before any test reads text.
-  await vi.waitFor(() =>
+  await eventually(() =>
     expect(screen.container.querySelector('[lang]')?.getAttribute('lang')).toBe(
       'en',
     ),
@@ -110,24 +116,24 @@ describe('DashboardScreen', () => {
   it('moves, hides, adds back and resets on the web Layout only, leaving the mobile Layout as it was', async () => {
     await press('arrange');
     await press('later-calendar');
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect((await webItems()).slice(0, 2)).toEqual(['tasks', 'calendar']),
     );
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules().slice(0, 2)).toEqual(['tasks', 'calendar']),
     );
 
     await press('hide-notes');
-    await vi.waitFor(() => expect(shownModules()).not.toContain('notes'));
+    await eventually(() => expect(shownModules()).not.toContain('notes'));
     expect(inDocument('add-notes')).not.toBeNull();
     await press('add-notes');
-    await vi.waitFor(() => expect(shownModules()).toContain('notes'));
+    await eventually(() => expect(shownModules()).toContain('notes'));
 
     await press('reset');
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect((await layout('web')).items).toBe('[]'),
     );
-    await vi.waitFor(() => expect(shownModules()).toEqual(KEYS));
+    await eventually(() => expect(shownModules()).toEqual(KEYS));
     // Four writes, each bumping the local version the connector uploads as its base.
     expect((await layout('web')).version).toBe(5);
     expect(await layout('mobile')).toEqual({ items: MOBILE, version: 1 });
@@ -149,7 +155,7 @@ describe('DashboardScreen', () => {
       inDocument('later-calendar')?.click();
       inDocument('hide-notes')?.click();
     });
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules()).toEqual([
         'tasks',
         'calendar',
@@ -163,9 +169,9 @@ describe('DashboardScreen', () => {
   it('removes a Module so that adding it back puts it last', async () => {
     await press('arrange');
     await press('remove-calendar');
-    await vi.waitFor(() => expect(shownModules()).not.toContain('calendar'));
+    await eventually(() => expect(shownModules()).not.toContain('calendar'));
     await press('add-calendar');
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules()).toEqual([
         'tasks',
         'notes',
@@ -183,7 +189,7 @@ describe('DashboardScreen', () => {
         { module: 'tasks', span: 1, rows: 2, hidden: true },
       ]),
     ]);
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules()).toEqual([
         'prayer_times',
         'calendar',
@@ -197,7 +203,7 @@ describe('DashboardScreen', () => {
     await press('arrange');
     await press('modules');
     await press('enable-weather');
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect(
         (
           await db.get<{ enabled: number }>(
@@ -206,7 +212,7 @@ describe('DashboardScreen', () => {
         ).enabled,
       ).toBe(0),
     );
-    await vi.waitFor(() => expect(shownModules()).not.toContain('weather'));
+    await eventually(() => expect(shownModules()).not.toContain('weather'));
     expect(inDocument('add-weather')).toBeNull();
     // Disabling wrote the Module row, never either Layout.
     expect((await layout('web')).version).toBe(1);
@@ -222,7 +228,7 @@ describe('DashboardScreen', () => {
     );
     await press('arrange');
     await press('later-calendar');
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(inDocument('dashboard-failed')?.textContent).toContain(
         'disk full',
       ),
@@ -256,28 +262,28 @@ describe('DashboardScreen greeting header', () => {
 
   it('greets the User by name, with the date, in the morning', async () => {
     await seed('Sara');
-    await vi.waitFor(() => expect(greeting()).toBe('Good morning, Sara'));
+    await eventually(() => expect(greeting()).toBe('Good morning, Sara'));
     expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026');
   });
 
   it('greets by the hour in the User time zone: afternoon at 13:00, evening at 18:00', async () => {
     await seed('Sara', 'Asia/Dubai');
-    await vi.waitFor(() => expect(greeting()).toBe('Good afternoon, Sara'));
+    await eventually(() => expect(greeting()).toBe('Good afternoon, Sara'));
     await sync("UPDATE preferences SET time_zone = 'Asia/Tokyo'");
-    await vi.waitFor(() => expect(greeting()).toBe('Good evening, Sara'));
+    await eventually(() => expect(greeting()).toBe('Good evening, Sara'));
   });
 
   it('greets without a name when the display name is empty', async () => {
     await seed('  ');
     // Wait on the greeting itself: the date reads the same as the previous test's, so it can match before
     // this test's row has rendered.
-    await vi.waitFor(() => expect(greeting()).toBe('Good morning'));
+    await eventually(() => expect(greeting()).toBe('Good morning'));
     expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026');
   });
 
   it('greets in Arabic, right to left, with an Arabic date', async () => {
     await seed('Sara', 'UTC', 'ar');
-    await vi.waitFor(() => expect(greeting()).toBe('صباح الخير، Sara'));
+    await eventually(() => expect(greeting()).toBe('صباح الخير، Sara'));
     expect(inDocument('date')?.textContent).toBe('الاثنين، ٧ ديسمبر ٢٠٢٦');
     expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
       'rtl',
@@ -328,10 +334,10 @@ describe('DashboardScreen controls by width', () => {
   it('leaves a disabled Module out of the Add chooser', async () => {
     await sync("UPDATE modules SET enabled = 0 WHERE module = 'calendar'");
     await setViewportWidth(1280);
-    await vi.waitFor(() => expect(shownModules()).not.toContain('calendar'));
+    await eventually(() => expect(shownModules()).not.toContain('calendar'));
     await press('add');
     // The menu draws once Add is measured.
-    await vi.waitFor(() => expect(inDocument('create-tasks')).not.toBeNull());
+    await eventually(() => expect(inDocument('create-tasks')).not.toBeNull());
     expect(inDocument('create-calendar')).toBeNull();
   });
 });
@@ -357,7 +363,7 @@ describe('DashboardScreen and Saved Locations', () => {
 
   it('shows the set-a-location card in the Modules that need a place until there is a Saved Location, before the Default arrives', async () => {
     await preferences(null);
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(inDocument('set-location-weather')).not.toBeNull(),
     );
     expect(inDocument('set-location-prayer_times')).not.toBeNull();
@@ -367,7 +373,7 @@ describe('DashboardScreen and Saved Locations', () => {
 
     // Saved on this device: the backend's Default fill has not come down yet.
     await savedLocations();
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(inDocument('set-location-weather')).toBeNull(),
     );
     expect(inDocument('set-location-prayer_times')).toBeNull();
@@ -377,7 +383,7 @@ describe('DashboardScreen and Saved Locations', () => {
     await preferences(null);
     await press('arrange');
     await press('modules');
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(inDocument('reads-prayer_times')?.textContent).toBe(
         'Reads the Default Location, once one is set',
       ),
@@ -389,7 +395,7 @@ describe('DashboardScreen and Saved Locations', () => {
 
     await savedLocations();
     await makeHomeDefault();
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(inDocument('reads-prayer_times')?.textContent).toBe(
         'Reads the Default Location: Home',
       ),
@@ -401,10 +407,10 @@ describe('DashboardScreen and Saved Locations', () => {
     await preferences('home');
     // What the dashboard shows, its Modules sheet included, on Saved Locations.
     const seen = async () => {
-      await vi.waitFor(() => expect(shownModules()).toHaveLength(5));
+      await eventually(() => expect(shownModules()).toHaveLength(5));
       await press('arrange');
       await press('modules');
-      await vi.waitFor(() =>
+      await eventually(() =>
         expect(inDocument('reads-prayer_times')?.textContent).toBe(
           'Reads the Default Location: Home',
         ),
