@@ -12,7 +12,7 @@ Host: github
 
 Carry: None.
 Bootstrap: None.
-Disposable: node_modules/, public/, supabase/.temp/
+Disposable: node_modules/, public/, .temp/, .branches/, test-results/
 
 ## Local gate
 
