@@ -48,7 +48,15 @@ export function RatesModule() {
       />
     );
 
-  const number = (n: number) => format.number(n, { maximumFractionDigits: 4 });
+  // Below one, a fixed number of decimals would round a weak currency in a strong base to 0, so keep its
+  // significant digits instead.
+  const number = (n: number) =>
+    format.number(
+      n,
+      Math.abs(n) < 1
+        ? { maximumSignificantDigits: 4 }
+        : { maximumFractionDigits: 4 },
+    );
   const inBase = (value: number | null) =>
     value === null
       ? t('rates.notListed')

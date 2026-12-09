@@ -214,6 +214,24 @@ describe('RatesModule', () => {
     await eventually(() => expect(byTestId('rates-result')).toBeNull());
   });
 
+  it('shows a value below one with its significant digits, never as 0', async () => {
+    await snapshot(
+      '2026-12-06',
+      { USD: 1, EGP: 50, IRR: 42000 },
+      '2026-12-06 08:00:00.000Z',
+      '2026-12-07 10:00:00.000Z',
+    );
+    await eventually(() => expect(byTestId('rates-amount')).not.toBeNull());
+    await typeInto('rates-amount', '1');
+    await press('rates-currency');
+    await press('rates-currency-option-IRR');
+    await press('rates-into');
+    await press('rates-into-option-USD');
+    await eventually(() =>
+      expect(byTestId('rates-result')?.textContent).toBe('0.00002381'),
+    );
+  });
+
   it('finds a currency to pick by searching its code', async () => {
     await seedTwoDays();
     await eventually(() =>
