@@ -6,6 +6,7 @@ import {
   SUPABASE_URL,
   SUPABASE_KEY,
 } from './playwright.config';
+import { shot } from './shot';
 
 test('signs in on a frozen Cairo morning and sees Preferences', async ({
   page,
@@ -40,6 +41,7 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   });
   await expect(page.getByTestId('greeting')).toBeVisible();
   await expect(page.getByTestId('top-bar')).toBeVisible();
+  await shot(page, 'home');
   await page.getByTestId('open-preferences').click();
   // The Back button is the control only the Preferences screen has.
   await expect(page.getByTestId('back')).toBeVisible();
@@ -47,6 +49,7 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await expect(page.getByLabel('Time zone')).toHaveValue('Africa/Cairo', {
     timeout: 30_000,
   });
+  await shot(page, 'preferences');
 
   // Switching to Arabic re-renders in place, right to left: the hijri switch's track stays at the row's
   // end, now its left end, so its label begins past the track instead of at the row's left edge.
@@ -54,6 +57,7 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByRole('option', { name: 'العربية' }).click();
   await page.getByTestId('save').click();
   await expect(page.getByText('التفضيلات', { exact: true })).toBeVisible();
+  await shot(page, 'preferences-arabic');
   // The switch's role sits on its whole row, label and track together.
   const switchRow = await page.getByTestId('hijri').boundingBox();
   const label = await page
@@ -66,8 +70,13 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByTestId('back').click();
   await expect(page.getByTestId('back')).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
-  await page.getByTestId('nav-calendar').click();
+  // The top bar's link at desktop width, the bottom tab bar's tab below 768 px.
+  await page
+    .getByTestId('nav-calendar')
+    .or(page.getByTestId('tab-calendar'))
+    .click();
   await expect(page).toHaveURL(/\/calendar$/);
+  await shot(page, 'calendar');
   await page.getByTestId('open-preferences').click();
   await expect(page.getByTestId('back')).toBeVisible();
   await page.getByTestId('back').click();

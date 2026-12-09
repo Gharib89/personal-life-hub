@@ -24,7 +24,16 @@ export default defineConfig({
     timezoneId: 'Africa/Cairo',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The phone projects render the same Expo web build at phone size (react-native-web, not the native app).
+  // The iPhone profile runs on Chromium, the one browser CI installs: its own default is WebKit.
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'iphone',
+      use: { ...devices['iPhone 17'], browserName: 'chromium' },
+    },
+    { name: 'pixel', use: { ...devices['Pixel 9'] } },
+  ],
   webServer: [
     {
       // Never an already-running backend: it may be on the system Clock.

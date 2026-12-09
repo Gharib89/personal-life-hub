@@ -7,6 +7,7 @@ import {
   SUPABASE_URL,
   SUPABASE_KEY,
 } from './playwright.config';
+import { shot } from './shot';
 
 const quickAdd = async (page: Page, title: string) => {
   await page.getByTestId('task-quick-add').fill(title);
@@ -40,7 +41,8 @@ test('a User plans Tasks in Task Lists and a completed Recurring Task comes back
   await expect(page.getByTestId('module-calendar')).toBeVisible({
     timeout: 30_000,
   });
-  await page.getByTestId('nav-tasks').click();
+  // The top bar's link at desktop width, the bottom tab bar's tab below 768 px.
+  await page.getByTestId('nav-tasks').or(page.getByTestId('tab-tasks')).click();
 
   // The first sync brings the Local Task List the backend provisioned, the Default Task List.
   await expect(page.getByTestId('task-list-chip-Tasks')).toBeVisible({
@@ -49,6 +51,7 @@ test('a User plans Tasks in Task Lists and a completed Recurring Task comes back
 
   // A Task quick-added in Today is due today, so it shows in Today.
   await quickAdd(page, 'Buy milk');
+  await shot(page, 'tasks');
 
   // Its editor adds a Subtask and ticks it; the row then counts it.
   await page.getByTestId('task-row-Buy milk').click();
@@ -59,6 +62,7 @@ test('a User plans Tasks in Task Lists and a completed Recurring Task comes back
     'aria-checked',
     'true',
   );
+  await shot(page, 'task-editor');
   await page.getByTestId('task-editor-save').click();
   await expect(page.getByTestId('task-row-Buy milk')).toContainText(
     '1/1 Subtasks',
