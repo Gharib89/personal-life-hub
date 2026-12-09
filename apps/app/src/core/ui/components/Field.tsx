@@ -66,11 +66,15 @@ export function Field({
           accessibilityLabel={label}
           placeholderTextColor={colors.textMuted}
           {...input}
-          // After the spread, so a caller's props cannot untie the error. The web ties it to the input; a native
-          // screen reader reads it as the input's hint.
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? errorId : undefined}
-          accessibilityHint={error}
+          // After the spread, so a caller's props cannot untie an error, and only with one, so they stay the
+          // caller's otherwise. The web ties it to the input; a native screen reader reads it as the input's hint.
+          {...(error
+            ? {
+                'aria-invalid': true,
+                'aria-describedby': errorId,
+                accessibilityHint: error,
+              }
+            : null)}
           onFocus={(e) => {
             handlers.onFocus(e);
             input.onFocus?.(e);
