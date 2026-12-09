@@ -117,14 +117,19 @@ export function convert(
 
 /**
  * The amount the converter's field holds: a non-negative number in Latin or Arabic-Indic digits, with `.`,
- * `,` or `٫` as its decimal mark; null for an empty field or anything else.
+ * `,` or `٫` as its decimal mark; null for an empty field or anything else. Commas (or `٬`) that split the
+ * whole part into groups of three are thousands separators, so `1,000` is a thousand, not one.
  */
 export function parseAmount(text: string): number | null {
   const latin = text
     .trim()
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[,٫]/, '.');
-  return /^\d+(\.\d+)?$/.test(latin) ? Number(latin) : null;
+    .replace(/٬/g, ',')
+    .replace(/٫/, '.');
+  const plain = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(latin)
+    ? latin.replace(/,/g, '')
+    : latin.replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(plain) ? Number(plain) : null;
 }
 
 /** One unit of `code` in `base` on each stored day that lists both, newest first. */
