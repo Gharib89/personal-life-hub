@@ -172,7 +172,7 @@ export default function LocationsScreen() {
               title={t('locations.searchButton')}
               onPress={find}
               disabled={busy || query.trim() === ''}
-              testID="search"
+              testID="search-place"
             />
             <Button
               kind="ghost"
