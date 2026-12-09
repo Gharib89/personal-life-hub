@@ -6,6 +6,7 @@ import {
   SUPABASE_URL,
   SUPABASE_KEY,
 } from './playwright.config';
+import { openDestination } from './destination';
 import { shot } from './shot';
 
 test('signs in on a frozen Cairo morning and sees Preferences', async ({
@@ -70,11 +71,7 @@ test('signs in on a frozen Cairo morning and sees Preferences', async ({
   await page.getByTestId('back').click();
   await expect(page.getByTestId('back')).toHaveCount(0);
   await expect(page).toHaveURL(/\/$/);
-  // The top bar's link at desktop width, the bottom tab bar's tab below 768 px.
-  await page
-    .getByTestId('nav-calendar')
-    .or(page.getByTestId('tab-calendar'))
-    .click();
+  await openDestination(page, 'calendar');
   await expect(page).toHaveURL(/\/calendar$/);
   await shot(page, 'calendar');
   await page.getByTestId('open-preferences').click();

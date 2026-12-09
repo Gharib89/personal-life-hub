@@ -7,6 +7,7 @@ import {
   SUPABASE_URL,
   SUPABASE_KEY,
 } from './playwright.config';
+import { openDestination } from './destination';
 import { shot } from './shot';
 
 const quickAdd = async (page: Page, title: string) => {
@@ -41,8 +42,7 @@ test('a User plans Tasks in Task Lists and a completed Recurring Task comes back
   await expect(page.getByTestId('module-calendar')).toBeVisible({
     timeout: 30_000,
   });
-  // The top bar's link at desktop width, the bottom tab bar's tab below 768 px.
-  await page.getByTestId('nav-tasks').or(page.getByTestId('tab-tasks')).click();
+  await openDestination(page, 'tasks');
 
   // The first sync brings the Local Task List the backend provisioned, the Default Task List.
   await expect(page.getByTestId('task-list-chip-Tasks')).toBeVisible({
