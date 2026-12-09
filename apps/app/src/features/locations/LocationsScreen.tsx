@@ -16,6 +16,7 @@ import {
   message,
   useTheme,
 } from '../../core/ui';
+import type { BannerTone } from '../../core/ui';
 import { useSavedLocations } from './hooks/useSavedLocations';
 import { placeLine } from './model';
 import type { FoundPlace, Place } from './model';
@@ -41,7 +42,8 @@ export default function LocationsScreen() {
   const [results, setResults] = useState<Place[]>();
   const [chosen, setChosen] = useState<FoundPlace>();
   const [name, setName] = useState('');
-  const [notice, setNotice] = useState<string>();
+  const [notice, setNotice] = useState<{ text: string; tone: BannerTone }>();
+  const fail = (text: string) => setNotice({ text, tone: 'error' });
   const [busy, setBusy] = useState(false);
 
   // Each action clears the last notice, and shows a failure rather than swallowing it.
@@ -51,7 +53,7 @@ export default function LocationsScreen() {
     try {
       await action();
     } catch (err) {
-      setNotice(t('locations.saveFailed', { reason: message(err) }));
+      fail(t('locations.saveFailed', { reason: message(err) }));
     } finally {
       setBusy(false);
     }
@@ -69,11 +71,14 @@ export default function LocationsScreen() {
       const found = await search(query);
       if ('outcome' in found) {
         setResults(undefined);
-        setNotice(t('locations.searchFailed', { reason: found.reason }));
+        fail(t('locations.searchFailed', { reason: found.reason }));
       } else {
         setResults(found);
         if (found.length === 0)
-          setNotice(t('locations.noResults', { query: query.trim() }));
+          setNotice({
+            text: t('locations.noResults', { query: query.trim() }),
+            tone: 'info',
+          });
       }
     });
   };
@@ -82,8 +87,8 @@ export default function LocationsScreen() {
       setResults(undefined);
       const found = await fromPosition();
       if (found.outcome === 'found') choose(found.place);
-      else if (found.outcome === 'denied') setNotice(t('locations.denied'));
-      else setNotice(t('locations.positionFailed', { reason: found.reason }));
+      else if (found.outcome === 'denied') fail(t('locations.denied'));
+      else fail(t('locations.positionFailed', { reason: found.reason }));
     });
   const save = (place: FoundPlace) =>
     run(async () => {
@@ -179,8 +184,8 @@ export default function LocationsScreen() {
             />
           </View>
           {notice ? (
-            <Banner tone="error" testID="locations-notice">
-              {notice}
+            <Banner tone={notice.tone} testID="locations-notice">
+              {notice.text}
             </Banner>
           ) : null}
           {results && !chosen

@@ -200,6 +200,8 @@ describe('LocationsScreen', () => {
         'No places found for "Atlantis"',
       ),
     );
+    // Nothing found is not a failure: an info notice, not an alert.
+    expect(byTestId('locations-notice')?.getAttribute('role')).toBe('status');
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => new Response('{}', { status: 503 })),
@@ -210,6 +212,7 @@ describe('LocationsScreen', () => {
         "Couldn't search",
       ),
     );
+    expect(byTestId('locations-notice')?.getAttribute('role')).toBe('alert');
   });
 
   it('asks for location permission only from Use my position, and fills a new location from the position when granted', async () => {

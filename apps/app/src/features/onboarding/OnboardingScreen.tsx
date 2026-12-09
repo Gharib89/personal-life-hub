@@ -11,7 +11,7 @@ import { Button, Icon, Screen, Text, useTheme } from '../../core/ui';
 export default function OnboardingScreen() {
   const { endOnboarding } = useSessionState();
   const { t } = useI18n();
-  const { space, typeScale } = useTheme();
+  const { space } = useTheme();
   const router = useRouter();
   const finish = (href: '/' | '/locations') => {
     endOnboarding();
@@ -20,7 +20,7 @@ export default function OnboardingScreen() {
   return (
     <Screen width="form" centered>
       <View style={{ gap: space.md, alignItems: 'flex-start' }}>
-        <Icon name="pin" size={typeScale.display.fontSize} tone="accent" />
+        <Icon name="pin" />
         <Text variant="title" testID="onboarding-title">
           {t('onboarding.title')}
         </Text>
