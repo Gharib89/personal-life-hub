@@ -65,6 +65,8 @@ for (const scheme of ['light', 'dark'] as const) {
       });
 
       test('has no accessibility violations', async ({ page }) => {
+        // Three axe passes over the full-height page run close to the default 30 s timeout.
+        test.slow();
         await openKit(page, width);
         expect(await violations(page)).toEqual([]);
         await openOverlay(page, 'kit-open-sheet');
