@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
@@ -30,10 +31,17 @@ export function Labelled({
 export function Field({
   label,
   icon,
+  error,
   ...input
-}: { label: string; icon?: IconName } & Omit<TextInputProps, 'style'>) {
+}: {
+  label: string;
+  icon?: IconName;
+  /** Shown under the input, announced, and tied to the input as its description. */
+  error?: string;
+} & Omit<TextInputProps, 'style'>) {
   const { colors, space, radius, typeScale, control } = useTheme();
   const { handlers, ring } = useFocusRing();
+  const errorId = useId();
   return (
     <Labelled label={label}>
       <View
@@ -43,7 +51,7 @@ export function Field({
           gap: space.sm,
           backgroundColor: colors.surface,
           borderWidth: control.hairline,
-          borderColor: colors.border,
+          borderColor: error ? colors.danger : colors.border,
           borderRadius: radius.md,
           paddingHorizontal: space.md,
           minHeight: control.height,
@@ -56,6 +64,10 @@ export function Field({
           autoCapitalize="none"
           autoCorrect={false}
           accessibilityLabel={label}
+          // The web ties the error to the input; a native screen reader reads it as the input's hint.
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? errorId : undefined}
+          accessibilityHint={error}
           placeholderTextColor={colors.textMuted}
           {...input}
           onFocus={(e) => {
@@ -79,6 +91,18 @@ export function Field({
           }}
         />
       </View>
+      {error ? (
+        <View
+          nativeID={errorId}
+          role="alert"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
+        >
+          <Icon name="alert" tone="danger" />
+          <Text variant="caption" tone="danger">
+            {error}
+          </Text>
+        </View>
+      ) : null}
     </Labelled>
   );
 }

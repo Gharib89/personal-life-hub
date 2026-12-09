@@ -17,6 +17,7 @@ import {
   LoadingState,
   Menu,
   Row,
+  SaveStatus,
   Screen,
   SegmentedTabs,
   Select,
@@ -24,9 +25,11 @@ import {
   Switch,
   TabBar,
   Text,
+  Toast,
   TopBar,
   Wordmark,
   useTheme,
+  useToast,
 } from './index';
 import type { ButtonKind, NavItem, TextVariant } from './index';
 
@@ -84,6 +87,11 @@ export default function KitPage() {
   const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuAnchor = useRef<HostInstance>(null);
+  const toast = useToast();
+  // The save error pattern: each change fails to save, showing a Toast and Not saved; Try again succeeds.
+  const [save, setSave] = useState<'idle' | 'saved' | 'failed'>('idle');
+  const [autosave, setAutosave] = useState(false);
+  const retry = async () => setSave('saved');
 
   return (
     <Screen testID="kit">
@@ -132,6 +140,52 @@ export default function KitPage() {
           <Field label="With value" defaultValue="A value" />
           <Field label="With icon" icon="search" placeholder="Search" />
           <Field label="Disabled" defaultValue="Read only" editable={false} />
+          <Field
+            label="With error"
+            defaultValue="name@"
+            error="Enter a whole email address."
+          />
+        </Section>
+
+        <Section title="Toast and save status">
+          <Toast message="A short message." />
+          <Toast
+            message="Couldn't save the change: you are offline."
+            action={{ label: 'Try again', onPress: noop }}
+          />
+          <Row>
+            <Button title="Busy" busy onPress={noop} />
+            <Button
+              title="Busy secondary"
+              kind="secondary"
+              busy
+              onPress={noop}
+            />
+          </Row>
+          <Row>
+            <SaveStatus state="saved" />
+            <SaveStatus state="failed" onRetry={async () => {}} />
+          </Row>
+          <Row>
+            <Switch
+              label="Saves as it changes"
+              value={autosave}
+              onValueChange={(value) => {
+                setAutosave(value);
+                setSave('failed');
+                toast.show({
+                  message: "Couldn't save the change: you are offline.",
+                  action: { label: 'Try again', onPress: () => void retry() },
+                });
+              }}
+              testID="kit-autosave"
+            />
+            {save === 'idle' ? null : save === 'saved' ? (
+              <SaveStatus state="saved" />
+            ) : (
+              <SaveStatus state="failed" onRetry={retry} />
+            )}
+          </Row>
         </Section>
 
         <Section title="Select and SegmentedTabs">

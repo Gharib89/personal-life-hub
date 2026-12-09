@@ -60,6 +60,8 @@ const FOCUSABLE = {
   'top-bar': (page: Page) => page.getByTestId('nav-home').first(),
   'tab-bar': (page: Page) => page.getByTestId('tab-home'),
   fab: (page: Page) => page.getByTestId('kit-fab'),
+  'toast-action': (page: Page) =>
+    page.getByRole('alert').getByRole('button', { name: 'Try again' }).first(),
 };
 
 // The ring is an outline outside the control's box, so the clip takes a margin around it.
@@ -81,6 +83,13 @@ for (const scheme of ['light', 'dark'] as const) {
         await closeOverlay(page);
         await openOverlay(page, 'kit-open-menu');
         await expect(page).toHaveScreenshot(`kit-menu-${scheme}-${name}.png`);
+        await closeOverlay(page);
+        // The save error pattern: the switch's save fails, so a Toast floats at the top and Not saved stays.
+        await page.getByTestId('kit-autosave').click();
+        await expect(
+          page.getByRole('alert').filter({ hasText: 'you are offline' }),
+        ).toHaveCount(2);
+        await expect(page).toHaveScreenshot(`kit-toast-${scheme}-${name}.png`);
       });
 
       // A control draws its ring the same at either width, so the clipped ring shots are taken at desktop only.
