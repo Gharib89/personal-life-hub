@@ -119,9 +119,9 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
   }
 }
 
-// Folders Personal and Work with 5 Notes: Tags across both Folders, a checklist, one pinned Note,
-// one in no Folder, and an image Attachment shown inline (#43). The image's bytes go to Storage
-// separately, through uploadSeedImage.
+// Folders Personal and Work holding 5 Notes: Tags across both Folders, a checklist, one pinned Note
+// and an image Attachment shown inline (#43). The image's bytes go to Storage separately, through
+// uploadSeedImage.
 async function seedNotes(client: pg.PoolClient, clock: Clock): Promise<void> {
   const now = clock.now();
   const folders = { Personal: randomUUID(), Work: randomUUID() };
@@ -135,7 +135,7 @@ async function seedNotes(client: pg.PoolClient, clock: Clock): Promise<void> {
   const whiteboard = randomUUID();
   const notes: {
     id: string;
-    folder: keyof typeof folders | null;
+    folder: keyof typeof folders;
     title: string;
     tags: string[];
     pinned: boolean;
@@ -175,7 +175,7 @@ async function seedNotes(client: pg.PoolClient, clock: Clock): Promise<void> {
     },
     {
       id: randomUUID(),
-      folder: null,
+      folder: 'Personal',
       title: 'Gift ideas',
       tags: ['family', 'ideas'],
       pinned: false,
@@ -189,7 +189,7 @@ async function seedNotes(client: pg.PoolClient, clock: Clock): Promise<void> {
       [
         id,
         PERSONA.id,
-        folder && folders[folder],
+        folders[folder],
         title,
         body,
         JSON.stringify(tags),

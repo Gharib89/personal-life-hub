@@ -139,9 +139,8 @@ describe('seed', () => {
     expect(s.folders.map((f) => f.name).sort()).toEqual(['Personal', 'Work']);
     expect(s.notes).toHaveLength(5);
     const folderIds = new Set(s.folders.map((f) => f.id));
-    expect(new Set(s.notes.map((n) => n.folder_id).filter(Boolean))).toEqual(
-      folderIds,
-    );
+    // Every Note sits in one of the two Folders, and each Folder holds some.
+    expect(new Set(s.notes.map((n) => n.folder_id))).toEqual(folderIds);
     // Tags group Notes across Folders: one Tag is on Notes in both.
     const foldersByTag = new Map<string, Set<string | null>>();
     for (const n of s.notes)
