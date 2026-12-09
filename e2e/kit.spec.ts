@@ -62,6 +62,11 @@ const FOCUSABLE = {
   fab: (page: Page) => page.getByTestId('kit-fab'),
   'toast-action': (page: Page) =>
     page.getByRole('alert').getByRole('button', { name: 'Try again' }).first(),
+  chip: (page: Page) => page.getByTestId('kit-chip-Work'),
+  'settings-list': (page: Page) =>
+    page
+      .getByRole('navigation', { name: 'Preferences' })
+      .getByRole('button', { name: 'Tasks' }),
 };
 
 // The ring is an outline outside the control's box, so the clip takes a margin around it.
@@ -84,6 +89,14 @@ for (const scheme of ['light', 'dark'] as const) {
         await openOverlay(page, 'kit-open-menu');
         await expect(page).toHaveScreenshot(`kit-menu-${scheme}-${name}.png`);
         await closeOverlay(page);
+        // The Dialog takes focus on its first action, and gives it back to its trigger when Escape closes it.
+        await openOverlay(page, 'kit-open-dialog');
+        await expect(
+          page.getByRole('button', { name: 'Cancel' }),
+        ).toBeFocused();
+        await expect(page).toHaveScreenshot(`kit-dialog-${scheme}-${name}.png`);
+        await closeOverlay(page);
+        await expect(page.getByTestId('kit-open-dialog')).toBeFocused();
         // The save error pattern: the switch's save fails, so a Toast floats at the top and Not saved stays.
         await page.getByTestId('kit-autosave').click();
         await expect(
@@ -119,7 +132,7 @@ for (const scheme of ['light', 'dark'] as const) {
         });
 
       test('has no accessibility violations', async ({ page }) => {
-        // Three axe passes over the full-height page run close to the default 30 s timeout.
+        // Four axe passes over the full-height page run past the default 30 s timeout.
         test.slow();
         await openKit(page, width);
         expect(await violations(page)).toEqual([]);
@@ -127,6 +140,9 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await violations(page)).toEqual([]);
         await closeOverlay(page);
         await openOverlay(page, 'kit-open-menu');
+        expect(await violations(page)).toEqual([]);
+        await closeOverlay(page);
+        await openOverlay(page, 'kit-open-dialog');
         expect(await violations(page)).toEqual([]);
       });
     });

@@ -174,6 +174,16 @@ export const control = {
   /** The floating Add button's diameter. */
   fab: 56,
   toastMaxWidth: 560,
+  /**
+   * SettingsLayout's list of sections beside the page on desktop, the gap between its items, and how wide the page
+   * beside it grows; `controlWidth` is the most a SettingsRow's control takes from its label.
+   */
+  settings: {
+    listWidth: 280,
+    listGap: 2,
+    pageMaxWidth: 640,
+    controlWidth: 280,
+  },
 };
 
 /** Timings, in milliseconds. */

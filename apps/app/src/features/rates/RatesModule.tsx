@@ -234,7 +234,7 @@ export function RatesModule() {
                 <Select
                   testID="rates-into"
                   label={t('rates.into')}
-                  labelHidden
+                  hideLabel
                   search={search}
                   value={intoCode}
                   options={options(currencies)}
