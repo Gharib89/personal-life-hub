@@ -12,16 +12,20 @@ export const device = {
     country: string | null;
     isoCountryCode: string | null;
   },
+  // What the permission request throws, as it can where the platform has no geolocation.
+  permissionError: null as Error | null,
   calls: [] as string[],
   reset() {
     this.granted = false;
     this.address = null;
+    this.permissionError = null;
     this.calls = [];
   },
 };
 
 export async function requestForegroundPermissionsAsync() {
   device.calls.push('requestForegroundPermissionsAsync');
+  if (device.permissionError) throw device.permissionError;
   return {
     granted: device.granted,
     status: device.granted ? 'granted' : 'denied',

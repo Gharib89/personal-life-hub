@@ -7,10 +7,11 @@ import type { PositionResult } from '../model';
  * asks for location permission or the position; no Module reads it (ADR 0003, BR-23).
  */
 export async function placeFromPosition(): Promise<PositionResult> {
-  const { granted } = await Location.requestForegroundPermissionsAsync();
-  if (!granted) return { outcome: 'denied' };
   let coords: { latitude: number; longitude: number };
+  // Asking can throw too (a platform with no geolocation): that is a failed read, not a refusal.
   try {
+    const { granted } = await Location.requestForegroundPermissionsAsync();
+    if (!granted) return { outcome: 'denied' };
     ({ coords } = await Location.getCurrentPositionAsync({
       accuracy: Location.Accuracy.Balanced,
     }));

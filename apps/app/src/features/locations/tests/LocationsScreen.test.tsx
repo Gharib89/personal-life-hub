@@ -270,6 +270,18 @@ describe('LocationsScreen', () => {
     expect(await queued()).toEqual([]);
   });
 
+  it('reports a permission request that throws as a failed position read, adding nothing', async () => {
+    device.permissionError = new Error('Geolocation is not supported');
+    await press('use-position');
+    await vi.waitFor(() =>
+      expect(byTestId('locations-notice')?.textContent).toBe(
+        "Couldn't read your position: Geolocation is not supported",
+      ),
+    );
+    expect(byTestId('chosen')).toBeNull();
+    expect(await queued()).toEqual([]);
+  });
+
   it('moves the Default Location with a Preferences change', async () => {
     await seedLocations();
     await vi.waitFor(() =>
