@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useI18n } from '../../core/i18n';
 import {
   Badge,
@@ -56,8 +56,14 @@ export function RatesModule() {
     parsed === null ? null : convert(snapshots, parsed, fromCode, toCode);
   const historyCode = historyOf ?? shown[0];
 
+  // The Module's frame has a fixed height and hides what overflows (ADR 0015), so the body scrolls inside it.
   return (
-    <View testID="rates" style={{ gap: space.md }}>
+    <ScrollView
+      testID="rates"
+      style={{ flex: 1 }}
+      contentContainerStyle={{ gap: space.md }}
+      nestedScrollEnabled
+    >
       <View
         style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
       >
@@ -97,6 +103,8 @@ export function RatesModule() {
                   <Text>{inBase(r.value)}</Text>
                   <Button
                     kind="ghost"
+                    icon="close"
+                    iconOnly
                     title={t('rates.remove', { code: r.code })}
                     testID={`remove-${r.code}`}
                     onPress={() =>
@@ -178,6 +186,6 @@ export function RatesModule() {
             ))}
         </View>
       ) : null}
-    </View>
+    </ScrollView>
   );
 }
