@@ -16,22 +16,16 @@ export function SaveStatus(
 ) {
   const { space } = useTheme();
   const { t } = useI18n();
-  const saved = props.state === 'saved';
+  const look = LOOKS[props.state];
   return (
+    // A status in both states, so a retry's change from "Not saved" to "Saved" is announced.
     <View
-      role={saved ? 'status' : undefined}
+      role="status"
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
     >
-      <Icon
-        name={saved ? 'check' : 'alert'}
-        tone={saved ? 'success' : 'danger'}
-      />
-      <Text
-        variant="caption"
-        weight="medium"
-        tone={saved ? 'success' : 'danger'}
-      >
-        {t(saved ? 'feedback.saved' : 'feedback.notSaved')}
+      <Icon name={look.icon} tone={look.tone} />
+      <Text variant="caption" weight="medium" tone={look.tone}>
+        {t(look.label)}
       </Text>
       {props.state === 'failed' ? (
         <Button
@@ -43,3 +37,8 @@ export function SaveStatus(
     </View>
   );
 }
+
+const LOOKS = {
+  saved: { icon: 'check', tone: 'success', label: 'feedback.saved' },
+  failed: { icon: 'alert', tone: 'danger', label: 'feedback.notSaved' },
+} as const;

@@ -70,13 +70,11 @@ export function Button({
     if (!(result instanceof Promise)) return;
     runningRef.current = true;
     setRunning(true);
-    // The action reports its own failure; the Button only stops being busy.
-    void result
-      .catch(() => {})
-      .finally(() => {
-        runningRef.current = false;
-        setRunning(false);
-      });
+    // The Button only stops being busy: a failure the action leaves unhandled still reaches the app.
+    void result.finally(() => {
+      runningRef.current = false;
+      setRunning(false);
+    });
   };
   return (
     <Pressable

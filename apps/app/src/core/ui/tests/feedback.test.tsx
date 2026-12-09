@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act } from 'react';
+import { act, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { AccessibilityInfo, Animated } from 'react-native';
@@ -225,14 +225,30 @@ describe('busy Button', () => {
     expect(button.getAttribute('aria-busy')).toBe('true');
   });
 
-  it('is ready again after its action fails', async () => {
-    const onPress = vi.fn(() => Promise.reject(new Error('offline')));
-    const root = await render(
-      <Button title="Save" onPress={onPress} testID="save" />,
-    );
-    const button = byTestId(root, 'save');
-    await click(button);
-    expect(button.getAttribute('aria-busy')).toBeNull();
+  it('is ready again after its action fails, and does not swallow the failure', async () => {
+    // Vitest fails a run on an unhandled rejection, so this test holds the listeners while it expects one.
+    const held = process.listeners('unhandledRejection');
+    const unhandled: unknown[] = [];
+    process.removeAllListeners('unhandledRejection');
+    process.on('unhandledRejection', (reason) => unhandled.push(reason));
+    try {
+      const failure = new Error('offline');
+      const root = await render(
+        <Button
+          title="Save"
+          onPress={() => Promise.reject(failure)}
+          testID="save"
+        />,
+      );
+      const button = byTestId(root, 'save');
+      await click(button);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(button.getAttribute('aria-busy')).toBeNull();
+      expect(unhandled).toEqual([failure]);
+    } finally {
+      process.removeAllListeners('unhandledRejection');
+      for (const listener of held) process.on('unhandledRejection', listener);
+    }
   });
 });
 
@@ -295,5 +311,58 @@ describe('SaveStatus', () => {
     expect(retry.getAttribute('aria-busy')).toBe('true');
     await act(async () => finish());
     expect(retry.getAttribute('aria-busy')).toBeNull();
+  });
+});
+
+describe('the save error pattern', () => {
+  // A setting that saves as it changes: a failed save shows a Toast with Try again and leaves "Not saved, Try
+  // again" beside the setting until a retry succeeds.
+  function Setting({ save }: { save: () => Promise<void> }) {
+    const toast = useToast();
+    const [state, setState] = useState<'idle' | 'saved' | 'failed'>('idle');
+    const run = async () => {
+      try {
+        await save();
+        setState('saved');
+      } catch {
+        setState('failed');
+        toast.show({
+          message: "Couldn't save the change",
+          action: { label: 'Try again', onPress: () => void run() },
+        });
+      }
+    };
+    return (
+      <>
+        <Button title="Change" onPress={run} testID="change" />
+        {state === 'saved' ? <SaveStatus state="saved" /> : null}
+        {state === 'failed' ? (
+          <SaveStatus state="failed" onRetry={run} />
+        ) : null}
+      </>
+    );
+  }
+
+  it('shows a Toast and the inline Not saved, Try again until the retry succeeds', async () => {
+    const save = vi
+      .fn<() => Promise<void>>()
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValue(undefined);
+    const root = await render(
+      <ToastProvider>
+        <Setting save={save} />
+      </ToastProvider>,
+    );
+    await click(byTestId(root, 'change'));
+    expect(root.querySelector('[role="alert"]')?.textContent).toContain(
+      "Couldn't save the change",
+    );
+    const status = root.querySelector('[role="status"]') as HTMLElement;
+    expect(status.textContent).toBe('Not savedTry again');
+    await click(
+      byText(status, 'Try again').closest('[role="button"]') as HTMLElement,
+    );
+    expect(save).toHaveBeenCalledTimes(2);
+    expect(root.querySelector('[role="status"]')?.textContent).toBe('Saved');
   });
 });

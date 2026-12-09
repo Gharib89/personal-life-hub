@@ -67,19 +67,21 @@ Text aligns to `auto`, so it follows the language direction.
 
 ## Space, radius, elevation
 
-| Token             | Value                          |
-| ----------------- | ------------------------------ |
-| `space.xs`        | 6                              |
-| `space.sm`        | 10                             |
-| `space.md`        | 16                             |
-| `space.lg`        | 24                             |
-| `space.xl`        | 40                             |
-| `radius.sm`       | 8                              |
-| `radius.md`       | 12                             |
-| `radius.lg`       | 16                             |
-| `radius.pill`     | 999                            |
-| `elevation.card`  | `0 1px 2px rgba(19,35,58,.06)` |
-| `elevation.toast` | `0 6px 20px rgba(0,0,0,.22)`   |
+| Token             | Value                                                 |
+| ----------------- | ----------------------------------------------------- |
+| `space.xs`        | 6                                                     |
+| `space.sm`        | 10                                                    |
+| `space.md`        | 16                                                    |
+| `space.lg`        | 24                                                    |
+| `space.xl`        | 40                                                    |
+| `radius.sm`       | 8                                                     |
+| `radius.md`       | 12                                                    |
+| `radius.lg`       | 16                                                    |
+| `radius.pill`     | 999                                                   |
+| `elevation.card`  | `0 1px 2px rgba(19,35,58,.06)`                        |
+| `elevation.tab`   | `0 1px 2px rgba(0,0,0,.12)`                           |
+| `elevation.toast` | `0 6px 20px rgba(0,0,0,.22)`                          |
+| `motion.toast`    | short 4000 ms, long 8000 ms, enter 250 ms, rise 12 px |
 
 Cards rely on their 1 px `border`, and the shadow only softens them, so the dark theme needs no separate elevation. A Toast floats over the screen, so it takes the deeper `elevation.toast`.
 

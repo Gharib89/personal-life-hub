@@ -64,12 +64,13 @@ export function Field({
           autoCapitalize="none"
           autoCorrect={false}
           accessibilityLabel={label}
-          // The web ties the error to the input; a native screen reader reads it as the input's hint.
+          placeholderTextColor={colors.textMuted}
+          {...input}
+          // After the spread, so a caller's props cannot untie the error. The web ties it to the input; a native
+          // screen reader reads it as the input's hint.
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? errorId : undefined}
           accessibilityHint={error}
-          placeholderTextColor={colors.textMuted}
-          {...input}
           onFocus={(e) => {
             handlers.onFocus(e);
             input.onFocus?.(e);
