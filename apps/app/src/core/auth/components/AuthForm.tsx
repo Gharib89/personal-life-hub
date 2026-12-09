@@ -1,7 +1,15 @@
 import { Link } from 'expo-router';
 import { useState } from 'react';
 import { useI18n } from '../../i18n';
-import { Banner, Button, Field, Screen, Text, message } from '../../ui';
+import {
+  Banner,
+  Button,
+  Field,
+  Screen,
+  Text,
+  Wordmark,
+  message,
+} from '../../ui';
 import { useSessionState } from '../index';
 import { supabase } from '../lib/supabase';
 
@@ -35,6 +43,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
 
   return (
     <Screen width="form" centered>
+      <Wordmark name={t('shell.brand')} />
       <Text variant="title" testID="auth-title">
         {t(signUp ? 'auth.signUpTitle' : 'auth.signInTitle')}
       </Text>
@@ -59,6 +68,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       ) : null}
       <Button
         testID="auth-submit"
+        align="start"
         title={t(signUp ? 'auth.signUp' : 'auth.signIn')}
         onPress={submit}
         disabled={busy}

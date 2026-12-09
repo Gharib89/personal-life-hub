@@ -164,9 +164,9 @@ take_row() { # take_row <n>: sets line and lineno
 phase_read() { # phase_read <n>
   case $1 in
     0) echo reference/isolate.md ;;
-    1 | 2 | 4) echo reference/implement.md ;;
-    3) echo reference/verify.md ;;
-    5 | 8) echo reference/phase-steps.md ;;
+    1 | 2) echo reference/implement.md ;;
+    3 | 5 | 8) echo reference/verify.md ;;
+    4) echo reference/self-review.md ;;
     6) echo reference/pr-body.md ;;
     7) echo reference/review-loop.md ;;
     9) echo reference/merge-gate.md ;;
@@ -191,7 +191,7 @@ closed_line() { # closed_line <open line>: that line, closed at the clock
   # A close stamped before its open crossed midnight UTC; the range still reads
   # left to right, and `timing` adds the day.
   [ "$end" \< "$start" ] && end="$end+1d"
-  render closed "$(item "$1")" "$start→$end"
+  render closed "$(item "$1")" "${start}→${end}"
 }
 # Insert a line at the end of a `## ` section, creating the section at the end
 # of the file when the run has none. The end of the section is its last
@@ -217,6 +217,38 @@ append_to_section() { # append_to_section <heading> <line>
 rests() { # rests <prefix> [<text>]: reads the Run file, or <text> where given
   { if [ $# -gt 1 ]; then printf '%s\n' "$2"; else cat "$file"; fi; } \
     | p=$1 awk '{ l = $0; sub(/^- /, "", l) } index(l, ENVIRON["p"]) == 1 { print substr(l, length(ENVIRON["p"]) + 1) }'
+}
+# `probe` and `suite`: `<ref> <where>... -- <command>...`. The ref holds no `: `
+# or newline, which would blur where it ends for the line's readers. Sets ref,
+# cmdv, top and head, the checkout top the command runs at and its HEAD.
+command_args() { # command_args <verb> <what the ref is> <arg>...
+  local verb=$1 what=$2 where=()
+  shift 2
+  ref=${1:-}
+  case $ref in '' | -*) ship_tooling "$usage" ;; esac
+  case $ref in *": "* | *$'\n'*) ship_tooling "a $verb's $what ends at its line's first ': ', so it cannot hold ': ' or a newline" ;; esac
+  shift
+  while [ $# -gt 0 ] && [ "$1" != -- ]; do where+=("$1"); shift; done
+  [ "${1:-}" = -- ] && [ $# -ge 2 ] || ship_tooling "$usage"
+  shift
+  # An empty first word runs nothing, and its line could never be read back.
+  [ -n "$1" ] || ship_tooling "$verb needs a command: its first word is empty"
+  cmdv=("$@")
+  parse_file ${where[@]+"${where[@]}"}
+  no_extra
+  top=$(git rev-parse --show-toplevel 2>/dev/null) || ship_tooling "$verb runs its command at the checkout top: not inside a git checkout"
+  head=$(git -C "$top" rev-parse HEAD 2>/dev/null) || ship_tooling "$verb records the head it ran on: $top has no commit"
+}
+# Runs cmdv at the checkout top, as argv, never a shell string, with no
+# terminal to wait on. Sets rc, and last: the output's last nonblank line,
+# trimmed both ends so it reads the same however the output was padded.
+run_command() { # run_command <verb>
+  local output
+  output=$(cd "$top" && "${cmdv[@]}" </dev/null 2>&1)
+  rc=$?
+  last=$(printf '%s\n' "$output" | awk '{ sub(/\r$/, "") } NF { l = $0 } END { sub(/^[ \t]+/, "", l); sub(/[ \t]+$/, "", l); print l }') \
+    || ship_tooling "cannot read the last line of the $1's output"
+  [ -n "$last" ] || last="(no output)"
 }
 trim_end() { # trim_end <text>
   local t=$1

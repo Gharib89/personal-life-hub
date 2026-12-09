@@ -12,7 +12,7 @@ Host: github
 
 Carry: None.
 Bootstrap: None.
-Disposable: node_modules/, public/, supabase/.temp/
+Disposable: node_modules/, public/, .temp/, .branches/, test-results/
 
 ## Local gate
 
@@ -100,6 +100,7 @@ Subject constraints: None.
 
 Template: .github/pull_request_template.md
 Body-check: None.
+Merge-gate ruler: super-agent
 
 ## Public surface
 
@@ -108,6 +109,8 @@ Default.
 ## Triage
 
 File as an issue labelled `needs-triage`.
+
+An issue labelled `needs-design` is never shipped ([the design gate](triage-labels.md#design-gate)). A screen PR builds from the Approved page the screen's row in `docs/design/screens.md` links.
 
 ## Docs sync
 

@@ -35,8 +35,8 @@ host_pr_create_body() { # <body-file> <issue>
 
 # The create is REST, `gh api -X POST .../pulls --input <payload>`, not
 # `gh pr create`: that one goes through GraphQL, which the cloud sandbox's proxy
-# refuses, and the REST form counted in claude_code.pull_request.count when run
-# as the Bash command (#1239, session B). The payload is written beside the
+# refuses, and the REST form counted as an opened PR when run as the shell
+# command (#1239, session B). The payload is written beside the
 # body file, so the command line stays one short word per field.
 host_pr_create_cmd() { # <head> <base> <title> <body-file> <issue>
   local payload=${4%.md}.json c
@@ -51,7 +51,9 @@ host_pr_get() {
     head_sha: .head.sha, head_ref: .head.ref, base_ref: .base.ref, draft, created_at,
     state: (if .merged then "merged" elif .state == "open" then "open" else "closed" end),
     mergeable: (if .mergeable_state == "dirty" then "conflict"
-                elif .mergeable == true then "clean" else "unknown" end)}'
+                elif .mergeable == true then "clean" else "unknown" end),
+    fork: (if .head.repo.full_name == .base.repo.full_name then null
+           else {repo: (.head.repo.full_name // "a deleted fork"), maintainer_edits: (.maintainer_can_modify // false)} end)}'
 }
 
 # `tojson`, because gh's --jq prints a null result as an empty line, not `null`,
@@ -139,7 +141,7 @@ host_check_rerun() { _gh_write -X POST "$R/actions/jobs/$1/rerun"; } # <job_id>
 _gh_reviews_projection="$SHIP_REVIEW_CLIP"'
     def row: . as $r | {id: (.id | tostring), login: .user.login,
       state: (if .state == "APPROVED" then "approved" elif .state == "CHANGES_REQUESTED" then "changes" else "comment" end),
-      submitted_at, body: ((.body // "") | clip($r.id))};
+      commit_id: (.commit_id // null), submitted_at, body: ((.body // "") | clip($r.id))};
     {on_head: [.[] | select(.commit_id == $sha) | row], all: [.[] | row], total: length}'
 host_pr_reviews() { # <pr> <head_sha> [<full-ids-json>]
   api "$R/pulls/$1/reviews" --paginate --jq '.[]' \

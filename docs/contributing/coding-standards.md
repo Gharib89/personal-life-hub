@@ -18,7 +18,8 @@ The standards every change in this repo is reviewed against. The `code-review` s
 
 - `GLOSSARY.md`: the ubiquitous language. A term a change introduces or renames lands here; prose elsewhere uses the glossary's spelling.
 - `docs/agents/domain.md`: how the glossary and the ADRs in `docs/adr/` are kept, single-context.
-- `DESIGN.md`: the app's visual direction. `core/ui`'s tokens and kit follow it; a screen builds from that kit and reads any other style value through `useTheme`.
+- `DESIGN.md`: the app's visual direction, and the authority on how the app looks. `core/ui`'s tokens and kit follow it; a screen builds from that kit and reads any other style value through `useTheme`.
+- **The code and DESIGN.md agree.** A change to the kit or to any screen keeps its code in agreement with `DESIGN.md`: token values, type styles, component sizes, colours and layout rules. Where the change means to differ, it updates `DESIGN.md` in the same PR and gives the reason in the PR body. A reviewer reports every difference between a touched file and `DESIGN.md` as a finding, including one the change did not introduce, because a difference left in a touched file reads as the rule to the next change that copies it.
 
 ## App layers
 
