@@ -11,7 +11,7 @@
       "package": "com.itworx.morrow",
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "backgroundColor": "#13233a"
+        "backgroundColor": "#1857a8"
       }
     },
     "ios": {
@@ -30,10 +30,10 @@
         {
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 120,
-          "backgroundColor": "#f4eee4",
+          "backgroundColor": "#f6f9fc",
           "dark": {
             "image": "./assets/images/splash-icon-dark.png",
-            "backgroundColor": "#0e1621"
+            "backgroundColor": "#0a1326"
           }
         }
       ]
