@@ -242,6 +242,10 @@ export const en = {
   'language.reloadBody': 'The app reloads to change its layout direction.',
   'language.reload': 'Reload',
   'language.cancel': 'Cancel',
+  // core/ui's SaveStatus, beside a setting that saves as it changes.
+  'feedback.saved': 'Saved',
+  'feedback.notSaved': 'Not saved',
+  'feedback.tryAgain': 'Try again',
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -1,4 +1,5 @@
-import { Pressable } from 'react-native';
+import { useRef, useState } from 'react';
+import { ActivityIndicator, Pressable } from 'react-native';
 import { useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import type { Palette } from '../tokens';
@@ -36,11 +37,13 @@ export function Button({
   align,
   block,
   disabled,
+  busy,
   testID,
 }: {
   /** The label; with `iconOnly`, read by a screen reader instead of shown. */
   title: string;
-  onPress: () => void;
+  /** An action that returns a promise keeps the Button busy until it settles. */
+  onPress: () => void | Promise<unknown>;
   kind?: ButtonKind;
   icon?: IconName;
   /** Shows only `icon`, for a header's settings or bell button (DESIGN.md, Top bar). */
@@ -50,18 +53,37 @@ export function Button({
   /** Fills its parent's width. */
   block?: boolean;
   disabled?: boolean;
+  /** Shows it is busy and ignores presses, for an action whose progress the caller tracks. */
+  busy?: boolean;
   testID?: string;
 }) {
   const { colors, space, radius, control, opacity } = useTheme();
   const { fill, ink, outlined } = KINDS[kind];
   const { handlers, ring } = useFocusRing();
+  const [running, setRunning] = useState(false);
+  // A ref, not the state, refuses a second press: two presses can land before the state re-renders.
+  const runningRef = useRef(false);
+  const shownBusy = busy || running;
+  const press = () => {
+    if (busy || runningRef.current) return;
+    const result = onPress();
+    if (!(result instanceof Promise)) return;
+    runningRef.current = true;
+    setRunning(true);
+    // The Button only stops being busy: a failure the action leaves unhandled still reaches the app.
+    void result.finally(() => {
+      runningRef.current = false;
+      setRunning(false);
+    });
+  };
   return (
     <Pressable
       testID={testID}
       role="button"
       accessibilityLabel={iconOnly ? title : undefined}
+      aria-busy={shownBusy || undefined}
       disabled={disabled}
-      onPress={onPress}
+      onPress={press}
       {...handlers}
       style={(state) => {
         const { pressed, hovered } = state as typeof state & {
@@ -93,7 +115,12 @@ export function Button({
         };
       }}
     >
-      {icon ? <Icon name={icon} tone={ink} /> : null}
+      {shownBusy ? (
+        // The Button itself says it is busy, so its spinner is hidden from a screen reader.
+        <ActivityIndicator aria-hidden size="small" color={colors[ink]} />
+      ) : icon ? (
+        <Icon name={icon} tone={ink} />
+      ) : null}
       {iconOnly ? null : (
         <Text weight="medium" tone={ink}>
           {title}

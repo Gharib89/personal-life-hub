@@ -237,4 +237,7 @@ export const ar: Record<TranslationKey, string> = {
   'language.reloadBody': 'سيُعاد تحميل التطبيق لتغيير اتجاه التخطيط.',
   'language.reload': 'إعادة التحميل',
   'language.cancel': 'إلغاء',
+  'feedback.saved': 'تم الحفظ',
+  'feedback.notSaved': 'لم يُحفظ',
+  'feedback.tryAgain': 'حاول مرة أخرى',
 };

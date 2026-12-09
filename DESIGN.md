@@ -15,26 +15,27 @@ This file is the source for the token module and kit in `apps/app/src/core/ui/`.
 
 Light/dark follows the device setting. Every token has a value in both themes.
 
-| Token          | Light     | Dark      | Use                                         |
-| -------------- | --------- | --------- | ------------------------------------------- |
-| `bg`           | `#f6f9fc` | `#0a1326` | Screen background                           |
-| `surface`      | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets          |
-| `surfaceAlt`   | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges  |
-| `border`       | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers            |
-| `text`         | `#14213d` | `#eaf1fb` | Body and headings                           |
-| `textMuted`    | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates       |
-| `accent`       | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons     |
-| `onAccent`     | `#ffffff` | `#0a1326` | Text and icons on `accent`                  |
-| `accentSoft`   | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge    |
-| `onAccentSoft` | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`              |
-| `signal`       | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention   |
-| `danger`       | `#b42318` | `#f87171` | Destructive buttons, errors, falling values |
-| `success`      | `#3f6212` | `#a3e635` | Done, rising values                         |
-| `warn`         | `#854d0e` | `#facc15` | Warnings                                    |
-| `highlight`    | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`   |
-| `onHighlight`  | `#14213d` | `#0a1326` | Text and icons on `highlight`               |
-| `inverse`      | `#14213d` | `#1b315a` | The page's navy feature card                |
-| `onInverse`    | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                 |
+| Token             | Light     | Dark      | Use                                         |
+| ----------------- | --------- | --------- | ------------------------------------------- |
+| `bg`              | `#f6f9fc` | `#0a1326` | Screen background                           |
+| `surface`         | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets          |
+| `surfaceAlt`      | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges  |
+| `border`          | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers            |
+| `text`            | `#14213d` | `#eaf1fb` | Body and headings                           |
+| `textMuted`       | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates       |
+| `accent`          | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons     |
+| `onAccent`        | `#ffffff` | `#0a1326` | Text and icons on `accent`                  |
+| `accentSoft`      | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge    |
+| `onAccentSoft`    | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`              |
+| `signal`          | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention   |
+| `danger`          | `#b42318` | `#f87171` | Destructive buttons, errors, falling values |
+| `success`         | `#3f6212` | `#a3e635` | Done, rising values                         |
+| `warn`            | `#854d0e` | `#facc15` | Warnings                                    |
+| `highlight`       | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`   |
+| `onHighlight`     | `#14213d` | `#0a1326` | Text and icons on `highlight`               |
+| `inverse`         | `#14213d` | `#1b315a` | The page's navy feature card; the Toast     |
+| `onInverse`       | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                 |
+| `onInverseDanger` | `#ff8a80` | `#f87171` | A Toast's failure icon on `inverse`         |
 
 `highlight` is a fill and a colour on `inverse` only: on the light surfaces it falls below 4.5:1 (1.7:1 on `bg`), so amber text there is `signal`. The add button's plus is `onHighlight` (navy), since white on sunshine yellow is 1.8:1.
 
@@ -43,7 +44,8 @@ Light/dark follows the device setting. Every token has a value in both themes.
 - each of `text`, `textMuted`, `accent`, `signal`, `danger`, `success` and `warn` on each of `bg`, `surface` and `surfaceAlt`;
 - `onAccent` on `accent`, `onAccentSoft` on `accentSoft`, `onHighlight` on `highlight` and `onInverse` on `inverse`;
 - `surface` on `danger`, the danger button's label;
-- `highlight` on `inverse`.
+- `highlight` on `inverse`;
+- `onInverseDanger` on `inverse`, a Toast's icon.
 
 All of these pairs pass today.
 
@@ -65,20 +67,23 @@ Text aligns to `auto`, so it follows the language direction.
 
 ## Space, radius, elevation
 
-| Token            | Value                          |
-| ---------------- | ------------------------------ |
-| `space.xs`       | 6                              |
-| `space.sm`       | 10                             |
-| `space.md`       | 16                             |
-| `space.lg`       | 24                             |
-| `space.xl`       | 40                             |
-| `radius.sm`      | 8                              |
-| `radius.md`      | 12                             |
-| `radius.lg`      | 16                             |
-| `radius.pill`    | 999                            |
-| `elevation.card` | `0 1px 2px rgba(19,35,58,.06)` |
+| Token             | Value                                                 |
+| ----------------- | ----------------------------------------------------- |
+| `space.xs`        | 6                                                     |
+| `space.sm`        | 10                                                    |
+| `space.md`        | 16                                                    |
+| `space.lg`        | 24                                                    |
+| `space.xl`        | 40                                                    |
+| `radius.sm`       | 8                                                     |
+| `radius.md`       | 12                                                    |
+| `radius.lg`       | 16                                                    |
+| `radius.pill`     | 999                                                   |
+| `elevation.card`  | `0 1px 2px rgba(19,35,58,.06)`                        |
+| `elevation.tab`   | `0 1px 2px rgba(0,0,0,.12)`                           |
+| `elevation.toast` | `0 6px 20px rgba(0,0,0,.22)`                          |
+| `motion.toast`    | short 4000 ms, long 8000 ms, enter 250 ms, rise 12 px |
 
-Cards rely on their 1 px `border`, and the shadow only softens them, so the dark theme needs no separate elevation.
+Cards rely on their 1 px `border`, and the shadow only softens them, so the dark theme needs no separate elevation. A Toast floats over the screen, so it takes the deeper `elevation.toast`.
 
 ## Grid
 
@@ -149,7 +154,9 @@ All components read the tokens through `useTheme`.
     - danger: `danger` with `surface`;
     - highlight: `highlight` with `onHighlight`, for Add.
   - Pressed is 0.8 opacity, and hover on web is 0.92.
+  - Busy: while the promise its action returns runs, or while the caller marks it busy, the platform spinner in the label's colour takes the icon's place, a screen reader hears it as busy, and further presses do nothing.
 - **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`.
+- **Field error:** under the input, an alert icon and the error in `caption` `danger`, and the input's border turns `danger`. The error is announced as it appears, the input is marked invalid, and the error is the input's description to a screen reader (its hint on Android and iOS).
 - **Select:**
   - Looks like an input, with a trailing chevron-down.
   - The open state gets an `accent` border and an option list below it, padded by the focus outline's width and gap so a focused option's outline shows.
@@ -174,6 +181,18 @@ All components read the tokens through `useTheme`.
   - A 45 % black scrim, and a `surface` panel at most 560 px wide.
   - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.
   - It rises from the bottom on every platform.
+- **Toast:**
+  - A message that something failed (a save, a sign-in, a sync), announced as an alert. One shows at a time; a new one replaces it.
+  - An `inverse` bar with `onInverse` text, floating `space.lg` below the top of the screen (below the safe area), centred, `space.md` clear of the sides on a phone and at most 560 px wide. At least 44 px tall, `radius.md`, `space.sm` padding (`space.md` at the start) and `elevation.toast`. It does not move the layout.
+  - A leading alert icon in `onInverseDanger`, and an optional action on its end in `body` 500 `highlight`, which also closes it. Its focus outline is `onInverse`.
+  - Short lasts 4 s and long 8 s; without a length it is long with an action and short without one. The countdown pauses while the pointer is over it or its action has keyboard focus, and resumes with the time it had left.
+  - It slides 12 px down and fades in over 250 ms; with reduced motion it appears in place.
+  - The app mounts its provider once, in the root layout, and a screen shows one through `useToast`.
+- **Save status:** beside a setting that saves as it changes, in `caption` 500 with a leading icon.
+  - Saved: a check and "Saved" in `success`.
+  - Not saved: an alert icon and "Not saved" in `danger`, then a ghost "Try again" button, busy while the retry runs.
+  - Both are announced as a status, so a retry's change from Not saved to Saved is heard.
+  - The save error pattern: a failed save shows a Toast whose action is Try again, and leaves Not saved beside the value until a retry succeeds.
 
 ## Logo and name
 

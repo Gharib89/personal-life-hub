@@ -23,6 +23,8 @@ export type Palette = {
   onHighlight: string;
   inverse: string;
   onInverse: string;
+  /** A failure's icon on the inverse surface: a Toast's. */
+  onInverseDanger: string;
 };
 
 /** Every text colour passes WCAG AA on every background in its scheme (tests/contrast.test.ts). */
@@ -46,6 +48,7 @@ export const palettes: Record<Scheme, Palette> = {
     onHighlight: '#14213d',
     inverse: '#14213d',
     onInverse: '#f6f9fc',
+    onInverseDanger: '#ff8a80',
   },
   dark: {
     bg: '#0a1326',
@@ -66,6 +69,7 @@ export const palettes: Record<Scheme, Palette> = {
     onHighlight: '#0a1326',
     inverse: '#1b315a',
     onInverse: '#eaf1fb',
+    onInverseDanger: '#f87171',
   },
 };
 
@@ -124,6 +128,8 @@ export const radius = { sm: 8, md: 12, lg: 16, pill: 999 };
 export const elevation = {
   card: '0px 1px 2px rgba(19, 35, 58, 0.06)',
   tab: '0px 1px 2px rgba(0, 0, 0, 0.12)',
+  /** A Toast floats over the screen, so it takes a deeper shadow than a card's. */
+  toast: '0px 6px 20px rgba(0, 0, 0, 0.22)',
 };
 
 /** ADR 0015's grid. */
@@ -167,6 +173,13 @@ export const control = {
   selectListMaxHeight: 280,
   /** The floating Add button's diameter. */
   fab: 56,
+  toastMaxWidth: 560,
+};
+
+/** Timings, in milliseconds. */
+export const motion = {
+  /** How long a Toast shows (DESIGN.md, Components), how long it takes to slide in, and how far (px) it slides. */
+  toast: { short: 4000, long: 8000, enter: 250, rise: 12 },
 };
 
 /** Interaction feedback, as opacity. */

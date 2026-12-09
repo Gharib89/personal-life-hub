@@ -40,6 +40,8 @@ const PAIRS: [keyof Palette, keyof Palette][] = [
   ['onHighlight', 'highlight'],
   ['onInverse', 'inverse'],
   ['highlight', 'inverse'],
+  // A Toast's icon.
+  ['onInverseDanger', 'inverse'],
 ];
 
 describe('token contrast', () => {

@@ -6,6 +6,7 @@ import {
   grid,
   iconSize,
   mark,
+  motion,
   opacity,
   palettes,
   radius,
@@ -27,6 +28,7 @@ export type Theme = {
   grid: typeof grid;
   iconSize: number;
   control: typeof control;
+  motion: typeof motion;
   opacity: typeof opacity;
 };
 
@@ -45,6 +47,7 @@ export function useTheme(): Theme {
     grid,
     iconSize,
     control,
+    motion,
     opacity,
   };
 }
