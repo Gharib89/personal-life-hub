@@ -1,4 +1,5 @@
 import { Pressable, View } from 'react-native';
+import { useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -15,6 +16,7 @@ export function Switch({ label, value, onValueChange, testID }: ToggleProps) {
   const { colors, space, control } = useTheme();
   const { width, height, inset } = control.switch;
   const thumb = height - inset * 2;
+  const { handlers, ring } = useFocusRing();
   return (
     <Pressable
       testID={testID}
@@ -22,7 +24,16 @@ export function Switch({ label, value, onValueChange, testID }: ToggleProps) {
       aria-checked={value}
       aria-label={label}
       onPress={() => onValueChange(!value)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+      {...handlers}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.sm,
+        minHeight: control.height,
+        minWidth: control.height,
+        ...ring,
+      }}
     >
       <Text style={{ flex: 1 }}>{label}</Text>
       <View
@@ -58,6 +69,7 @@ export function Checkbox({
 }: ToggleProps & { hideLabel?: boolean }) {
   const { colors, space, radius, control } = useTheme();
   const { size, border, glyph } = control.checkbox;
+  const { handlers, ring } = useFocusRing();
   return (
     <Pressable
       testID={testID}
@@ -65,7 +77,16 @@ export function Checkbox({
       aria-checked={value}
       aria-label={label}
       onPress={() => onValueChange(!value)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+      {...handlers}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: space.sm,
+        minHeight: control.height,
+        minWidth: control.height,
+        ...ring,
+      }}
     >
       <View
         style={{

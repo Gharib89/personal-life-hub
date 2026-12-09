@@ -73,6 +73,7 @@ export function Sheet({
           {children}
           <Button
             testID="sheet-close"
+            align="start"
             kind="secondary"
             block
             title={closeLabel}

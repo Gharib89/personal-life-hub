@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
+import { useFocusRing } from '../lib/focus';
 import { fontFamily, useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -32,6 +33,7 @@ export function Field({
   ...input
 }: { label: string; icon?: IconName } & Omit<TextInputProps, 'style'>) {
   const { colors, space, radius, typeScale, control } = useTheme();
+  const { handlers, ring } = useFocusRing();
   return (
     <Labelled label={label}>
       <View
@@ -44,6 +46,9 @@ export function Field({
           borderColor: colors.border,
           borderRadius: radius.md,
           paddingHorizontal: space.md,
+          minHeight: control.height,
+          minWidth: control.height,
+          ...ring,
         }}
       >
         {icon ? <Icon name={icon} tone="textMuted" /> : null}
@@ -53,12 +58,23 @@ export function Field({
           accessibilityLabel={label}
           placeholderTextColor={colors.textMuted}
           {...input}
+          onFocus={(e) => {
+            handlers.onFocus(e);
+            input.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            handlers.onBlur();
+            input.onBlur?.(e);
+          }}
           style={{
             flex: 1,
             fontFamily: fontFamily('regular', input.value),
             fontSize: typeScale.body.fontSize,
             color: colors.text,
-            paddingVertical: space.sm,
+            // The box sets the height; the input fills it, so all of it takes a tap.
+            alignSelf: 'stretch',
+            // The box draws the focus outline, so the browser's own outline on the input would double it.
+            outlineWidth: 0,
             textAlign: 'auto',
           }}
         />

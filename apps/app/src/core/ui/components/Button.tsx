@@ -1,4 +1,5 @@
 import { Pressable } from 'react-native';
+import { useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import type { Palette } from '../tokens';
 import { Icon } from './Icon';
@@ -20,12 +21,19 @@ const KINDS: Record<
   highlight: { fill: 'highlight', ink: 'onHighlight', outlined: false },
 };
 
+const ALIGN = {
+  start: 'flex-start',
+  center: 'center',
+  end: 'flex-end',
+} as const;
+
 export function Button({
   title,
   onPress,
   kind = 'primary',
   icon,
   iconOnly,
+  align,
   block,
   disabled,
   testID,
@@ -37,13 +45,16 @@ export function Button({
   icon?: IconName;
   /** Shows only `icon`, for a header's settings or bell button (DESIGN.md, Top bar). */
   iconOnly?: boolean;
-  /** Spans the width of its container, as a sheet's closing button does (DESIGN: mw-btn--block). */
+  /** Where it sits across its parent; without it the parent's `alignItems` decides. */
+  align?: keyof typeof ALIGN;
+  /** Fills its parent's width. */
   block?: boolean;
   disabled?: boolean;
   testID?: string;
 }) {
-  const { colors, space, radius, control, opacity, typeScale } = useTheme();
+  const { colors, space, radius, control, opacity } = useTheme();
   const { fill, ink, outlined } = KINDS[kind];
+  const { handlers, ring } = useFocusRing();
   return (
     <Pressable
       testID={testID}
@@ -51,6 +62,7 @@ export function Button({
       accessibilityLabel={iconOnly ? title : undefined}
       disabled={disabled}
       onPress={onPress}
+      {...handlers}
       style={(state) => {
         const { pressed, hovered } = state as typeof state & {
           hovered?: boolean;
@@ -59,18 +71,18 @@ export function Button({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          alignSelf: block ? 'stretch' : 'flex-start',
+          alignSelf: block ? 'stretch' : align ? ALIGN[align] : undefined,
           gap: space.xs,
           backgroundColor: fill ? colors[fill] : 'transparent',
           borderRadius: radius.md,
           borderWidth: outlined ? control.hairline : 0,
           borderColor: colors.border,
           paddingVertical: space.sm,
-          paddingHorizontal: space.md,
-          // An icon alone stands as tall as a label, so it lines up with the text buttons beside it.
-          minHeight: iconOnly
-            ? typeScale.body.lineHeight + 2 * space.sm
-            : undefined,
+          // A ghost label lines up with the text above it; its 44 px target still reaches past the label.
+          paddingHorizontal: kind === 'ghost' && !iconOnly ? 0 : space.md,
+          minHeight: control.height,
+          minWidth: control.height,
+          ...ring,
           opacity: disabled
             ? opacity.disabled
             : pressed

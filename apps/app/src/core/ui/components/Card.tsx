@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { moduleFrameSize, useGridColumns } from '../grid';
 import type { ModuleSize } from '../grid';
+import { InverseSurface } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -51,24 +52,31 @@ export function Card({
         boxShadow: elevation.card,
       }}
     >
-      {title ? (
-        <View
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
-        >
-          {icon ? (
-            <Icon name={icon} tone={inverse ? 'highlight' : 'accent'} />
-          ) : null}
-          <Text
-            variant="heading"
-            tone={inverse ? 'onInverse' : 'text'}
-            style={{ flex: 1 }}
+      {/* The action and the children draw their focus outline in the card's text colour on an inverse card. */}
+      <InverseSurface.Provider value={inverse}>
+        {title ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+            }}
           >
-            {title}
-          </Text>
-          {action}
-        </View>
-      ) : null}
-      {children}
+            {icon ? (
+              <Icon name={icon} tone={inverse ? 'highlight' : 'accent'} />
+            ) : null}
+            <Text
+              variant="heading"
+              tone={inverse ? 'onInverse' : 'text'}
+              style={{ flex: 1 }}
+            >
+              {title}
+            </Text>
+            {action}
+          </View>
+        ) : null}
+        {children}
+      </InverseSurface.Provider>
     </View>
   );
 }

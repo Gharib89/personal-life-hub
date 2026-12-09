@@ -6,6 +6,7 @@ import {
   Button,
   EmptyState,
   Field,
+  Row,
   Screen,
   Text,
   message,
@@ -68,7 +69,7 @@ export default function TasksScreen() {
   return (
     <Screen>
       <Text variant="title">{t('module.tasks')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      <Row>
         {VIEWS.map((key) => (
           <Button
             key={key}
@@ -93,7 +94,7 @@ export default function TasksScreen() {
             onPress={() => setView(l.id)}
           />
         ))}
-      </View>
+      </Row>
       <TaskListControls key={view} tasks={tasks} list={list} run={run} />
       <View
         style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.sm }}

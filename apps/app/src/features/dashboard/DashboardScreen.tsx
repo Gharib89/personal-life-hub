@@ -9,6 +9,7 @@ import {
   Fab,
   LoadingState,
   Menu,
+  Row,
   Screen,
   SegmentedTabs,
   Sheet,
@@ -67,14 +68,7 @@ export default function DashboardScreen() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Screen>
         <Greeting />
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: space.sm,
-          }}
-        >
+        <Row>
           <SegmentedTabs
             testID="range"
             value={range}
@@ -106,7 +100,7 @@ export default function DashboardScreen() {
               />
             </View>
           )}
-        </View>
+        </Row>
         {failed ? (
           <Banner tone="error" testID="dashboard-failed">
             {t('dashboard.saveFailed', { reason: failed })}
@@ -170,6 +164,7 @@ export default function DashboardScreen() {
               <Button
                 key={module}
                 kind="secondary"
+                align="start"
                 icon="plus"
                 title={t('arrange.add', {
                   module: t(moduleDefinition(module).titleKey),
@@ -178,7 +173,7 @@ export default function DashboardScreen() {
                 testID={`add-${module}`}
               />
             ))}
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Row>
               <Button
                 kind="ghost"
                 title={t('arrange.reset')}
@@ -191,7 +186,7 @@ export default function DashboardScreen() {
                 onPress={() => setChoosing(true)}
                 testID="modules"
               />
-            </View>
+            </Row>
           </View>
         ) : null}
         {/* Room to scroll the last Module clear of the floating Add. */}

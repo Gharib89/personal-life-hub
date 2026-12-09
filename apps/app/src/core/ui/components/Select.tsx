@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import type { Role } from 'react-native';
+import { useFocusRing } from '../lib/focus';
 import { fontFamily, useTheme } from '../lib/theme';
 import { Labelled } from './Field';
 import { Icon } from './Icon';
@@ -37,6 +38,7 @@ export function Select({
   const { colors, space, radius, typeScale, control } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const { handlers, ring } = useFocusRing();
   const current = options.find((o) => o.value === value);
   const needle = query.trim().toLowerCase();
   const shown = needle
@@ -47,6 +49,8 @@ export function Select({
     borderWidth: control.hairline,
     borderRadius: radius.md,
   };
+  // The padding leaves room for a focused option's outline, which the clipped corners would cut off.
+  const listPadding = control.focusWidth + control.focusOffset;
   const toggle = () => {
     setQuery('');
     setOpen(!open);
@@ -58,6 +62,7 @@ export function Select({
       aria-expanded={open}
       aria-label={label}
       onPress={toggle}
+      {...handlers}
       style={{
         ...frame,
         borderColor: open ? colors.accent : colors.border,
@@ -66,7 +71,9 @@ export function Select({
         justifyContent: 'space-between',
         gap: space.sm,
         paddingHorizontal: space.md,
-        paddingVertical: space.sm,
+        minHeight: control.height,
+        minWidth: control.height,
+        ...ring,
       }}
     >
       <Text numberOfLines={1} style={{ flexShrink: 1 }}>
@@ -75,34 +82,18 @@ export function Select({
       <Icon name="chevronDown" tone="textMuted" />
     </Pressable>
   );
-  const rows = shown.map((o) => {
-    const selected = o.value === value;
-    return (
-      <Pressable
-        key={o.value}
-        testID={testID ? `${testID}-option-${o.value}` : undefined}
-        role="option"
-        aria-selected={selected}
-        onPress={() => {
-          setOpen(false);
-          onChange(o.value);
-        }}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          paddingHorizontal: space.md,
-          paddingVertical: space.sm,
-          backgroundColor: selected ? colors.accentSoft : 'transparent',
-        }}
-      >
-        <Text tone={selected ? 'onAccentSoft' : 'text'} style={{ flex: 1 }}>
-          {o.label}
-        </Text>
-        {selected ? <Icon name="check" tone="onAccentSoft" /> : null}
-      </Pressable>
-    );
-  });
+  const rows = shown.map((o) => (
+    <SelectOption
+      key={o.value}
+      option={o}
+      selected={o.value === value}
+      testID={testID ? `${testID}-option-${o.value}` : undefined}
+      onPress={() => {
+        setOpen(false);
+        onChange(o.value);
+      }}
+    />
+  ));
   // ARIA allows an option only inside a listbox. React Native's Role type omits listbox; react-native-web
   // passes it through to the DOM.
   const listbox = 'listbox' as Role;
@@ -147,6 +138,7 @@ export function Select({
       <ScrollView
         role={listbox}
         style={{ maxHeight: control.selectListMaxHeight }}
+        contentContainerStyle={{ padding: listPadding }}
         keyboardShouldPersistTaps="handled"
       >
         {rows}
@@ -155,7 +147,12 @@ export function Select({
   ) : open ? (
     <View
       role={listbox}
-      style={{ ...frame, borderColor: colors.border, overflow: 'hidden' }}
+      style={{
+        ...frame,
+        borderColor: colors.border,
+        overflow: 'hidden',
+        padding: listPadding,
+      }}
     >
       {rows}
     </View>
@@ -171,5 +168,45 @@ export function Select({
       {field}
       {list}
     </Labelled>
+  );
+}
+
+function SelectOption({
+  option,
+  selected,
+  onPress,
+  testID,
+}: {
+  option: Option;
+  selected: boolean;
+  onPress: () => void;
+  testID?: string;
+}) {
+  const { colors, space, radius, control } = useTheme();
+  const { handlers, ring } = useFocusRing();
+  return (
+    <Pressable
+      testID={testID}
+      role="option"
+      aria-selected={selected}
+      onPress={onPress}
+      {...handlers}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        // Less the list's padding, so an option's label lines up with the field's.
+        paddingHorizontal: space.md - control.focusWidth - control.focusOffset,
+        minHeight: control.height,
+        borderRadius: radius.sm,
+        backgroundColor: selected ? colors.accentSoft : 'transparent',
+        ...ring,
+      }}
+    >
+      <Text tone={selected ? 'onAccentSoft' : 'text'} style={{ flex: 1 }}>
+        {option.label}
+      </Text>
+      {selected ? <Icon name="check" tone="onAccentSoft" /> : null}
+    </Pressable>
   );
 }

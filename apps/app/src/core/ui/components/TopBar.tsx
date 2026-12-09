@@ -1,5 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -70,32 +71,14 @@ export function TopBar({
             marginStart: space.md,
           }}
         >
-          {links.map((link) => {
-            const on = link.key === active;
-            return (
-              <Pressable
-                key={link.key}
-                testID={`nav-${link.key}`}
-                role="link"
-                aria-current={on ? 'page' : undefined}
-                onPress={() => onNavigate(link.key)}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.xs,
-                  paddingVertical: space.xs,
-                  paddingHorizontal: space.sm,
-                  borderRadius: radius.md,
-                  backgroundColor: on ? colors.accentSoft : 'transparent',
-                }}
-              >
-                <Icon name={link.icon} tone={on ? 'accent' : 'textMuted'} />
-                <Text weight="medium" tone={on ? 'accent' : 'textMuted'}>
-                  {link.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {links.map((link) => (
+            <NavLink
+              key={link.key}
+              link={link}
+              on={link.key === active}
+              onPress={() => onNavigate(link.key)}
+            />
+          ))}
         </View>
       )}
       {/* Takes what the bar has left, so the search field (flexible up to its cap) sits against the buttons. */}
@@ -116,8 +99,8 @@ export function TopBar({
               borderWidth: control.hairline,
               borderColor: colors.border,
               borderRadius: radius.md,
-              paddingVertical: space.xs,
               paddingHorizontal: space.sm,
+              minHeight: control.height,
             }}
           >
             <Icon name="search" tone="textMuted" />
@@ -154,5 +137,43 @@ export function TopBar({
         testID="open-preferences"
       />
     </View>
+  );
+}
+
+function NavLink({
+  link,
+  on,
+  onPress,
+}: {
+  link: NavItem;
+  on: boolean;
+  onPress: () => void;
+}) {
+  const { colors, space, radius, control } = useTheme();
+  const { handlers, ring } = useFocusRing();
+  return (
+    <Pressable
+      testID={`nav-${link.key}`}
+      role="link"
+      aria-current={on ? 'page' : undefined}
+      onPress={onPress}
+      {...handlers}
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.xs,
+        paddingHorizontal: space.sm,
+        minHeight: control.height,
+        minWidth: control.height,
+        borderRadius: radius.md,
+        backgroundColor: on ? colors.accentSoft : 'transparent',
+        ...ring,
+      }}
+    >
+      <Icon name={link.icon} tone={on ? 'accent' : 'textMuted'} />
+      <Text weight="medium" tone={on ? 'accent' : 'textMuted'}>
+        {link.label}
+      </Text>
+    </Pressable>
   );
 }
