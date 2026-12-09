@@ -27,6 +27,7 @@ export function Sheet({
       visible={visible}
       transparent
       animationType="slide"
+      aria-label={title}
       onRequestClose={onClose}
     >
       <View
@@ -34,6 +35,7 @@ export function Sheet({
         style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
       >
         <Pressable
+          role="button"
           aria-label={closeLabel}
           onPress={onClose}
           style={{

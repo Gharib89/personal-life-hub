@@ -77,8 +77,8 @@ docs/contributing/coding-standards.md
 
 ### web-e2e
 
-Proves: the web app signs in through the local Supabase Auth, syncs through the local PowerSync service and the backend, and renders Preferences, end to end in Chromium at desktop size and at two phone sizes (iPhone and Pixel profiles, still Chromium)
-Applies when: the change touches what the browser flow runs through: app screens, navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, the local Supabase config or a migration, the app's Expo build config (app.json, metro.config.js), the root scripts that start the stack, or a bump of a package the app or backend depends on
+Proves: the web app signs in through the local Supabase Auth, syncs through the local PowerSync service and the backend, and renders Preferences, end to end in Chromium at desktop size and at two phone sizes (iPhone and Pixel profiles, still Chromium); and the kit page (/kit), with its Sheet and Menu open, matches its committed screenshots in light and dark at phone and desktop widths and passes an axe scan with no violations
+Applies when: the change touches what the browser flow runs through: app screens, the kit (apps/app/src/core/ui), navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, the local Supabase config or a migration, the app's Expo build config (app.json, metro.config.js), the root scripts that start the stack, the e2e suite or its baselines (e2e/), or a bump of a package the app, the backend or the e2e suite depends on
 Run: pnpm e2e
 Needs: Supabase local (`pnpm exec supabase status` exits 0; start it with `pnpm db:start`), PowerSync local (`curl -fs http://127.0.0.1:8080/probes/liveness`; start it with `pnpm sync:start`), Chromium (`pnpm exec playwright install chromium`)
 Without it: hand-off
