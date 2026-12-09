@@ -74,6 +74,9 @@ export async function resetSeed(
     await client.query('delete from task_lists where user_id = any($1)', [ids]);
     await client.query('delete from calendars where user_id = any($1)', [ids]);
     await client.query('delete from preferences where id = any($1)', [ids]);
+    await client.query('delete from saved_locations where user_id = any($1)', [
+      ids,
+    ]);
     await client.query('delete from users where id = any($1)', [ids]);
     // Supabase Auth keeps its sessions here; deleting them makes each device's next
     // token refresh fail, which signs it out and clears its local rows before they
@@ -89,6 +92,25 @@ export async function resetSeed(
   });
 }
 
+// The persona's Saved Locations; Home is the Default Location. Nasr City is not in the place search's
+// index, so its coordinates are its district centre's.
+const SAVED_LOCATIONS = [
+  {
+    id: 'c41a0000-0000-4000-8000-000000000101',
+    name: 'Home',
+    place: 'Nasr City',
+    latitude: 30.0561,
+    longitude: 31.3301,
+  },
+  {
+    id: 'c41a0000-0000-4000-8000-000000000102',
+    name: 'Work',
+    place: 'Sheikh Zayed',
+    latitude: 30.02,
+    longitude: 31.0,
+  },
+] as const;
+
 async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
   const { created } = await provisionUser(client, clock.now(), PERSONA.id, {
     displayName: PERSONA.displayName,
@@ -100,7 +122,33 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
     language: 'en',
     hijriDisplay: true,
   });
-  if (created) await seedTasks(client, clock);
+  if (!created) return;
+  await seedTasks(client, clock);
+  await seedLocations(client, clock);
+}
+
+async function seedLocations(client: pg.PoolClient, clock: Clock) {
+  const now = clock.now();
+  for (const l of SAVED_LOCATIONS)
+    await client.query(
+      `insert into saved_locations (id, user_id, name, place, country, country_code, latitude, longitude,
+                                    time_zone, version, created_at, updated_at)
+       values ($1, $2, $3, $4, 'Egypt', 'EG', $5, $6, $7, 1, $8, $8)`,
+      [
+        l.id,
+        PERSONA.id,
+        l.name,
+        l.place,
+        l.latitude,
+        l.longitude,
+        PERSONA.timeZone,
+        now,
+      ],
+    );
+  await client.query(
+    'update preferences set default_location_id = $1 where id = $2',
+    [SAVED_LOCATIONS[0].id, PERSONA.id],
+  );
 }
 
 // Task Lists Home and Work with 8 Tasks: 2 overdue, 3 due today, 1 Recurring and 1 with Subtasks (#42).

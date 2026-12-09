@@ -96,7 +96,7 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 - **Size:** body size + 3 (18 px).
 - **Colour:** an icon takes the colour of its text. Module icons use `accent`.
 - **Direction:** directional icons (chevrons and arrows) mirror in Arabic.
-- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`). Screens use the semantic names, never the glyphs.
+- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `locate` → `navigation`). Screens use the semantic names, never the glyphs.
 
 ## Components
 

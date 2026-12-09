@@ -21,6 +21,7 @@ import {
   useIsRTL,
   useTheme,
 } from '../../core/ui';
+import { useSavedLocations } from '../locations';
 import { CreateRows } from './components/CreateRows';
 import { Greeting } from './components/Greeting';
 import { ModuleCard } from './components/ModuleCard';
@@ -37,6 +38,9 @@ import type { LayoutAction, ModuleKey } from './model';
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
 export default function DashboardScreen() {
   const { ready, enabled, shown, hidden, act, setEnabled } = useDashboard();
+  const saved = useSavedLocations();
+  // Any Saved Location ends the card: the Default arrives only with the download after the backend fills it.
+  const noLocation = saved.ready && saved.locations.length === 0;
   const { t } = useI18n();
   const rtl = useIsRTL();
   const { space, grid, control } = useTheme();
@@ -123,6 +127,7 @@ export default function DashboardScreen() {
                 columns={columns}
                 gridWidth={gridWidth}
                 arranging={arranging}
+                noLocation={noLocation}
                 act={arrangeBy}
                 onMeasure={(rect) => rects.current.set(module.module, rect)}
                 onDrop={(by) =>
@@ -227,13 +232,30 @@ export default function DashboardScreen() {
       >
         <Text tone="textMuted">{t('dashboard.modulesHint')}</Text>
         {MODULES.map((m) => (
-          <Switch
-            key={m.key}
-            label={t(m.titleKey)}
-            value={enabled.has(m.key)}
-            onValueChange={(on) => run(setEnabled(m.key, on))}
-            testID={`enable-${m.key}`}
-          />
+          <View key={m.key}>
+            <Switch
+              label={t(m.titleKey)}
+              value={enabled.has(m.key)}
+              onValueChange={(on) => run(setEnabled(m.key, on))}
+              testID={`enable-${m.key}`}
+            />
+            {/* A Module that needs a place states which Saved Location it reads (ADR 0003). */}
+            {m.reads ? (
+              <Text
+                variant="caption"
+                tone="textMuted"
+                testID={`reads-${m.key}`}
+              >
+                {m.reads === 'every'
+                  ? t('locations.readsEvery')
+                  : saved.defaultLocation
+                    ? t('locations.readsDefault', {
+                        name: saved.defaultLocation.name ?? '',
+                      })
+                    : t('locations.readsNone')}
+              </Text>
+            ) : null}
+          </View>
         ))}
       </Sheet>
     </GestureHandlerRootView>

@@ -10,6 +10,7 @@ import {
   Wordmark,
   message,
 } from '../../ui';
+import { useSessionState } from '../index';
 import { supabase } from '../lib/supabase';
 
 export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
@@ -18,6 +19,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { t } = useI18n();
+  const { startOnboarding } = useSessionState();
   const signUp = mode === 'sign-up';
 
   async function submit() {
@@ -25,10 +27,12 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
     setError(null);
     const credentials = { email: email.trim(), password };
     try {
-      const { error: failure } = signUp
+      const { data, error: failure } = signUp
         ? await supabase.auth.signUp(credentials)
         : await supabase.auth.signInWithPassword(credentials);
       if (failure) setError(failure.message);
+      // A new account starts with onboarding, which the signed-in screens open.
+      else if (signUp && data.user) startOnboarding(data.user.id);
     } catch (err) {
       setError(message(err));
     } finally {
