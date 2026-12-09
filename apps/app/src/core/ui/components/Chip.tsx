@@ -4,8 +4,8 @@ import { useTheme } from '../lib/theme';
 import { Text } from './Text';
 
 /**
- * A selectable choice, for a filter or an option (DESIGN.md, Chip): a toggle button whose pressed state is its
- * selection. Selected is `accent` with `onAccent`; unselected is `surfaceAlt` with `text` and a `border` edge.
+ * A selectable choice, for a filter or an option (DESIGN.md, Chip): a toggle button whose selection a screen reader
+ * hears as pressed on the web and as selected on Android and iOS. Selected is `accent` with `onAccent`; unselected is `surfaceAlt` with `text` and a `border` edge.
  */
 export function Chip({
   label,

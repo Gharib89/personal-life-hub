@@ -290,6 +290,7 @@ describe('Chip', () => {
     expect(on.getAttribute('role')).toBe('button');
     expect(on.getAttribute('aria-pressed')).toBe('true');
     expect(off.getAttribute('aria-pressed')).toBe('false');
+    expect(on.getAttribute('aria-selected')).toBeNull();
     expect(on.style.minHeight).toBe('44px');
 
     // Selected is `accent` with `onAccent`; unselected `surfaceAlt` with `text` and a `border` edge.
@@ -306,7 +307,7 @@ describe('Chip', () => {
 
   it('carries its selection as selected on a native screen reader, which has no pressed state', async () => {
     const os = Platform.OS;
-    Object.assign(Platform, { OS: 'android' });
+    Platform.OS = 'android';
     try {
       const root = await render(
         <Chip label="Work" selected onPress={() => {}} testID="on" />,
@@ -315,7 +316,7 @@ describe('Chip', () => {
       expect(on.getAttribute('aria-selected')).toBe('true');
       expect(on.getAttribute('aria-pressed')).toBeNull();
     } finally {
-      Object.assign(Platform, { OS: os });
+      Platform.OS = os;
     }
   });
 });
