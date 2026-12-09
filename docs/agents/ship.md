@@ -109,6 +109,8 @@ Default.
 
 File as an issue labelled `needs-triage`.
 
+An issue labelled `needs-design` is never shipped ([the design gate](triage-labels.md#design-gate)). A screen PR builds from the Approved page the screen's row in `docs/design/screens.md` links.
+
 ## Docs sync
 
 Targets: README.md, GLOSSARY.md, docs/adr/, docs/runbook.md
