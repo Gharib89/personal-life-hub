@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig, devices } from '@playwright/test';
 
 // The web E2E runs against the local stack: Supabase and PowerSync already up
@@ -9,6 +10,30 @@ export const BACKEND_URL = 'http://127.0.0.1:8787';
 export const SUPABASE_URL = 'http://127.0.0.1:54321';
 // The local stack's publishable key, the same one the app falls back to in development.
 export const SUPABASE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
+
+// The local stack's secret key, which the backend needs to keep Attachment images in the
+// local Storage: read from the running stack, never written here, so the secret scan stays on.
+// The specs import this file, so each worker loads it again: the key read once goes into the
+// environment the workers inherit, and they skip the read.
+function localSecretKey(): string {
+  if (process.env.SUPABASE_SECRET_KEY) return process.env.SUPABASE_SECRET_KEY;
+  const status = execFileSync(
+    'pnpm',
+    ['exec', 'supabase', 'status', '-o', 'env'],
+    {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      shell: process.platform === 'win32',
+    },
+  );
+  const key = /^SECRET_KEY="(.+)"$/m.exec(status)?.[1];
+  if (!key)
+    throw new Error(
+      'supabase status printed no SECRET_KEY: is the local stack up?',
+    );
+  process.env.SUPABASE_SECRET_KEY = key;
+  return key;
+}
 
 export default defineConfig({
   testDir: '.',
@@ -47,7 +72,10 @@ export default defineConfig({
     {
       // Never an already-running backend: it may be on the system Clock.
       command: 'pnpm --filter @hub/backend start',
-      env: { HUB_CLOCK_FIXED_AT: FIXED_AT },
+      env: {
+        HUB_CLOCK_FIXED_AT: FIXED_AT,
+        SUPABASE_SECRET_KEY: localSecretKey(),
+      },
       // /v1 answers 401 without a token, which Playwright counts as up.
       url: `${BACKEND_URL}/v1/account`,
       reuseExistingServer: false,

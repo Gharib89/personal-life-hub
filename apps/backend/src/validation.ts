@@ -232,6 +232,37 @@ export function validNotes(value: unknown): string | null {
     : null;
 }
 
+// A Note's title: at most 500 characters, trimmed; a Note may be untitled.
+export function validNoteTitle(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  return [...trimmed].length <= 500 ? trimmed : null;
+}
+
+// A Note's body, the Markdown subset of ADR 0020: at most 100,000 characters.
+export function validBody(value: unknown): string | null {
+  return typeof value === 'string' && [...value].length <= 100_000
+    ? value
+    : null;
+}
+
+// A Note's Tags (GLOSSARY: Tag): up to 20 names of 1 to 50 characters, trimmed; a name
+// repeated in another case keeps its first spelling.
+export function validTags(value: unknown): string[] | null {
+  const tags = parseJson(value);
+  if (!Array.isArray(tags) || tags.length > 20) return null;
+  const kept = new Map<string, string>();
+  for (const tag of tags) {
+    if (typeof tag !== 'string') return null;
+    const name = tag.trim();
+    const length = [...name].length;
+    if (length < 1 || length > 50) return null;
+    const key = name.toLowerCase();
+    if (!kept.has(key)) kept.set(key, name);
+  }
+  return [...kept.values()];
+}
+
 export function validPriority(
   value: unknown,
 ): 'low' | 'normal' | 'high' | null {

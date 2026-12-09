@@ -50,6 +50,7 @@ All of these pairs pass today.
 ## Type
 
 - **Font:** IBM Plex Sans for Latin text and IBM Plex Sans Arabic for Arabic, in weights 400, 500 and 600. On the web the family stack is IBM Plex Sans, then IBM Plex Sans Arabic, so the browser picks the face per glyph. Android and iOS take one family per text, so a text in Arabic script takes the Arabic face. Each weight is its own font file, chosen by family name and never by `fontWeight`.
+- **Italic:** no italic font file is loaded. Only a Note's `*italic*` text is slanted, by `Text`'s `italic`, which the platform draws by slanting the upright face.
 - **Arabic numerals:** Arabic text shows Arabic-Indic digits (٠١٢٣) and English text Latin digits, in numbers, dates and times alike. `core/i18n`'s formatters pin them, so the web and Android agree.
 
 | Style     | Size | Line height | Weight | Use                                    |
@@ -96,7 +97,7 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 - **Size:** body size + 3 (18 px).
 - **Colour:** an icon takes the colour of its text. Module icons use `accent`.
 - **Direction:** directional icons (chevrons and arrows) mirror in Arabic.
-- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `locate` → `navigation`). Screens use the semantic names, never the glyphs.
+- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `pinned` → `bookmark`, `locate` → `navigation`). Screens use the semantic names, never the glyphs.
 
 ## Components
 

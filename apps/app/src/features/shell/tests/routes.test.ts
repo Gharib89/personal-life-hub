@@ -27,8 +27,11 @@ describe('the routes', () => {
     expect(source('(shell)/tasks.tsx')).toContain(
       "export { default } from '../../features/tasks/TasksScreen'",
     );
+    expect(source('(shell)/notes.tsx')).toContain(
+      "export { default } from '../../features/notes/NotesScreen'",
+    );
     for (const d of DESTINATIONS.filter(
-      (d) => d.key !== 'home' && d.key !== 'tasks',
+      (d) => !['home', 'tasks', 'notes'].includes(d.key),
     ))
       expect(source(`(shell)/${d.key}.tsx`)).toContain(
         'features/shell/PlaceholderScreens',

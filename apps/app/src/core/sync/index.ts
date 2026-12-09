@@ -8,7 +8,9 @@ export { AppSchema } from './lib/schema';
 export { settleUploads } from './lib/uploads';
 export type {
   Database,
+  FolderRecord,
   LayoutRecord,
+  NoteRecord,
   ModuleRecord,
   PreferencesRecord,
   SavedLocationRecord,

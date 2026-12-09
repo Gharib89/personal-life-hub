@@ -1,1 +1,1 @@
-export { NotesScreen as default } from '../../features/shell/PlaceholderScreens';
+export { default } from '../../features/notes/NotesScreen';

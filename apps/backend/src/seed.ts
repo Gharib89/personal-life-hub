@@ -1,8 +1,11 @@
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import type pg from 'pg';
 import { provisionUser } from './account.ts';
+import { objectPath } from './attachments.ts';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
+import type { AttachmentStore } from './storage/store.ts';
 
 // The demo seed (spec #33, Deployment and seed data): one Cairo persona whose dates
 // follow the Clock's today, so the seeded day is always today. Each feature ticket
@@ -19,6 +22,11 @@ export const PERSONA = {
 const SEEDED_USER_IDS: readonly string[] = [PERSONA.id];
 
 export const RESET_CONFIRMATION = 'reset-demo-seed';
+
+// The seeded image Attachment keeps one id across resets, so its Storage object is replaced in
+// place rather than left behind.
+export const SEED_IMAGE_ID = 'c41a0000-0000-4000-8000-0000000000a1';
+const SEED_IMAGE = new URL('./seed-assets/whiteboard.png', import.meta.url);
 
 /** The persona's today on the Clock, and instants on days relative to it, in Cairo time. */
 export function seedDay(clock: Clock): {
@@ -67,6 +75,11 @@ export async function resetSeed(
     await client.query('delete from applied_changes where user_id = any($1)', [
       ids,
     ]);
+    await client.query('delete from attachments where user_id = any($1)', [
+      ids,
+    ]);
+    await client.query('delete from notes where user_id = any($1)', [ids]);
+    await client.query('delete from folders where user_id = any($1)', [ids]);
     await client.query('delete from layouts where user_id = any($1)', [ids]);
     await client.query('delete from modules where user_id = any($1)', [ids]);
     await client.query('delete from subtasks where user_id = any($1)', [ids]);
@@ -124,7 +137,104 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
   });
   if (!created) return;
   await seedTasks(client, clock);
+  await seedNotes(client, clock);
   await seedLocations(client, clock);
+}
+
+// Folders Personal and Work holding 5 Notes: Tags across both Folders, a checklist, one pinned Note
+// and an image Attachment shown inline (#43). The image's bytes go to Storage separately, through
+// uploadSeedImage.
+async function seedNotes(client: pg.PoolClient, clock: Clock): Promise<void> {
+  const now = clock.now();
+  const folders = { Personal: randomUUID(), Work: randomUUID() };
+  for (const [position, [name, id]] of Object.entries(folders).entries())
+    await client.query(
+      `insert into folders (id, user_id, name, position, version, created_at, updated_at)
+       values ($1, $2, $3, $4, 1, $5, $5)`,
+      [id, PERSONA.id, name, position + 1, now],
+    );
+
+  const whiteboard = randomUUID();
+  const notes: {
+    id: string;
+    folder: keyof typeof folders;
+    title: string;
+    tags: string[];
+    pinned: boolean;
+    body: string;
+  }[] = [
+    {
+      id: randomUUID(),
+      folder: 'Personal',
+      title: 'Weekly groceries',
+      tags: ['errands', 'to-do'],
+      pinned: true,
+      body: '- [ ] Rice\n- [x] Lentils\n- [ ] Tomatoes\n- [ ] Bread',
+    },
+    {
+      id: randomUUID(),
+      folder: 'Personal',
+      title: 'Koshari for Friday',
+      tags: ['cooking', 'family'],
+      pinned: false,
+      body: '# Koshari\n\nServes **six**.\n\n- Rice and lentils\n- Macaroni\n- *Spicy* tomato sauce\n- Crispy onions',
+    },
+    {
+      id: whiteboard,
+      folder: 'Work',
+      title: 'Sprint planning whiteboard',
+      tags: ['meetings', 'to-do'],
+      pinned: false,
+      body: `The board after Sunday's planning.\n\n![Whiteboard](attachment:${SEED_IMAGE_ID})\n\n## Follow-ups\n\n- [ ] Share the photo with the team\n- [ ] Move the blocked cards`,
+    },
+    {
+      id: randomUUID(),
+      folder: 'Work',
+      title: 'Quarterly report outline',
+      tags: ['ideas', 'reports'],
+      pinned: false,
+      body: '## Outline\n\n- Highlights\n- Numbers\n- Next quarter',
+    },
+    {
+      id: randomUUID(),
+      folder: 'Personal',
+      title: 'Gift ideas',
+      tags: ['family', 'ideas'],
+      pinned: false,
+      body: '- A cookbook for Mama\n- Headphones for Omar',
+    },
+  ];
+  for (const { id, folder, title, tags, pinned, body } of notes)
+    await client.query(
+      `insert into notes (id, user_id, folder_id, title, body, tags, pinned, version, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, $6, $7, 1, $8, $8)`,
+      [
+        id,
+        PERSONA.id,
+        folders[folder],
+        title,
+        body,
+        JSON.stringify(tags),
+        pinned,
+        now,
+      ],
+    );
+
+  const image = await readFile(SEED_IMAGE);
+  await client.query(
+    `insert into attachments (id, user_id, note_id, content_type, byte_size, version, created_at, updated_at)
+     values ($1, $2, $3, 'image/png', $4, 1, $5, $5)`,
+    [SEED_IMAGE_ID, PERSONA.id, whiteboard, image.length, now],
+  );
+}
+
+/** Puts the seeded Attachment's image in the persona's private folder. Safe to run again. */
+export async function uploadSeedImage(store: AttachmentStore): Promise<void> {
+  await store.put(
+    objectPath(PERSONA.id, SEED_IMAGE_ID),
+    new Uint8Array(await readFile(SEED_IMAGE)),
+    'image/png',
+  );
 }
 
 async function seedLocations(client: pg.PoolClient, clock: Clock) {

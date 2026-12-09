@@ -32,7 +32,7 @@ for port in 8081 54321 8080 8787; do adb reverse tcp:$port tcp:$port; done
 pnpm android
 ```
 
-The backend reads the AI provider's key from `ANTHROPIC_API_KEY` in its own environment; the key is a secret, never in a committed file or the app.
+The backend reads the AI provider's key from `ANTHROPIC_API_KEY` in its own environment; the key is a secret, never in a committed file or the app. It keeps a Note's image **Attachments** in a private Storage bucket with `SUPABASE_SECRET_KEY` (`SECRET_KEY` from `pnpm exec supabase status -o env` locally); without it the backend answers 503 to adding an image, and the rest of Notes works ([ADR 0020](docs/adr/0020-a-note-is-markdown-text-and-its-images-sit-in-private-storage-behind-the-backend.md)).
 
 Start the backend with `HUB_CLOCK_FIXED_AT=<ISO instant>` to fix its Clock. Then `POST /test/clock` and `POST /test/clock/advance` set the Clock and run the jobs that have come due. These routes exist only while the Clock is fixed.
 

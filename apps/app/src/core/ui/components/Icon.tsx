@@ -23,6 +23,7 @@ const GLYPHS = {
   move: 'move',
   note: 'file-text',
   pin: 'map-pin',
+  pinned: 'bookmark',
   plus: 'plus',
   resize: 'maximize-2',
   search: 'search',
