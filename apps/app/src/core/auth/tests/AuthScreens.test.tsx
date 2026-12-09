@@ -54,5 +54,12 @@ describe('the sign-in and sign-up screens', () => {
     expect(
       container.querySelector('input[aria-label="البريد الإلكتروني"]'),
     ).not.toBeNull();
+    // The Wordmark heads the form, named in the screen's language.
+    expect(
+      container
+        .querySelector('[data-testid="wordmark-mark"]')
+        ?.closest('[role="img"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('مورو');
   });
 });

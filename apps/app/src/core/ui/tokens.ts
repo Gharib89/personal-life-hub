@@ -28,45 +28,57 @@ export type Palette = {
 /** Every text colour passes WCAG AA on every background in its scheme (tests/contrast.test.ts). */
 export const palettes: Record<Scheme, Palette> = {
   light: {
-    bg: '#f4eee4',
+    bg: '#f6f9fc',
     surface: '#ffffff',
-    surfaceAlt: '#faf6ef',
-    border: '#e6dccb',
-    text: '#14202e',
-    textMuted: '#5c6470',
-    accent: '#0f6b5c',
+    surfaceAlt: '#eef3f9',
+    border: '#d8e3f0',
+    text: '#14213d',
+    textMuted: '#55617a',
+    accent: '#1b63bd',
     onAccent: '#ffffff',
-    accentSoft: '#fbe9d3',
-    onAccentSoft: '#7c3d0c',
-    signal: '#a14a06',
+    accentSoft: '#e6f0fc',
+    onAccentSoft: '#14478a',
+    signal: '#8f5b00',
     danger: '#b42318',
     success: '#3f6212',
     warn: '#854d0e',
-    highlight: '#ec9a3f',
-    onHighlight: '#13233a',
-    inverse: '#13233a',
-    onInverse: '#f4eee4',
+    highlight: '#f5b731',
+    onHighlight: '#14213d',
+    inverse: '#14213d',
+    onInverse: '#f6f9fc',
   },
   dark: {
-    bg: '#0e1621',
-    surface: '#16212e',
-    surfaceAlt: '#1d2a39',
-    border: '#2c3a4b',
-    text: '#efe8dc',
-    textMuted: '#a3acb8',
-    accent: '#4cc2a9',
-    onAccent: '#0e1621',
-    accentSoft: '#3b2a16',
-    onAccentSoft: '#f8d9b0',
-    signal: '#f0a24b',
+    bg: '#0a1326',
+    surface: '#121f38',
+    surfaceAlt: '#192a47',
+    border: '#2a3b5a',
+    text: '#eaf1fb',
+    textMuted: '#a5b2c8',
+    accent: '#66a3ee',
+    onAccent: '#0a1326',
+    accentSoft: '#16305a',
+    onAccentSoft: '#cfe2fb',
+    signal: '#f5b731',
     danger: '#f87171',
     success: '#a3e635',
     warn: '#facc15',
-    highlight: '#f0a24b',
-    onHighlight: '#0e1621',
-    inverse: '#22344b',
-    onInverse: '#efe8dc',
+    highlight: '#f5b731',
+    onHighlight: '#0a1326',
+    inverse: '#1b315a',
+    onInverse: '#eaf1fb',
   },
+};
+
+/**
+ * The Module-grid mark's colours (docs/design/morrow-mark-light.svg). The mark is the brand, not a themed surface,
+ * so it is the same in both schemes.
+ */
+export const mark = {
+  square: '#1857a8',
+  tile: '#e6f0fc',
+  sun: '#f5b731',
+  /** The opacity of the two tiles beside the full one. */
+  fadedTile: 0.62,
 };
 
 /** The sheet's scrim, the same in both schemes. */
@@ -139,8 +151,11 @@ export const control = {
   sheetMaxWidth: 560,
   sheetHandle: { width: 40, height: 4 },
   formMaxWidth: 480,
-  /** The Morrow mark's drawn size, and the 48-unit artboard its geometry is scaled from (docs/design). */
-  wordmark: { size: 32, artboard: 48 },
+  /**
+   * The Morrow mark's drawn size, and the 48-unit artboard its geometry is scaled from (docs/design); the name
+   * beside it is `nameScale` times the mark's size, with `tracking` letter spacing (DESIGN.md, Logo and name).
+   */
+  wordmark: { size: 32, artboard: 48, nameScale: 0.62, tracking: 0.2 },
   searchMaxWidth: 360,
   menuMinWidth: 220,
   /** The floating Add button's diameter. */
