@@ -118,7 +118,8 @@ export function Button({
       }}
     >
       {shownBusy ? (
-        <ActivityIndicator size="small" color={colors[ink]} />
+        // The Button itself says it is busy, so its spinner is hidden from a screen reader.
+        <ActivityIndicator aria-hidden size="small" color={colors[ink]} />
       ) : icon ? (
         <Icon name={icon} tone={ink} />
       ) : null}
