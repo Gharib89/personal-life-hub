@@ -38,12 +38,18 @@ describe('translations', () => {
   });
 
   it('writes every Arabic entry in Arabic, but the name of English itself', () => {
-    // An entry of placeholders and symbols alone, such as `{value} {base}`, has no words to translate.
     const latinOnly = Object.entries(translations.ar).filter(
-      ([, text]) =>
-        !/[؀-ۿ]/.test(text) && /[a-z]/i.test(text.replace(/\{\w+\}/g, '')),
+      ([, text]) => !/[؀-ۿ]/.test(text),
     );
-    expect(latinOnly).toEqual([['language.en', 'English']]);
+    // Beside English's own name, only these entries are placeholders and symbols alone, with no words to
+    // translate; each is named, so an untranslated entry still fails.
+    expect(latinOnly).toEqual([
+      ['rates.pair', '{one} {code}'],
+      ['rates.value', '{value} {base}'],
+      ['rates.currencyOption', '{name} ({code})'],
+      ['rates.resultOf', '{amount} {code} ='],
+      ['language.en', 'English'],
+    ]);
   });
 });
 

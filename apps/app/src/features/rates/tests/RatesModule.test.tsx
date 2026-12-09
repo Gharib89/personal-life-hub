@@ -294,4 +294,20 @@ describe('the Rates strings', () => {
     expect(rates.length).toBeGreaterThan(10);
     expect(rates.filter(([, value]) => ADVICE.test(value))).toEqual([]);
   });
+
+  // Stems, matched anywhere in a word, as Arabic attaches prefixes and suffixes; `\b` sees no Arabic letters.
+  const ADVICE_AR =
+    /(ارتفاع|ارتفع|انخفاض|انخفض|صعود|هبوط|شراء|اشتر|بيع|توقع|تنبؤ|ينصح|نصيحة|أفضل|أسوأ|قوي|ضعيف|ربح|خسارة|اتجاه|فرصة|محتمل)/;
+
+  it('BR-16 no Rates string in Arabic interprets, predicts or advises', () => {
+    const rates = Object.entries(translations.ar).filter(
+      ([key]) => key.startsWith('rates.') || key === 'module.rates',
+    );
+    expect(rates.length).toBeGreaterThan(10);
+    // Diacritics dropped, so a vowelled word such as يُتوقع still matches its stem.
+    const flagged = rates.filter(([, value]) =>
+      ADVICE_AR.test(value.replace(/[ً-ْ]/g, '')),
+    );
+    expect(flagged).toEqual([]);
+  });
 });
