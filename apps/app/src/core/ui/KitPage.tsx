@@ -74,7 +74,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 /** The kit page, the /kit route in development builds. */
 export default function KitPage() {
-  const { space } = useTheme();
+  const { space, control } = useTheme();
   const [on, setOn] = useState(true);
   const [off, setOff] = useState(false);
   const [checked, setChecked] = useState(true);
@@ -140,21 +140,29 @@ export default function KitPage() {
             value={option}
             options={OPTIONS}
             onChange={setOption}
+            testID="kit-select"
           />
           <SegmentedTabs
             options={OPTIONS}
             value={option}
             onChange={setOption}
+            testID="kit-tabs"
           />
         </Section>
 
         <Section title="Switch and Checkbox">
-          <Switch label="Switch on" value={on} onValueChange={setOn} />
+          <Switch
+            label="Switch on"
+            value={on}
+            onValueChange={setOn}
+            testID="kit-switch"
+          />
           <Switch label="Switch off" value={off} onValueChange={setOff} />
           <Checkbox
             label="Checkbox on"
             value={checked}
             onValueChange={setChecked}
+            testID="kit-checkbox"
           />
           <Checkbox
             label="Checkbox off"
@@ -187,6 +195,7 @@ export default function KitPage() {
               trailing={<Badge label="3" tone="accent" />}
               chevron
               onPress={noop}
+              testID="kit-list-row"
             />
             <ListRow title="No divider" divider={false} />
           </View>
@@ -272,8 +281,9 @@ export default function KitPage() {
               />
             </View>
           </Row>
-          <View style={{ height: 80 }}>
-            <Fab label="Add" onPress={noop} />
+          {/* The Fab floats space.lg above its container's bottom. */}
+          <View style={{ height: control.fab + space.lg }}>
+            <Fab label="Add" onPress={noop} testID="kit-fab" />
           </View>
         </Section>
       </View>

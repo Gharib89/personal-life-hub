@@ -46,6 +46,25 @@ async function closeOverlay(page: Page) {
   await expect(modal(page)).toHaveCount(0);
 }
 
+// One control per component that draws its own keyboard focus ring, the inverse Card's button for the ring drawn
+// in the card's text colour.
+const FOCUSABLE = {
+  field: (page: Page) => page.getByRole('textbox', { name: 'Empty' }),
+  select: (page: Page) => page.getByTestId('kit-select'),
+  tabs: (page: Page) => page.getByTestId('kit-tabs-week'),
+  switch: (page: Page) => page.getByTestId('kit-switch'),
+  checkbox: (page: Page) => page.getByTestId('kit-checkbox'),
+  'inverse-button': (page: Page) =>
+    page.getByRole('button', { name: 'Inverse action' }),
+  'list-row': (page: Page) => page.getByTestId('kit-list-row'),
+  'top-bar': (page: Page) => page.getByTestId('nav-home').first(),
+  'tab-bar': (page: Page) => page.getByTestId('tab-home'),
+  fab: (page: Page) => page.getByTestId('kit-fab'),
+};
+
+// The ring is an outline outside the control's box, so the clip takes a margin around it.
+const RING_MARGIN = 8;
+
 for (const scheme of ['light', 'dark'] as const) {
   for (const [name, width] of Object.entries(WIDTHS)) {
     test.describe(`kit, ${scheme}, ${name}`, () => {
@@ -62,6 +81,30 @@ for (const scheme of ['light', 'dark'] as const) {
         await closeOverlay(page);
         await openOverlay(page, 'kit-open-menu');
         await expect(page).toHaveScreenshot(`kit-menu-${scheme}-${name}.png`);
+      });
+
+      test("shows each control's focus ring", async ({ page }) => {
+        await openKit(page, width);
+        // A Tab first, so the browser treats later focus as keyboard focus and :focus-visible matches.
+        await page.keyboard.press('Tab');
+        for (const [control, locate] of Object.entries(FOCUSABLE)) {
+          const target = locate(page);
+          await target.focus();
+          await expect(target).toBeFocused();
+          const box = await target.boundingBox();
+          if (!box) throw new Error(`${control} has no box`);
+          await expect(page).toHaveScreenshot(
+            `kit-focus-${control}-${scheme}-${name}.png`,
+            {
+              clip: {
+                x: box.x - RING_MARGIN,
+                y: box.y - RING_MARGIN,
+                width: box.width + 2 * RING_MARGIN,
+                height: box.height + 2 * RING_MARGIN,
+              },
+            },
+          );
+        }
       });
 
       test('has no accessibility violations', async ({ page }) => {
