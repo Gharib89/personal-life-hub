@@ -1,4 +1,5 @@
 import { config } from '../config';
+import { timed, type Transient } from './lib/timed';
 
 // The only module that calls `fetch` (ADR 0013); ESLint holds the rest of the app to that.
 
@@ -26,7 +27,7 @@ export type ChangeOutcome =
   | { outcome: 'rejected'; reason: string }
   | Transient;
 
-export type Transient = { outcome: 'transient'; reason: string };
+export type { Transient };
 
 export type ApiClient = {
   /**
@@ -59,9 +60,7 @@ export function createApiClient({
     body: unknown,
     read: (res: Response) => Promise<T | Transient>,
   ): Promise<T | Transient> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
-    try {
+    return timed(timeoutMs, async (signal) => {
       const token = await getToken();
       if (!token) return { outcome: 'transient', reason: 'not signed in' };
       const res = await fetch(`${baseUrl}${path}`, {
@@ -71,19 +70,10 @@ export function createApiClient({
           authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(body),
-        signal: controller.signal,
+        signal,
       });
       return await read(res);
-    } catch (err) {
-      const reason = controller.signal.aborted
-        ? `timed out after ${timeoutMs} ms`
-        : err instanceof Error
-          ? err.message
-          : String(err);
-      return { outcome: 'transient', reason };
-    } finally {
-      clearTimeout(timer);
-    }
+    });
   }
 
   return {

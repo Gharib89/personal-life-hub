@@ -12,6 +12,10 @@ _Avoid_: Platform, service, Morrow (in domain language)
 The one person a hub account belongs to. There is no sharing, delegation or family account.
 _Avoid_: Customer, member
 
+**Onboarding**:
+The one screen a new **User** is offered once, on the device they signed up on, right after sign-up: set a **Saved Location** or skip. Skipping changes nothing else; a Module that needs a place shows its set-a-location card until one exists.
+_Avoid_: Welcome flow, setup wizard, tutorial
+
 **Guest**:
 A person using the hub's mobile app on one device without signing up. Their data lives on that device only; they cannot connect an account or use AI features. Signing up carries everything they kept into the new account. A **Guest** has no **Export**, and has **Erase** in place of **Account Deletion**.
 _Avoid_: Anonymous user, local-only user

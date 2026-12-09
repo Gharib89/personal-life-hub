@@ -1,6 +1,4 @@
-// The same shape as the write client's transient answer, which `index.ts` exports; declared here so this file
-// and the index do not import each other.
-type Transient = { outcome: 'transient'; reason: string };
+import { timed, type Transient } from './timed';
 
 // Open-Meteo, the Weather Module's source too (spec #33): free, keyless, and its place search returns the
 // time zone a Saved Location needs.
@@ -21,27 +19,16 @@ export type Place = {
 };
 
 // GETs `url` as JSON under a timeout; any failure is transient, for the User to try again.
-async function getJson(url: URL): Promise<unknown | Transient> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    const res = await fetch(url.toString(), { signal: controller.signal });
+function getJson(url: URL): Promise<unknown | Transient> {
+  return timed<unknown>(TIMEOUT_MS, async (signal) => {
+    const res = await fetch(url.toString(), { signal });
     if (!res.ok)
       return {
         outcome: 'transient',
         reason: `Open-Meteo answered ${res.status}`,
       };
     return await res.json();
-  } catch (err) {
-    const reason = controller.signal.aborted
-      ? `timed out after ${TIMEOUT_MS} ms`
-      : err instanceof Error
-        ? err.message
-        : String(err);
-    return { outcome: 'transient', reason };
-  } finally {
-    clearTimeout(timer);
-  }
+  });
 }
 
 const isTransient = (v: unknown): v is Transient =>

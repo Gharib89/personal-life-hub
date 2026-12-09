@@ -38,9 +38,9 @@ import type { LayoutAction, ModuleKey } from './model';
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
 export default function DashboardScreen() {
   const { ready, enabled, shown, hidden, act, setEnabled } = useDashboard();
-  const places = useSavedLocations();
+  const saved = useSavedLocations();
   // Any Saved Location ends the card: the Default arrives only with the download after the backend fills it.
-  const noLocation = places.ready && places.locations.length === 0;
+  const noLocation = saved.ready && saved.locations.length === 0;
   const { t } = useI18n();
   const rtl = useIsRTL();
   const { space, grid, control } = useTheme();
@@ -248,9 +248,9 @@ export default function DashboardScreen() {
               >
                 {m.reads === 'every'
                   ? t('locations.readsEvery')
-                  : places.defaultLocation
+                  : saved.defaultLocation
                     ? t('locations.readsDefault', {
-                        name: places.defaultLocation.name ?? '',
+                        name: saved.defaultLocation.name ?? '',
                       })
                     : t('locations.readsNone')}
               </Text>

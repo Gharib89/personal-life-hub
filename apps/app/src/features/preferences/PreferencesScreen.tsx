@@ -54,7 +54,7 @@ export default function PreferencesScreen() {
           {/* The Default Location is a Preference, kept with the Saved Locations it is one of. */}
           <ListRow
             testID="saved-locations"
-            leading={<Icon name="pin" tone="textMuted" />}
+            leading={<Icon name="pin" />}
             title={t('locations.title')}
             subtitle={
               defaultLocation

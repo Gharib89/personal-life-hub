@@ -124,7 +124,7 @@ export default function LocationsScreen() {
             <ListRow
               key={l.id}
               testID={`location-${l.name}`}
-              leading={<Icon name="pin" tone="textMuted" />}
+              leading={<Icon name="pin" />}
               title={l.name ?? ''}
               subtitle={placeLine(l)}
               trailing={
