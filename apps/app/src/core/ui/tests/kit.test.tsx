@@ -241,13 +241,13 @@ describe('controls', () => {
     expect(root.textContent).not.toContain('Asia/Riyadh');
   });
 
-  it('Select with a search field narrows its options to those whose label contains the text, in any case', async () => {
+  it('Select with a search opens its options in a sheet, narrowed to those whose label contains the text, in any case', async () => {
     const onChange = vi.fn();
     const root = await render(
       <Select
         testID="cur"
         label="Currency"
-        searchLabel="Search currencies"
+        search={{ label: 'Search currencies', close: 'Close' }}
         value="EUR"
         options={['EUR', 'EGP', 'GBP', 'USD'].map((c) => ({
           value: c,
@@ -257,11 +257,19 @@ describe('controls', () => {
       />,
     );
     await click(byTestId(root, 'cur'));
+    // The sheet's Modal portals out of the component, so its content is under the body.
     const options = () =>
-      [...root.querySelectorAll('[role="option"]')].map((o) => o.textContent);
+      [...document.body.querySelectorAll('[role="option"]')].map(
+        (o) => o.textContent,
+      );
+    expect(
+      document.body
+        .querySelector('[role="dialog"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Currency');
     expect(options()).toEqual(['EUR', 'EGP', 'GBP', 'USD']);
 
-    const search = byTestId(root, 'cur-search') as HTMLInputElement;
+    const search = byTestId(document.body, 'cur-search') as HTMLInputElement;
     expect(search.getAttribute('aria-label')).toBe('Search currencies');
     await act(async () => {
       Object.getOwnPropertyDescriptor(
@@ -272,8 +280,9 @@ describe('controls', () => {
     });
     expect(options()).toEqual(['EUR', 'EGP']);
 
-    await click(byTestId(root, 'cur-option-EGP'));
+    await click(byTestId(document.body, 'cur-option-EGP'));
     expect(onChange).toHaveBeenCalledWith('EGP');
+    expect(byTestId(root, 'cur').getAttribute('aria-expanded')).toBe('false');
     // Opening it again starts from the whole list.
     await click(byTestId(root, 'cur'));
     expect(options()).toEqual(['EUR', 'EGP', 'GBP', 'USD']);

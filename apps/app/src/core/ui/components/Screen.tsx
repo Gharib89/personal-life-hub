@@ -1,5 +1,10 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StatusBar, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  ScrollView,
+  StatusBar,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useGridColumns } from '../grid';
 import { useTheme } from '../lib/theme';
@@ -33,33 +38,37 @@ export function Screen({
       <StatusBar
         barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'}
       />
-      {/* A tap on a control while the keyboard is up reaches the control, rather than only closing the keyboard. */}
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        <View
-          style={{
-            flexGrow: 1,
-            width: '100%',
-            maxWidth:
-              width === 'form' ? control.formMaxWidth : grid.maxContentWidth,
-            alignSelf: 'center',
-            justifyContent: centered ? 'center' : 'flex-start',
-            // DESIGN.md, Grid: wide side padding, narrowing on a one-column screen.
-            // A landscape notch insets one side; both take it, as start/end cannot name a physical side.
-            paddingHorizontal:
-              (columns === 1 ? space.md : space.xl) +
-              Math.max(insets.left, insets.right),
-            paddingTop: space.lg,
-            paddingBottom: insets.bottom + space.lg,
-            gap: space.sm,
-          }}
+      {/* Drawn edge to edge, the window no longer shrinks for the keyboard, so the screen makes room for it itself
+          and the field being typed in stays in view. */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        {/* A tap on a control while the keyboard is up reaches the control, rather than only closing the keyboard. */}
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1 }}
+          keyboardShouldPersistTaps="handled"
         >
-          {children}
-        </View>
-      </ScrollView>
+          <View
+            style={{
+              flexGrow: 1,
+              width: '100%',
+              maxWidth:
+                width === 'form' ? control.formMaxWidth : grid.maxContentWidth,
+              alignSelf: 'center',
+              justifyContent: centered ? 'center' : 'flex-start',
+              // DESIGN.md, Grid: wide side padding, narrowing on a one-column screen.
+              // A landscape notch insets one side; both take it, as start/end cannot name a physical side.
+              paddingHorizontal:
+                (columns === 1 ? space.md : space.xl) +
+                Math.max(insets.left, insets.right),
+              paddingTop: space.lg,
+              paddingBottom: insets.bottom + space.lg,
+              gap: space.sm,
+            }}
+          >
+            {children}
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 }

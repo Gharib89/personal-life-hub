@@ -4,20 +4,22 @@ import type { Role } from 'react-native';
 import { fontFamily, useTheme } from '../lib/theme';
 import { Labelled } from './Field';
 import { Icon } from './Icon';
+import { Sheet } from './Sheet';
 import { Text } from './Text';
 
 export type Option = { value: string; label: string };
 
 /**
- * Picks one of `options`. The list opens below the field; the selected option carries a check. With
- * `searchLabel` the open list starts with a search field that narrows it to the options whose label contains
- * the text, and the list scrolls past a fixed height, for long lists such as currencies. `labelHidden` drops
- * the caption where the context already says what the field is; the label stays its accessible name.
+ * Picks one of `options`. The list opens below the field; the selected option carries a check. With `search`,
+ * for long lists such as currencies, the options open instead in a sheet that starts with a search field and
+ * narrows to the options whose label contains its text; the sheet rises above the keyboard, where a list
+ * inside a Module's frame would be cut off or covered. `labelHidden` drops the caption where the context
+ * already says what the field is; the label stays its accessible name and the sheet's title.
  */
 export function Select({
   label,
   labelHidden,
-  searchLabel,
+  search,
   value,
   options,
   onChange,
@@ -25,7 +27,7 @@ export function Select({
 }: {
   label: string;
   labelHidden?: boolean;
-  searchLabel?: string;
+  search?: { label: string; close: string };
   value: string;
   options: Option[];
   onChange: (value: string) => void;
@@ -70,85 +72,92 @@ export function Select({
       <Icon name="chevronDown" tone="textMuted" />
     </Pressable>
   );
-  const list = open ? (
+  const rows = shown.map((o) => {
+    const selected = o.value === value;
+    return (
+      <Pressable
+        key={o.value}
+        testID={testID ? `${testID}-option-${o.value}` : undefined}
+        role="option"
+        aria-selected={selected}
+        onPress={() => {
+          setOpen(false);
+          onChange(o.value);
+        }}
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          paddingHorizontal: space.md,
+          paddingVertical: space.sm,
+          backgroundColor: selected ? colors.accentSoft : 'transparent',
+        }}
+      >
+        <Text tone={selected ? 'onAccentSoft' : 'text'} style={{ flex: 1 }}>
+          {o.label}
+        </Text>
+        {selected ? <Icon name="check" tone="onAccentSoft" /> : null}
+      </Pressable>
+    );
+  });
+  // ARIA allows an option only inside a listbox. React Native's Role type omits listbox; react-native-web
+  // passes it through to the DOM.
+  const listbox = 'listbox' as Role;
+
+  const list = search ? (
+    <Sheet
+      visible={open}
+      title={label}
+      closeLabel={search.close}
+      onClose={() => setOpen(false)}
+    >
+      <View
+        style={{
+          ...frame,
+          borderColor: colors.border,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          paddingHorizontal: space.md,
+        }}
+      >
+        <Icon name="search" tone="textMuted" />
+        <TextInput
+          testID={testID ? `${testID}-search` : undefined}
+          accessibilityLabel={search.label}
+          placeholder={search.label}
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={query}
+          onChangeText={setQuery}
+          style={{
+            flex: 1,
+            fontFamily: fontFamily('regular', query),
+            fontSize: typeScale.body.fontSize,
+            color: colors.text,
+            paddingVertical: space.sm,
+            textAlign: 'auto',
+          }}
+        />
+      </View>
+      <ScrollView
+        role={listbox}
+        style={{ maxHeight: control.selectListMaxHeight }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {rows}
+      </ScrollView>
+    </Sheet>
+  ) : open ? (
     <View
-      // ARIA allows an option only inside a listbox. React Native's Role type omits listbox; react-native-web
-      // passes it through to the DOM.
-      role={'listbox' as Role}
+      role={listbox}
       style={{ ...frame, borderColor: colors.border, overflow: 'hidden' }}
     >
-      {searchLabel ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: space.sm,
-            paddingHorizontal: space.md,
-            borderBottomWidth: control.hairline,
-            borderBottomColor: colors.border,
-          }}
-        >
-          <Icon name="search" tone="textMuted" />
-          <TextInput
-            testID={testID ? `${testID}-search` : undefined}
-            accessibilityLabel={searchLabel}
-            placeholder={searchLabel}
-            placeholderTextColor={colors.textMuted}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoFocus
-            value={query}
-            onChangeText={setQuery}
-            style={{
-              flex: 1,
-              fontFamily: fontFamily('regular', query),
-              fontSize: typeScale.body.fontSize,
-              color: colors.text,
-              paddingVertical: space.sm,
-              textAlign: 'auto',
-            }}
-          />
-        </View>
-      ) : null}
-      <ScrollView
-        style={searchLabel ? { maxHeight: control.selectListMaxHeight } : null}
-        keyboardShouldPersistTaps="handled"
-        nestedScrollEnabled
-      >
-        {shown.map((o) => {
-          const selected = o.value === value;
-          return (
-            <Pressable
-              key={o.value}
-              testID={testID ? `${testID}-option-${o.value}` : undefined}
-              role="option"
-              aria-selected={selected}
-              onPress={() => {
-                setOpen(false);
-                onChange(o.value);
-              }}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.sm,
-                paddingHorizontal: space.md,
-                paddingVertical: space.sm,
-                backgroundColor: selected ? colors.accentSoft : 'transparent',
-              }}
-            >
-              <Text
-                tone={selected ? 'onAccentSoft' : 'text'}
-                style={{ flex: 1 }}
-              >
-                {o.label}
-              </Text>
-              {selected ? <Icon name="check" tone="onAccentSoft" /> : null}
-            </Pressable>
-          );
-        })}
-      </ScrollView>
+      {rows}
     </View>
   ) : null;
+
   return labelHidden ? (
     <View style={{ gap: space.xs }}>
       {field}

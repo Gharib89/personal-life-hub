@@ -98,6 +98,7 @@ export const en = {
   'rates.currency': 'Currency',
   'rates.into': 'Into',
   'rates.search': 'Search currencies',
+  'rates.close': 'Close',
   'rates.resultOf': '{amount} {code} =',
   'rates.history': 'History',
   'rates.historyOf': 'Currency',

@@ -25,9 +25,11 @@ const mount = () =>
       </I18nProvider>
     </SyncProvider>,
   );
-
+// The container first, then the document: a searchable picker opens its options in a sheet, whose Modal
+// portals out of the detached container into the body.
 const byTestId = (id: string) =>
-  screen.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+  screen.container.querySelector<HTMLElement>(`[data-testid="${id}"]`) ??
+  document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const press = (id: string) =>
   act(async () => {
     byTestId(id)?.click();

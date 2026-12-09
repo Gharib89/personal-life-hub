@@ -64,6 +64,7 @@ export function RatesModule() {
   const result =
     parsed === null ? null : convert(snapshots, parsed, fromCode, intoCode);
   const historyCode = historyOf ?? shown[0];
+  const search = { label: t('rates.search'), close: t('rates.close') };
 
   // The frame has a fixed height and hides what overflows (ADR 0015): each view fits it at the default size,
   // and a long Watchlist scrolls inside it rather than being cut off.
@@ -140,7 +141,7 @@ export function RatesModule() {
           <Select
             testID="rates-add"
             label={t('rates.add')}
-            searchLabel={t('rates.search')}
+            search={search}
             value=""
             options={options(others.filter((c) => !watchlist.includes(c)))}
             onChange={(code) => void setWatchlist([...watchlist, code])}
@@ -164,7 +165,7 @@ export function RatesModule() {
               <Select
                 testID="rates-currency"
                 label={t('rates.currency')}
-                searchLabel={t('rates.search')}
+                search={search}
                 value={fromCode}
                 options={options(currencies)}
                 onChange={setFrom}
@@ -215,7 +216,7 @@ export function RatesModule() {
                   testID="rates-into"
                   label={t('rates.into')}
                   labelHidden
-                  searchLabel={t('rates.search')}
+                  search={search}
                   value={intoCode}
                   options={options(currencies)}
                   onChange={setInto}

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Modal, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, View } from 'react-native';
 import { useDirProps } from '../lib/direction';
 import { useTheme } from '../lib/theme';
 import { Button } from './Button';
@@ -29,8 +29,10 @@ export function Sheet({
       animationType="slide"
       onRequestClose={onClose}
     >
-      <View
+      {/* The sheet rises above the keyboard, so a field in it stays in view while typing. */}
+      <KeyboardAvoidingView
         {...dirProps}
+        behavior="padding"
         style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
       >
         <Pressable
@@ -76,7 +78,7 @@ export function Sheet({
             onPress={onClose}
           />
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
