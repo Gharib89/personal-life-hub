@@ -46,7 +46,8 @@ export default tseslint.config(
   },
   {
     files: ['src/**/*.tsx'],
-    ignores: ['src/**/tests/**'],
+    // The kit page is a development build's tool, never shown to a User.
+    ignores: ['src/**/tests/**', 'src/core/ui/KitPage.tsx'],
     rules: {
       'no-restricted-syntax': [
         'error',

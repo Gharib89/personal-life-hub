@@ -34,7 +34,9 @@ export function Screen({
         barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'}
       />
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
+        {/* The page's main landmark, so assistive technology can jump to it. */}
         <View
+          role="main"
           style={{
             flexGrow: 1,
             width: '100%',

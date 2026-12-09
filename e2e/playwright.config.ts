@@ -56,11 +56,17 @@ export default defineConfig({
   // The iPhone profile runs on Chromium, the one browser CI installs: its own default is WebKit.
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    // The kit spec sets its own phone and desktop widths, so it runs in the chromium project alone.
     {
       name: 'iphone',
       use: { ...devices['iPhone 17'], browserName: 'chromium' },
+      testIgnore: 'kit.spec.ts',
     },
-    { name: 'pixel', use: { ...devices['Pixel 9'] } },
+    {
+      name: 'pixel',
+      use: { ...devices['Pixel 9'] },
+      testIgnore: 'kit.spec.ts',
+    },
   ],
   webServer: [
     {
