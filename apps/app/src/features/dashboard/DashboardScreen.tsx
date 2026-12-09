@@ -11,6 +11,7 @@ import {
   Menu,
   Screen,
   SegmentedTabs,
+  Row,
   Sheet,
   Switch,
   Text,
@@ -179,7 +180,7 @@ export default function DashboardScreen() {
                 testID={`add-${module}`}
               />
             ))}
-            <View style={{ flexDirection: 'row', gap: space.sm }}>
+            <Row>
               <Button
                 kind="ghost"
                 title={t('arrange.reset')}
@@ -192,7 +193,7 @@ export default function DashboardScreen() {
                 onPress={() => setChoosing(true)}
                 testID="modules"
               />
-            </View>
+            </Row>
           </View>
         ) : null}
         {/* Room to scroll the last Module clear of the floating Add. */}

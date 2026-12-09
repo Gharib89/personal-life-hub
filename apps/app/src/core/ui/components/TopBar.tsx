@@ -99,8 +99,8 @@ export function TopBar({
               borderWidth: control.hairline,
               borderColor: colors.border,
               borderRadius: radius.md,
-              paddingVertical: space.xs,
               paddingHorizontal: space.sm,
+              minHeight: control.height,
             }}
           >
             <Icon name="search" tone="textMuted" />

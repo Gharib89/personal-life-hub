@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { moduleFrameSize, useGridColumns } from '../grid';
 import type { ModuleSize } from '../grid';
-import { OnInverse } from '../lib/focus';
+import { InverseSurface } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
@@ -53,7 +53,7 @@ export function Card({
       }}
     >
       {/* The action and the children draw their focus outline in the card's text colour on an inverse card. */}
-      <OnInverse.Provider value={inverse}>
+      <InverseSurface.Provider value={inverse}>
         {title ? (
           <View
             style={{
@@ -76,7 +76,7 @@ export function Card({
           </View>
         ) : null}
         {children}
-      </OnInverse.Provider>
+      </InverseSurface.Provider>
     </View>
   );
 }

@@ -3,7 +3,7 @@ import type { ViewStyle } from 'react-native';
 import { useTheme } from './theme';
 
 /** True inside an inverse Card, whose controls draw their focus outline in the card's text colour. */
-export const OnInverse = createContext(false);
+export const InverseSurface = createContext(false);
 
 type FocusTarget = { matches?: (selector: string) => boolean } | null;
 
@@ -20,7 +20,7 @@ export function useFocusRing(): {
   ring: ViewStyle;
 } {
   const { colors, control } = useTheme();
-  const inverse = useContext(OnInverse);
+  const inverse = useContext(InverseSurface);
   const [shown, setShown] = useState(false);
   return {
     handlers: {
