@@ -47,6 +47,27 @@ describe('the ExchangeRate-API source', () => {
           json({ result: 'success', base_code: 'USD', rates: { EGP: 'x' } }),
       ],
       ['malformed rate table', () => json({ result: 'success', rates: {} })],
+      [
+        'malformed rate table',
+        () =>
+          json({ result: 'success', base_code: 'EUR', rates: { USD: 1.1 } }),
+      ],
+      [
+        'malformed rate table',
+        () => json({ result: 'success', base_code: 'USD', rates: [1, 2] }),
+      ],
+      [
+        'malformed rate table',
+        () => json({ result: 'success', base_code: 'USD', rates: { egp: 49 } }),
+      ],
+      [
+        'malformed rate table',
+        () => json({ result: 'success', base_code: 'USD', rates: { EGP: 0 } }),
+      ],
+      [
+        'malformed rate table',
+        () => json({ result: 'success', base_code: 'USD', rates: { EGP: -1 } }),
+      ],
       ['malformed rate table', () => new Response('<html>', { status: 200 })],
       [
         'network down',

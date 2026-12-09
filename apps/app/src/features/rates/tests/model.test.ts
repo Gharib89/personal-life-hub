@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   convert,
   history,
+  parseAmount,
   parseSnapshots,
   watchlistOf,
   watchlistView,
@@ -113,6 +114,18 @@ describe('convert', () => {
     expect(convert(snaps, 100, 'EGP', 'EUR')).toBeCloseTo(1.6);
     expect(convert(snaps, 100, 'XXX', 'EGP')).toBeNull();
     expect(convert([], 100, 'USD', 'EGP')).toBeNull();
+  });
+});
+
+describe('parseAmount', () => {
+  it('reads an amount typed with Latin or Arabic-Indic digits and either decimal mark, and nothing else', () => {
+    expect(parseAmount('100')).toBe(100);
+    expect(parseAmount(' 2.5 ')).toBe(2.5);
+    expect(parseAmount('2,5')).toBe(2.5);
+    expect(parseAmount('١٠٠')).toBe(100);
+    expect(parseAmount('٢٫٥')).toBe(2.5);
+    for (const text of ['', '  ', 'abc', '1e3', '-5', '1.2.3'])
+      expect(parseAmount(text)).toBeNull();
   });
 });
 

@@ -12,7 +12,7 @@ import {
   useTheme,
 } from '../../core/ui';
 import { useRates } from './hooks/useRates';
-import { convert, history, watchlistView } from './model';
+import { convert, history, parseAmount, watchlistView } from './model';
 
 /**
  * The Rates Module's body on the Layout: the Watchlist in the User's base currency with the retrieval time
@@ -27,6 +27,7 @@ export function RatesModule() {
     useRates();
   const [amount, setAmount] = useState('1');
   const [from, setFrom] = useState<string | null>(null);
+  const [to, setTo] = useState<string | null>(null);
   const [historyOf, setHistoryOf] = useState<string | null>(null);
 
   const view = watchlistView(snapshots, base, watchlist, now);
@@ -49,10 +50,10 @@ export function RatesModule() {
 
   const shown = view.rows.map((r) => r.code);
   const fromCode = from ?? shown[0] ?? 'USD';
-  const parsed = Number(amount.replace(',', '.'));
-  const result = Number.isFinite(parsed)
-    ? convert(snapshots, parsed, fromCode, base)
-    : null;
+  const toCode = to ?? base;
+  const parsed = parseAmount(amount);
+  const result =
+    parsed === null ? null : convert(snapshots, parsed, fromCode, toCode);
   const historyCode = historyOf ?? shown[0];
 
   return (
@@ -134,16 +135,25 @@ export function RatesModule() {
           options={options(currencies)}
           onChange={setFrom}
         />
-        <Text testID="rates-result">
-          {result === null
-            ? t('rates.notListed')
-            : t('rates.result', {
-                amount: number(parsed),
-                from: fromCode,
-                result: number(result),
-                to: base,
-              })}
-        </Text>
+        <Select
+          testID="rates-to"
+          label={t('rates.to')}
+          value={toCode}
+          options={options(currencies)}
+          onChange={setTo}
+        />
+        {parsed === null ? null : (
+          <Text testID="rates-result">
+            {result === null
+              ? t('rates.notListed')
+              : t('rates.result', {
+                  amount: number(parsed),
+                  from: fromCode,
+                  result: number(result),
+                  to: toCode,
+                })}
+          </Text>
+        )}
       </View>
 
       {historyCode ? (

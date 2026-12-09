@@ -115,6 +115,18 @@ export function convert(
   return r === null ? null : amount * r;
 }
 
+/**
+ * The amount the converter's field holds: a non-negative number in Latin or Arabic-Indic digits, with `.`,
+ * `,` or `٫` as its decimal mark; null for an empty field or anything else.
+ */
+export function parseAmount(text: string): number | null {
+  const latin = text
+    .trim()
+    .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[,٫]/, '.');
+  return /^\d+(\.\d+)?$/.test(latin) ? Number(latin) : null;
+}
+
 /** One unit of `code` in `base` on each stored day that lists both, newest first. */
 export function history(
   snaps: Snapshot[],

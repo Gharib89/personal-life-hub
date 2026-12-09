@@ -155,6 +155,14 @@ describe('RatesModule', () => {
     await eventually(() =>
       expect(byTestId('rates-result')?.textContent).toBe('100 EUR = 6,250 EGP'),
     );
+    await press('rates-to');
+    await press('rates-to-option-GBP');
+    await eventually(() =>
+      expect(byTestId('rates-result')?.textContent).toBe('100 EUR = 100 GBP'),
+    );
+    // An empty field converts nothing.
+    await typeInto('rates-amount', '');
+    await eventually(() => expect(byTestId('rates-result')).toBeNull());
   });
 
   it('lists the short history of a Watchlist currency from the stored days', async () => {

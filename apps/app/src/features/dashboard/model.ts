@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../../core/i18n';
 import type { IconName, ModuleSize } from '../../core/ui';
 import type { LayoutRecord, ModuleRecord } from '../../core/sync';
+import { RATES_SIZES } from '../rates';
 
 export type { LayoutRecord, ModuleRecord };
 
@@ -32,14 +33,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   placeholder('notes', 'note'),
   placeholder('weather', 'cloud'),
   placeholder('prayer_times', 'sunrise'),
-  // The Watchlist, converter and history stack in one column, so the Module needs height more than width.
-  {
-    key: 'rates',
-    titleKey: 'module.rates',
-    icon: 'money',
-    minSize: { span: 1, rows: 4 },
-    defaultSize: { span: 2, rows: 6 },
-  },
+  { key: 'rates', titleKey: 'module.rates', icon: 'money', ...RATES_SIZES },
 ];
 
 const byKey = new Map(MODULES.map((m) => [m.key, m]));

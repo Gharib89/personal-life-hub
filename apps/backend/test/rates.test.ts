@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { registerRatesFetch } from '../src/rates/fetch.ts';
@@ -108,18 +108,57 @@ describe('the daily rates fetch', () => {
   });
 });
 
+// A relative module path a source imports or re-exports, statically or with import().
+const RELATIVE_IMPORT =
+  /(?:\bfrom|\bimport)\s*\(?\s*[`'"](\.{1,2}\/[^`'"\n]+)[`'"]/g;
+const relativeImports = (text: string) =>
+  [...text.matchAll(RELATIVE_IMPORT)].map((m) => m[1]!);
+
+// Every backend source the AI side reaches, its own files and each one they import, transitively.
+function reachedFromAi(): string[] {
+  const aiDir = fileURLToPath(new URL('../src/ai/', import.meta.url));
+  const queue = readdirSync(aiDir, { recursive: true, encoding: 'utf8' })
+    .filter((f) => f.endsWith('.ts'))
+    .map((f) => resolve(aiDir, f));
+  const seen = new Set<string>();
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const spec of relativeImports(readFileSync(file, 'utf8')))
+      queue.push(resolve(dirname(file), spec));
+  }
+  return [...seen];
+}
+
 describe('rates and the AI', () => {
+  it('finds a relative import in each form a source can write one, and no other text', () => {
+    expect(
+      relativeImports(
+        [
+          "import { a } from '../rates/fetch.ts';",
+          'import type { B } from "./b.ts";',
+          "export * from '../c.ts';",
+          'const d = await import(`../rates/d.ts`);',
+          "import 'pg';",
+          "const rates = 'rates/';",
+        ].join('\n'),
+      ),
+    ).toEqual(['../rates/fetch.ts', './b.ts', '../c.ts', '../rates/d.ts']);
+  });
+
   // The AI requests carry only what each feature passes in (src/ai/ai.ts), so the guard is that
-  // nothing on the AI side can reach a rate: no AI source reads the snapshots or the rates code.
-  it('BR-16 no AI source reads rate snapshots or the rates module, so rates never enter an AI call', () => {
-    const aiDir = fileURLToPath(new URL('../src/ai', import.meta.url));
-    const sources = readdirSync(aiDir, { recursive: true, encoding: 'utf8' })
-      .filter((f) => f.endsWith('.ts'))
-      .map((f) => [f, readFileSync(join(aiDir, f), 'utf8')] as const);
-    expect(sources.length).toBeGreaterThan(0);
-    const reaching = sources
-      .filter(([, text]) => /rate_snapshots|['"][./]*\/?rates\//.test(text))
-      .map(([f]) => f);
-    expect(reaching).toEqual([]);
+  // nothing the AI side reaches, directly or through another module, reads a rate.
+  it('BR-16 nothing the AI side reaches reads rate snapshots or the rates module, so rates never enter an AI call', () => {
+    const ratesDir = fileURLToPath(new URL('../src/rates/', import.meta.url));
+    const reached = reachedFromAi();
+    expect(reached.some((f) => f.endsWith('assistant.ts'))).toBe(true);
+    expect(
+      reached.filter(
+        (f) =>
+          resolve(f).startsWith(resolve(ratesDir)) ||
+          /rate_snapshots/i.test(readFileSync(f, 'utf8')),
+      ),
+    ).toEqual([]);
   });
 });
