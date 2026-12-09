@@ -100,6 +100,7 @@ Subject constraints: None.
 
 Template: .github/pull_request_template.md
 Body-check: None.
+Merge-gate ruler: super-agent
 
 ## Public surface
 

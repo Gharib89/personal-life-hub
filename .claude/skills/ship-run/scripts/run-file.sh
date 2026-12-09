@@ -20,8 +20,9 @@
 #   run-file gate admit <clean <ci-file|->|human|waiver> [--ruling <text>] --head <sha> <where>
 #   run-file timing <where>
 #   run-file ran <name>... <where>
-#   run-file prove <test> <path>... [--fix <commit>] <where> [-- <command>...]
+#   run-file prove <test> <path>... [--fix <commit> | --mutant <patch>] <where> [-- <command>...]
 #   run-file probe <ref> <where> -- <command>...
+#   run-file suite <name> <where> -- <command>...
 #   run-file call <why> <where> -- <command>...
 #   run-file note <section> <line> <where>
 #   <where>: --file <path> | --issue <n|slug> [--scratchpad <dir>]
@@ -57,20 +58,7 @@
 # call, refused whole when either half would be. `open 4` is the
 # one open admitted while phase 3 is open, the overlap the run has; any other
 # open over an open phase is refused.
-# `--criteria <file|->` takes the issue's spec text (`-` is stdin; the text
-# `null`, a failed read, is refused) and records each of its checkbox lines
-# (`-`, `*`, `+` or numbered) outside a fence as `- <n>: <text>` under
-# `## Criteria`, the full set a run owes; where a criteria heading lists
-# top-level lines but no checkbox, those, to the next heading at its level or
-# above. The run attests each as `Criterion <n>: met: <proof>` or
-# `Criterion <n>: not met: <reason>` (the last such line deciding, a line
-# anywhere in the file like `Stop:`); `gate clean` holds on an entry with no
-# line and on any `<n>`, entry or not, whose last line is not met. No criteria
-# writes no section and warns naming `run-file note Criteria`. An init
-# on an issue number with `--from-profile` and no `--criteria` reads the issue
-# and, where it holds criteria, warns on stderr naming the flag; `gate clean`
-# (so `gate summary` and `gate admit clean`) holds the same run
-# (`criteria: the Run file has no ## Criteria but issue #<n> has <k> criteria`).
+# `--criteria <file|->`: lib/run-file-criteria.sh's header.
 # Below the checklist it writes sections the run fills: `Verification results`
 # where `--from-profile` took the names from the profile's headings, or
 # `--verifications` names a comma list of name-shaped words (one
@@ -126,7 +114,9 @@
 # `--fix <commit>` (a review fix's commit: only its own change to the paths is
 # taken out, not the merge base's copy) and any
 # `-- <command>...` tail to it as typed (`revert-red --help` says what the
-# command must be). On its exit 0
+# command must be). `--mutant <patch>` passes on too and the line reads `mutating`
+# for `reverting` plus ` with patch mutants/<digest>.patch`.
+# On its exit 0
 # it appends `Reverted-fix: <test>: red at <sha> reverting <path>...` under
 # `## Evidence`, <sha> the HEAD revert-red ran on; on its exit 1 or 2 it writes
 # nothing and exits with that code, passing revert-red's answer through. It
@@ -145,7 +135,8 @@
 # does not open on `gh api` or `az rest` and an argument, a `gh api` naming
 # the `graphql` endpoint (the cloud sandbox's proxy refuses GitHub GraphQL,
 # which `gh issue edit` and its kin use, #254), or one carrying an
-# `Authorization` header, whose credential the line would publish. `note`
+# `Authorization` header, whose credential the line would publish. `suite`:
+# lib/run-file-verb-suite.sh's header. `note`
 # appends <line> under `## <section>`, creating the section at the end of the
 # file when the record has none: the one way a run writes its `Round:`, `Stop:`,
 # `Criterion` and evidence lines, since a heredoc edit of the record from a
@@ -176,11 +167,12 @@
 #     closed is null where no phase was open
 #   timing: {run_file, start_to_pr, pr_to_gate, phases{}, row}; a skipped phase
 #     reads `skipped` and a phase with no range `unverified`
-#   prove: {test, paths, red, command[, fix], run_file, head}, revert-red's verdict plus the
+#   prove: {test, paths, red, command[, fix | mutant, mutant_copy], run_file, head}, revert-red's verdict plus the
 #     record and the head, its paths as typed where the line normalises them;
 #     on a refusal revert-red's own answer. <test> must be one of the words of
 #     <command>, character for character, or a node ID under it (<test>::<name>)
 #   probe: {run_file, ref, command, exit, head, last}
+#   suite: {run_file, name, result, exits[], head, last}, per its lib header
 #   call: {run_file, command, why}
 #   note: {run_file, section, line}; a `Criterion` line is refused unless in
 #     the form close 5 and `gate clean` read, a `Past-cap` or `Docs-only` line
@@ -191,13 +183,17 @@
 #     commits between the recorded head and <sha>
 #   gate summary: {clean, head, held_by[], criteria_recorded, unmet_criteria[],
 #     unmet_criteria_line (`unverified: ...` where no `## Criteria` was read),
-#     clean_gate_held_by_line, closing_line}, `gate clean`'s evaluation (exit 0
+#     clean_gate_held_by_line, audit, closing_line}, `gate clean`'s evaluation (exit 0
 #     clean, 1 held) of the head `read-pr <pr>` returns and the `ci-wait.json`
 #     `ci-wait --save` wrote beside the Run file; the merge summary's `Unmet
 #     criteria` and `Clean gate held by` lines are its two `_line` fields, the
 #     unattended hand-back's last line its `closing_line`. It refuses, naming
 #     the step to run, with exit 2 and {error, closing_line} where that answer
-#     or the head is absent.
+#     or the head is absent. audit is null except on an audit's Run file
+#     (`ship-audit-pr-<pr>`), where it is the verdict's audit section:
+#     {blockers[], weigh[], stays[], blockers_line, weigh_line, stays_line},
+#     from the `## Audit` lines `Blocker:`, `Weigh:` and `Stays:`, each suite
+#     flaky at the head added to weigh; a `_line` is `none` on an empty list.
 #   close 5 refuses while a `## Criteria` entry has no `Criterion <n>:` line or
 #     its last line is a `not met` whose reason is a placeholder (pending, todo,
 #     tbd, later, wip, open or unknown): one that settles later is written
@@ -220,16 +216,17 @@
 #     not-reviewed or not-landed primary, or one that spent its Cap: (dispositioned Round
 #     lines numbered 1 through Cap) and stopped at cap, may be covered by a
 #     fallback that stopped so, and a fallback is owed its own stop only after
-#     such a primary. Other cap,
-#     small lane and auto-once stops, a deferred gate beside a non-green check
-#     outside Legs: or beside no check at all, nonblank Override evidence, tracker drafts beside the
-#     Run file (excluding .base.md), and a last `Stop: self-review: cap`
+#     such a primary. Other cap, small lane, auto-once and no reviewed
+#     commit stops, a deferred gate beside a non-green check outside Legs:
+#     or beside no check at all, nonblank Override evidence, tracker drafts
+#     beside the Run file (excluding .base.md), and a last `Stop: self-review: cap`
 #     where no reviewer stopped on tree unchanged at a covered head with a
 #     dispositioned Round hold the gate; a last `cap at <S>` is also lifted by
 #     a reviewer whose last stop is stamped at <S> or a descendant. So does
 #     each `## Criteria` entry that is not met or has no `Criterion <n>:`
 #     line, a numbered issue's criteria where the Run file has no `## Criteria`
-#     (an issue it cannot read exits 2), each `Cut: <label>: did not complete`
+#     (an issue it cannot read exits 2), each suite whose last `Suite:` line
+#     is a break or not stamped at <sha>, each `Cut: <label>: did not complete`
 #     line under `## Subagents` (`review did not complete: <label>, stopped
 #     twice at the subagent time limit`), and a reviewer with a Round whose text opens `re-raised declined: `
 #     stopping on tree unchanged: it stops on cap, which that round also keeps
@@ -251,13 +248,14 @@
 #     stamp, or one not covering <sha>, holds, named with <sha> and its stamp
 #     where it has one; the Local gate record still needs <sha> itself.
 # exit: 0 ok · 1 the mechanic's own refusal (a gate's missing evidence among
-#   them, a held clean gate, or a test that stayed green under `prove`) · 2
+#   them, a held clean gate, a test that stayed green under `prove`, or a
+#   suite's break) · 2
 #   malformed invocation, a read a gate needs that failed, or revert-red's own
 #   tooling refusal under `prove`
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh" || { printf '{"error":"cannot source _lib.sh"}\n'; exit 2; }
 
-usage='usage: run-file init <issue|slug> [--scratchpad <dir>] [--rebuild] [--state <n>=<spec>] [--tripwires <t>] [--verifications <v>] [--reviewers <r>] [--legs <l>] [--from-profile [<path>]] [--criteria <file|->] | open <n> | next <n> | close <n> [--result <name>=<word>[: <note>]] [--head <sha>] | skip <n> <reason> | grade <patch|minor|breaking> | gate record <file|-> [--head <sha>] | gate read --head <sha> | gate clean <ci-file|-> --head <sha> | gate summary <pr> | gate admit <clean <ci-file|->|human|waiver> [--ruling <text>] --head <sha> | timing | ran <name>... <where> | prove <test> <path>... [--fix <commit>] <where> [-- <command>...] | probe <ref> <where> -- <command>... | call <why> <where> -- <command>... | note <section> <line>, each taking <where>: --file <path> or --issue <n|slug> [--scratchpad <dir>, default ${XDG_STATE_HOME:-~/.local/state}/ship/<repo key>] resolving <root>/ship-<issue>/run.md'
+usage='usage: run-file init <issue|slug> [--scratchpad <dir>] [--rebuild] [--state <n>=<spec>] [--tripwires <t>] [--verifications <v>] [--reviewers <r>] [--legs <l>] [--from-profile [<path>]] [--criteria <file|->] | open <n> | next <n> | close <n> [--result <name>=<word>[: <note>]] [--head <sha>] | skip <n> <reason> | grade <patch|minor|breaking> | gate record <file|-> [--head <sha>] | gate read --head <sha> | gate clean <ci-file|-> --head <sha> | gate summary <pr> | gate admit <clean <ci-file|->|human|waiver> [--ruling <text>] --head <sha> | timing | ran <name>... <where> | prove <test> <path>... [--fix <commit> | --mutant <patch>] <where> [-- <command>...] | probe <ref> <where> -- <command>... | suite <name> <where> -- <command>... | call <why> <where> -- <command>... | note <section> <line>, each taking <where>: --file <path> or --issue <n|slug> [--scratchpad <dir>, default ${XDG_STATE_HOME:-~/.local/state}/ship/<repo key>] resolving <root>/ship-<issue>/run.md'
 ship_help "$usage" "$@"
 ship_args "$usage" arg "$@"
 verb=$1; shift
