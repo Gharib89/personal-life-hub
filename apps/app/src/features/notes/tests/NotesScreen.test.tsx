@@ -15,8 +15,8 @@ vi.mock('expo-image-picker', () => ({
   })),
 }));
 // No backend runs here: the upload waits until a test lets it finish, and the queue never drains, so the
-// image hook does not wait for it.
-let finishUpload: () => void = () => {};
+// image hook does not wait for it. finishUpload stays unset until the hook has started the upload.
+let finishUpload: (() => void) | undefined;
 vi.mock('../../../core/auth', async (importOriginal) => {
   const auth = await importOriginal<typeof import('../../../core/auth')>();
   return {
@@ -289,7 +289,9 @@ describe('NotesScreen', () => {
     await typeInto('note-title', 'Board 2');
     await typeInto('note-body', 'Look closer');
     await press('note-save');
-    await act(async () => finishUpload());
+    // The hook starts the upload only after its own database reads, which a loaded machine delays.
+    await eventually(() => expect(finishUpload).toBeDefined());
+    await act(async () => finishUpload?.());
 
     await eventually(async () =>
       expect((await notesOf())[0]?.body).toMatch(
