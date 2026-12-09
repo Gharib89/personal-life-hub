@@ -1,11 +1,11 @@
 import { View } from 'react-native';
-import { useTheme } from '../lib/theme';
+import { hasArabic, useTheme } from '../lib/theme';
 import { Text } from './Text';
 
 /**
  * The Morrow mark beside its name, with an optional muted line under it (the Latin name beside the Arabic one).
- * The mark is drawn from tokens at the geometry of docs/design/morrow-mark-light.svg, so it follows the device's
- * light or dark palette.
+ * The mark is drawn at the geometry of docs/design/morrow-mark-light.svg in the mark's own colours, which are the
+ * same in both schemes.
  */
 export function Wordmark({
   name,
@@ -14,17 +14,22 @@ export function Wordmark({
   name: string;
   subtitle?: string;
 }) {
-  const { colors, control, space } = useTheme();
+  const { control, mark, space } = useTheme();
   const k = control.wordmark.size / control.wordmark.artboard;
-  const bar = (x: number, y: number, width: number, height: number) => ({
+  const box = (x: number, y: number, size: number, corner: number) => ({
     position: 'absolute' as const,
     start: x * k,
     top: y * k,
-    width: width * k,
-    height: height * k,
-    borderRadius: (height / 2) * k,
-    backgroundColor: colors.onInverse,
+    width: size * k,
+    height: size * k,
+    borderRadius: corner * k,
   });
+  const tile = (x: number, y: number, opacity?: number) => (
+    <View
+      testID="wordmark-tile"
+      style={{ ...box(x, y, 12, 3.5), backgroundColor: mark.tile, opacity }}
+    />
+  );
   return (
     <View
       accessible
@@ -38,30 +43,32 @@ export function Wordmark({
           width: control.wordmark.size,
           height: control.wordmark.size,
           borderRadius: 12 * k,
-          backgroundColor: colors.inverse,
+          backgroundColor: mark.square,
         }}
       >
+        {tile(11, 11)}
+        {tile(25, 11, mark.fadedTile)}
+        {tile(11, 25, mark.fadedTile)}
         <View
           testID="wordmark-sun"
-          style={{
-            position: 'absolute',
-            start: 12 * k,
-            top: 19 * k,
-            width: 24 * k,
-            height: 12 * k,
-            borderTopStartRadius: 12 * k,
-            borderTopEndRadius: 12 * k,
-            backgroundColor: colors.highlight,
-          }}
-        />
-        <View testID="wordmark-horizon" style={bar(8, 33, 32, 3)} />
-        <View
-          testID="wordmark-bar"
-          style={{ ...bar(14, 38.5, 20, 2.5), opacity: 0.6 }}
+          style={{ ...box(24.5, 24.5, 13, 6.5), backgroundColor: mark.sun }}
         />
       </View>
       <View>
-        <Text variant="heading">{name}</Text>
+        {/* The Latin name's style; an Arabic name keeps `heading`, as tracking pulls joined letters apart. */}
+        <Text
+          variant="heading"
+          style={
+            hasArabic(name)
+              ? undefined
+              : {
+                  fontSize: control.wordmark.size * control.wordmark.nameScale,
+                  letterSpacing: control.wordmark.tracking,
+                }
+          }
+        >
+          {name}
+        </Text>
         {subtitle ? (
           <Text variant="caption" tone="textMuted">
             {subtitle}

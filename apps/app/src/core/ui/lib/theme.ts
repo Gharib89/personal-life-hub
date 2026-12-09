@@ -5,6 +5,7 @@ import {
   fonts,
   grid,
   iconSize,
+  mark,
   opacity,
   palettes,
   radius,
@@ -17,6 +18,7 @@ import type { Palette, Scheme, Weight } from '../tokens';
 export type Theme = {
   scheme: Scheme;
   colors: Palette;
+  mark: typeof mark;
   scrim: string;
   typeScale: typeof typeScale;
   space: typeof space;
@@ -34,6 +36,7 @@ export function useTheme(): Theme {
   return {
     scheme,
     colors: palettes[scheme],
+    mark,
     scrim,
     typeScale,
     space,
@@ -48,6 +51,9 @@ export function useTheme(): Theme {
 
 const ARABIC = /[؀-ۿݐ-ݿࢠ-ࣿﭐ-﷿ﹰ-﻿]/;
 
+/** Whether `text` holds an Arabic letter or digit. */
+export const hasArabic = (text: string) => ARABIC.test(text);
+
 /**
  * The font family for `text` at `weight`. A browser falls back per glyph, so the web gets both families in one
  * stack; native platforms take one family per text, so any Arabic letter or digit there picks the Arabic face.
@@ -60,5 +66,5 @@ export function fontFamily(
   const latin = fonts.latin[weight];
   const arabic = fonts.arabic[weight];
   if (os === 'web') return `${latin}, ${arabic}, system-ui, sans-serif`;
-  return text && ARABIC.test(text) ? arabic : latin;
+  return text && hasArabic(text) ? arabic : latin;
 }

@@ -32,7 +32,7 @@ export function NoteRow({
       leading={
         note.pinned ? (
           <View testID={`note-pinned-${key}`}>
-            <Icon name="pin" tone="accent" />
+            <Icon name="pinned" tone="accent" />
           </View>
         ) : undefined
       }

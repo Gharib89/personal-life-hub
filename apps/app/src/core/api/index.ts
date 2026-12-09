@@ -1,6 +1,10 @@
 import { config } from '../config';
+import { timed, type Transient } from './lib/timed';
 
 // The only module that calls `fetch` (ADR 0013); ESLint holds the rest of the app to that.
+
+export { searchPlaces, timeZoneAt } from './lib/places';
+export type { Place } from './lib/places';
 
 /** One queued change, carrying the version it was made against (ADR 0010). */
 export type Change = {
@@ -23,7 +27,7 @@ export type ChangeOutcome =
   | { outcome: 'rejected'; reason: string }
   | Transient;
 
-export type Transient = { outcome: 'transient'; reason: string };
+export type { Transient };
 
 /** An image picked on the device: where to read it, and its type. */
 export type PickedImage = { uri: string; mimeType: string };
@@ -48,7 +52,7 @@ export type ApiClient = {
     language: string,
   ): Promise<{ outcome: 'applied' } | Transient>;
   sendChange(change: Change): Promise<ChangeOutcome>;
-  /** Adds the picked image to the Note as Attachment `id`; the backend creates its row (ADR 0018). */
+  /** Adds the picked image to the Note as Attachment `id`; the backend creates its row (ADR 0020). */
   uploadAttachment(
     noteId: string,
     id: string,
@@ -84,9 +88,7 @@ export function createApiClient({
     read: (res: Response) => Promise<T | Transient>,
     limitMs = timeoutMs,
   ): Promise<T | Transient> {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), limitMs);
-    try {
+    return timed(limitMs, async (signal) => {
       const token = await getToken();
       if (!token) return { outcome: 'transient', reason: 'not signed in' };
       const res = await fetch(`${baseUrl}${path}`, {
@@ -96,19 +98,10 @@ export function createApiClient({
           authorization: `Bearer ${token}`,
         },
         ...(send.body ? { body: await send.body() } : {}),
-        signal: controller.signal,
+        signal,
       });
       return await read(res);
-    } catch (err) {
-      const reason = controller.signal.aborted
-        ? `timed out after ${limitMs} ms`
-        : err instanceof Error
-          ? err.message
-          : String(err);
-      return { outcome: 'transient', reason };
-    } finally {
-      clearTimeout(timer);
-    }
+    });
   }
 
   const post = <T>(

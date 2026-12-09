@@ -1,7 +1,7 @@
 -- Notes, Folders, Tags and image Attachments (#43). A Folder has no parent, so
 -- Folders are single-level, and a Note names at most one Folder. Tags are names
 -- on the Note itself, grouping Notes across Folders. A Note's body is the
--- Markdown subset of ADR 0018, so it holds rich text, checklists and the
+-- Markdown subset of ADR 0020, so it holds rich text, checklists and the
 -- places its Attachments show.
 
 create table public.folders (

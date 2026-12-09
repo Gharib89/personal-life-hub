@@ -142,6 +142,7 @@ export function PreferencesForm({
       ) : null}
       <Button
         testID="save"
+        align="start"
         title={t('preferences.save')}
         onPress={onSave}
         disabled={draft === null}

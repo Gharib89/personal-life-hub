@@ -67,6 +67,7 @@ export function AiSwitch({
         </View>
         <Button
           testID="ai-turn-on"
+          align="start"
           title={t('ai.turnOn')}
           onPress={() => void save(true)}
         />

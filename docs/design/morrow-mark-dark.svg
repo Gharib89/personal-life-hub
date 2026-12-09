@@ -1,6 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" role="img" aria-label="Morrow">
-  <rect width="48" height="48" rx="12" fill="#22344b"/>
-  <path d="M12 31a12 12 0 0 1 24 0Z" fill="#f0a24b"/>
-  <rect x="8" y="33" width="32" height="3" rx="1.5" fill="#efe8dc"/>
-  <rect x="14" y="38.5" width="20" height="2.5" rx="1.25" fill="#efe8dc" opacity="0.6"/>
+  <rect width="48" height="48" rx="12" fill="#1857a8"/>
+  <rect x="11" y="11" width="12" height="12" rx="3.5" fill="#e6f0fc"/>
+  <rect x="25" y="11" width="12" height="12" rx="3.5" fill="#e6f0fc" opacity="0.62"/>
+  <rect x="11" y="25" width="12" height="12" rx="3.5" fill="#e6f0fc" opacity="0.62"/>
+  <circle cx="31" cy="31" r="6.5" fill="#f5b731"/>
 </svg>

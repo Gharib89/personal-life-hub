@@ -7,6 +7,24 @@ released version. See
 
 <!-- version list -->
 
+## v0.18.0 (2026-12-05)
+
+### Features
+
+- **ship-run**: A Codex run's record root is writable under the sandbox, and preflight refuses when
+  it is not ([#1560](https://github.com/Gharib89/skills/pull/1560),
+  [`7b2a61a`](https://github.com/Gharib89/skills/commit/7b2a61a2645b8fca3506d7bd7084af9d90454288))
+
+
+## v0.17.0 (2026-12-04)
+
+### Features
+
+- **setup-skills**: Consumer repos install ship for Codex and get its merge-form guard hook
+  ([#1551](https://github.com/Gharib89/skills/pull/1551),
+  [`8f8461f`](https://github.com/Gharib89/skills/commit/8f8461ff1b553d886f90f26fa80f7a02a3dbad17))
+
+
 ## v0.16.0 (2026-12-02)
 
 ### Features

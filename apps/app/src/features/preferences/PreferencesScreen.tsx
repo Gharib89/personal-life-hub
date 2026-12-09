@@ -1,7 +1,16 @@
 import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useI18n } from '../../core/i18n';
-import { Button, LoadingState, Screen, Text, useTheme } from '../../core/ui';
+import {
+  Button,
+  Icon,
+  ListRow,
+  LoadingState,
+  Screen,
+  Text,
+  useTheme,
+} from '../../core/ui';
+import { useSavedLocations } from '../locations';
 import { AiSwitch } from './components/AiSwitch';
 import { PreferencesForm } from './components/PreferencesForm';
 import { SignOutButton } from './components/SignOutButton';
@@ -11,6 +20,7 @@ import { usePreferences } from './hooks/usePreferences';
 
 export default function PreferencesScreen() {
   const { prefs, taskLists, save, setAi } = usePreferences();
+  const { defaultLocation } = useSavedLocations();
   const { space } = useTheme();
   const { t } = useI18n();
   const router = useRouter();
@@ -40,6 +50,19 @@ export default function PreferencesScreen() {
             prefs={prefs}
             taskLists={taskLists}
             save={save}
+          />
+          {/* The Default Location is a Preference, kept with the Saved Locations it is one of. */}
+          <ListRow
+            testID="saved-locations"
+            leading={<Icon name="pin" />}
+            title={t('locations.title')}
+            subtitle={
+              defaultLocation
+                ? t('locations.defaultIs', { name: defaultLocation.name ?? '' })
+                : t('locations.noDefault')
+            }
+            onPress={() => router.push('/locations')}
+            chevron
           />
           <AiSwitch on={prefs.ai_enabled === 1} setAi={setAi} />
         </>

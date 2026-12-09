@@ -1,4 +1,5 @@
 import { Pressable } from 'react-native';
+import { useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 
@@ -14,12 +15,14 @@ export function Fab({
   testID?: string;
 }) {
   const { colors, space, control, elevation } = useTheme();
+  const { handlers, ring } = useFocusRing();
   return (
     <Pressable
       testID={testID}
       role="button"
       accessibilityLabel={label}
       onPress={onPress}
+      {...handlers}
       style={{
         position: 'absolute',
         bottom: space.lg,
@@ -31,6 +34,7 @@ export function Fab({
         justifyContent: 'center',
         backgroundColor: colors.highlight,
         boxShadow: elevation.card,
+        ...ring,
       }}
     >
       <Icon name="plus" tone="onHighlight" />

@@ -73,6 +73,41 @@ export function validDisplayName(value: unknown): string | null {
   return [...trimmed].length <= 80 ? trimmed : null;
 }
 
+// Trimmed text of 1 to `max` characters, for a Saved Location's name and place.
+const text =
+  (max: number) =>
+  (value: unknown): string | null => {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    const length = [...trimmed].length;
+    return length >= 1 && length <= max ? trimmed : null;
+  };
+
+/** A Saved Location's own name, such as "Home": 1 to 80 characters after trimming. */
+export const validLocationName = text(80);
+
+/** The place a search or the position found, such as "Nasr City": 1 to 120 characters after trimming. */
+export const validPlace = text(120);
+
+/** A country's name in the language the search answered in. */
+export const validCountry = text(80);
+
+// ISO 3166-1 alpha-2, as the place search returns it.
+export function validCountryCode(value: unknown): string | null {
+  return typeof value === 'string' && /^[A-Z]{2}$/.test(value) ? value : null;
+}
+
+const degrees = (limit: number) => (value: unknown) =>
+  typeof value === 'number' &&
+  Number.isFinite(value) &&
+  value >= -limit &&
+  value <= limit
+    ? value
+    : null;
+
+export const validLatitude = degrees(90);
+export const validLongitude = degrees(180);
+
 /** The Modules every account has (GLOSSARY: Module), in their default order. Later phases add theirs. */
 export const MODULES = [
   'calendar',
@@ -204,7 +239,7 @@ export function validNoteTitle(value: unknown): string | null {
   return [...trimmed].length <= 500 ? trimmed : null;
 }
 
-// A Note's body, the Markdown subset of ADR 0018: at most 100,000 characters.
+// A Note's body, the Markdown subset of ADR 0020: at most 100,000 characters.
 export function validBody(value: unknown): string | null {
   return typeof value === 'string' && [...value].length <= 100_000
     ? value

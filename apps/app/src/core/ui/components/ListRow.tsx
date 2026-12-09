@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
 import { Text } from './Text';
@@ -25,11 +26,14 @@ export function ListRow({
   testID?: string;
 }) {
   const { colors, space, control } = useTheme();
+  const { handlers, ring } = useFocusRing();
   const style = {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space.md,
     paddingVertical: space.sm,
+    minHeight: control.height,
+    minWidth: control.height,
     borderBottomWidth: divider ? control.hairline : 0,
     borderBottomColor: colors.border,
   } as const;
@@ -50,7 +54,13 @@ export function ListRow({
   );
   // A row with nothing to press is plain content, so a screen reader does not announce a disabled control.
   return onPress ? (
-    <Pressable testID={testID} role="button" onPress={onPress} style={style}>
+    <Pressable
+      testID={testID}
+      role="button"
+      onPress={onPress}
+      {...handlers}
+      style={{ ...style, ...ring }}
+    >
       {content}
     </Pressable>
   ) : (

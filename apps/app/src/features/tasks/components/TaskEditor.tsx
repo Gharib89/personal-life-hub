@@ -237,6 +237,7 @@ export function TaskEditor({
       ) : null}
       <Button
         testID="task-editor-save"
+        align="start"
         title={t('tasks.save')}
         onPress={save}
         disabled={!title.trim()}

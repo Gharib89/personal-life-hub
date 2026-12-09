@@ -6,7 +6,7 @@ import type {
 
 export type { AttachmentRecord, FolderRecord, NoteRecord };
 
-// A Note's body is the Markdown subset of ADR 0018, one block per line: `# ` and `## ` headings,
+// A Note's body is the Markdown subset of ADR 0020, one block per line: `# ` and `## ` headings,
 // `- ` bullets, `- [ ] ` and `- [x] ` checklist items, `![alt](attachment:<id>)` image lines, and
 // paragraphs; inside a line, `**bold**` and `*italic*`.
 

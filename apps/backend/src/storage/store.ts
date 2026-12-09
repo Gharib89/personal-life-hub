@@ -1,5 +1,5 @@
 /**
- * The Attachment store port: private storage for Attachment images (ADR 0018). Paths are
+ * The Attachment store port: private storage for Attachment images (ADR 0020). Paths are
  * `<user_id>/<attachment_id>`. The real adapter is Supabase Storage; tests use a fake.
  */
 export type AttachmentStore = {

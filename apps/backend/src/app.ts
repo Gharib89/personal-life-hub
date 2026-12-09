@@ -128,7 +128,7 @@ export function createApp(deps: AppDeps) {
     return c.body(null, 204);
   });
 
-  // An image added to a Note (ADR 0018): the raw bytes, typed by Content-Type.
+  // An image added to a Note (ADR 0020): the raw bytes, typed by Content-Type.
   v1.put(
     '/notes/:noteId/attachments/:id',
     bodyLimit({

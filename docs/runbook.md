@@ -2,7 +2,7 @@
 
 ## The demo seed
 
-Every demo runs on one seeded **User**, the Cairo persona: time zone Africa/Cairo, week starting Saturday, base currency EGP, AI on. Its dates follow the backend Clock's today in Cairo, so the seeded day is always the day of the demo, and a fixed Clock (`HUB_CLOCK_FIXED_AT`) gives the same data every run. The seed and the reset live in `apps/backend/src/seed.ts`; each feature adds its own rows there.
+Every demo runs on one seeded **User**, the Cairo persona: time zone Africa/Cairo, week starting Saturday, base currency EGP, AI on, and two **Saved Locations**, Home in Nasr City (the **Default Location**) and Work in Sheikh Zayed. Its dates follow the backend Clock's today in Cairo, so the seeded day is always the day of the demo, and a fixed Clock (`HUB_CLOCK_FIXED_AT`) gives the same data every run. The seed and the reset live in `apps/backend/src/seed.ts`; each feature adds its own rows there.
 
 The persona signs in as `cairo.persona@example.com` with the password in `HUB_PERSONA_PASSWORD`. Both commands make sure that sign-in exists, through the Supabase Auth admin API, and put the seeded Note's whiteboard image in the private `attachments` Storage bucket.
 
@@ -82,7 +82,7 @@ One hosted demo environment: the backend and the web build run as containers on 
    | `EXPO_TOKEN`               | secret   | an expo.dev robot access token                        |
    | `HUB_KEEPALIVE_PASSWORD`   | secret   | any long random password for the keep-alive's sign-in |
 
-   `DATABASE_URL` is the session-mode pooler's URL (ADR 0005), and no value may hold a single quote: the env file quotes each value with them. The deploy also writes `SUPABASE_SECRET_KEY` into the backend's env file, since the backend keeps image Attachments in Storage (ADR 0018).
+   `DATABASE_URL` is the session-mode pooler's URL (ADR 0005), and no value may hold a single quote: the env file quotes each value with them. The deploy also writes `SUPABASE_SECRET_KEY` into the backend's env file, since the backend keeps image Attachments in Storage (ADR 0020).
 
 ### Deploy
 

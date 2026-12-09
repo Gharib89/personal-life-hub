@@ -54,4 +54,16 @@ describe('the routes', () => {
     expect(root).toContain('<Stack.Screen name="preferences" />');
     expect(root).not.toContain('name="index"');
   });
+
+  it('declares Saved Locations and onboarding on the root stack, each rendering its feature screen', () => {
+    const root = source('_layout.tsx');
+    expect(root).toContain('<Stack.Screen name="locations" />');
+    expect(root).toContain('<Stack.Screen name="onboarding" />');
+    expect(source('locations.tsx')).toContain(
+      "export { default } from '../features/locations/LocationsScreen'",
+    );
+    expect(source('onboarding.tsx')).toContain(
+      "export { default } from '../features/onboarding/OnboardingScreen'",
+    );
+  });
 });

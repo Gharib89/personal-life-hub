@@ -7,6 +7,285 @@ released version. See
 
 <!-- version list -->
 
+## v0.105.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: Show a Verification's screenshots in the PR body
+  ([#1623](https://github.com/Gharib89/skills/pull/1623),
+  [`e30d9ac`](https://github.com/Gharib89/skills/commit/e30d9ac46e2af6620ee9b7ce056177f5894621b9))
+
+
+## v0.104.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: Parallel audits use an isolation recipe or a lock per shared resource
+  ([#1622](https://github.com/Gharib89/skills/pull/1622),
+  [`a1cc5ae`](https://github.com/Gharib89/skills/commit/a1cc5ae5206edce2b72d483d9bdfc06288c02d0d))
+
+
+## v0.103.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: The audit ledger, a Teardown line on Verification entries, and cleanup that reads
+  them ([#1618](https://github.com/Gharib89/skills/pull/1618),
+  [`358e98a`](https://github.com/Gharib89/skills/commit/358e98ae852726b637895e31c32082c5fa2a9382))
+
+
+## v0.102.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: Base-fresh --base measures an audit against the PR's own base
+  ([#1616](https://github.com/Gharib89/skills/pull/1616),
+  [`71b61f8`](https://github.com/Gharib89/skills/commit/71b61f8082a738a3a0a0104fc89afd45544e0710))
+
+
+## v0.101.0 (2026-12-08)
+
+### Features
+
+- **ship-run**: A report-only audit for a fork's PR, and an audit section in the verdict
+  ([#1615](https://github.com/Gharib89/skills/pull/1615),
+  [`f1d02a9`](https://github.com/Gharib89/skills/commit/f1d02a9242664f47994b24d365d75d9eeddd2057))
+
+
+## v0.100.0 (2026-12-08)
+
+### Features
+
+- **ship-run**: An audit run keeps its base fresh and tells a flaky suite from a break
+  ([#1613](https://github.com/Gharib89/skills/pull/1613),
+  [`d0b46a4`](https://github.com/Gharib89/skills/commit/d0b46a419d32bc8d78344cbfd079be7be6e25bcb))
+
+
+## v0.99.1 (2026-12-08)
+
+### Bug Fixes
+
+- **ship-run**: A triage branch for the same issue is never the run's
+  ([#1609](https://github.com/Gharib89/skills/pull/1609),
+  [`4a73077`](https://github.com/Gharib89/skills/commit/4a73077053fe23d8c551f130582cb46676f0f2d8))
+
+
+## v0.99.0 (2026-12-08)
+
+### Features
+
+- **ship-run**: /ship-run --audit <pr> takes a contributor PR through the merge
+  ([#1611](https://github.com/Gharib89/skills/pull/1611),
+  [`ac132a5`](https://github.com/Gharib89/skills/commit/ac132a58b19995e8d81da0dc75c3d7a3a5c5b249))
+
+
+## v0.98.0 (2026-12-08)
+
+### Features
+
+- **ship-run**: A mutating Reverted-fix line names the recorded mutant patch
+  ([#1605](https://github.com/Gharib89/skills/pull/1605),
+  [`bdb0540`](https://github.com/Gharib89/skills/commit/bdb0540d6cf3056155271a808d97e367d44e3e0f))
+
+
+## v0.97.0 (2026-12-08)
+
+### Features
+
+- **ship-run**: Run-file prove accepts a mutant patch when a refactor moves the subject
+  ([#1594](https://github.com/Gharib89/skills/pull/1594),
+  [`eb9bbb7`](https://github.com/Gharib89/skills/commit/eb9bbb7af01bddc9e0a4c70ca45b6d6cfadfe195))
+
+
+## v0.96.1 (2026-12-08)
+
+### Bug Fixes
+
+- **ship-run**: Base-fresh always advises merging the base in
+  ([#1592](https://github.com/Gharib89/skills/pull/1592),
+  [`a8839d7`](https://github.com/Gharib89/skills/commit/a8839d790425c575fd977cf89055a6401313b955))
+
+
+## v0.96.0 (2026-12-08)
+
+### Features
+
+- **ship-run**: Preflight drops a fallback reviewer the running account cannot use
+  ([#1591](https://github.com/Gharib89/skills/pull/1591),
+  [`b1035de`](https://github.com/Gharib89/skills/commit/b1035de056567650c7d92daf8cf2522be4a63f3f))
+
+
+## v0.95.1 (2026-12-07)
+
+### Bug Fixes
+
+- **ship-run**: Mechanics run on Windows and macOS Bash 3.2
+  ([#1590](https://github.com/Gharib89/skills/pull/1590),
+  [`a854813`](https://github.com/Gharib89/skills/commit/a854813d88d11f963cc0623c1d3d90bf9ce23726))
+
+
+## v0.95.0 (2026-12-05)
+
+### Features
+
+- **ship-run**: A run admits the super agent's merge-gate ruling where its profile names it
+  ([#1564](https://github.com/Gharib89/skills/pull/1564),
+  [`9d8f7d0`](https://github.com/Gharib89/skills/commit/9d8f7d0f8380bd7e6833a7529c88c198c6b6236d))
+
+
+## v0.94.1 (2026-12-05)
+
+### Bug Fixes
+
+- **ship-run**: A run-file call after a compaction waits for the Run file and reference re-reads
+  ([#1563](https://github.com/Gharib89/skills/pull/1563),
+  [`97a2ea0`](https://github.com/Gharib89/skills/commit/97a2ea0b25683c6576ff8cd404ff770de5e38e25))
+
+
+## v0.94.0 (2026-12-05)
+
+### Features
+
+- **ship-run**: A Codex run's record root is writable under the sandbox, and preflight refuses when
+  it is not ([#1560](https://github.com/Gharib89/skills/pull/1560),
+  [`7b2a61a`](https://github.com/Gharib89/skills/commit/7b2a61a2645b8fca3506d7bd7084af9d90454288))
+
+
+## v0.93.3 (2026-12-05)
+
+### Bug Fixes
+
+- **ship-run**: A Codex run waits on its subagents with wait_agent inside the turn
+  ([#1561](https://github.com/Gharib89/skills/pull/1561),
+  [`d020645`](https://github.com/Gharib89/skills/commit/d020645c251a5eeb2f689ac4df64a1e20fd88bb9))
+
+
+## v0.93.2 (2026-12-05)
+
+### Bug Fixes
+
+- **ship-run**: Azure DevOps comment creates read back after a failed post instead of reporting it
+  lost ([#1556](https://github.com/Gharib89/skills/pull/1556),
+  [`eceaea3`](https://github.com/Gharib89/skills/commit/eceaea3b4c022b6c33d2461fd044400fa3331714))
+
+
+## v0.93.1 (2026-12-05)
+
+### Chores
+
+- **standards**: A gate ties each mktemp under skills/ to its trap, and the shell standards state
+  the Git floor ([#1557](https://github.com/Gharib89/skills/pull/1557),
+  [`e964763`](https://github.com/Gharib89/skills/commit/e964763ea037bd91a32b09e590b5e3744e54b58c))
+
+
+## v0.93.0 (2026-12-05)
+
+### Features
+
+- **ship-run**: The review loop re-reads the PR body after each push and reads the host head through
+  poll-pr --sha ([#1558](https://github.com/Gharib89/skills/pull/1558),
+  [`7f9ceb6`](https://github.com/Gharib89/skills/commit/7f9ceb66f7756056945e5d8d4e43d55bc1ef2a09))
+
+
+## v0.92.2 (2026-12-05)
+
+### Chores
+
+- **live-run**: Ship-live-run proves Claude Code and Codex reach the same gates
+  ([#1554](https://github.com/Gharib89/skills/pull/1554),
+  [`e04de77`](https://github.com/Gharib89/skills/commit/e04de77805e096b7a63a27d91b7953ecc833962c))
+
+
+## v0.92.1 (2026-12-04)
+
+### Bug Fixes
+
+- **ship-run**: Preflight's skill repair line links .agents/skills and installs for both agents
+  ([#1555](https://github.com/Gharib89/skills/pull/1555),
+  [`0779ce7`](https://github.com/Gharib89/skills/commit/0779ce79f2567bb7f4d2f5e5dd1dc521bb64e6fe))
+
+
+## v0.92.0 (2026-12-04)
+
+### Features
+
+- **setup-skills**: Consumer repos install ship for Codex and get its merge-form guard hook
+  ([#1551](https://github.com/Gharib89/skills/pull/1551),
+  [`8f8461f`](https://github.com/Gharib89/skills/commit/8f8461ff1b553d886f90f26fa80f7a02a3dbad17))
+
+
+## v0.91.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: A resumed run re-enters through /ship-run <n> --resume
+  ([#1547](https://github.com/Gharib89/skills/pull/1547),
+  [`eecb03f`](https://github.com/Gharib89/skills/commit/eecb03f9725b07f968c5c451282b0ac6fdeafd35))
+
+
+## v0.90.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: Move code-review to 58af1d7 and setup-matt-pocock-skills to the same head
+  ([#1546](https://github.com/Gharib89/skills/pull/1546),
+  [`15a01bd`](https://github.com/Gharib89/skills/commit/15a01bd5e3656549b5bd862ab98afcc69f989835))
+
+
+## v0.89.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: A Codex run stops at the merge gate and checks its sandbox first
+  ([#1544](https://github.com/Gharib89/skills/pull/1544),
+  [`9cc9d7f`](https://github.com/Gharib89/skills/commit/9cc9d7f4f80aeb85f4aa007c3fb2fb2f51d47f9c))
+
+
+## v0.88.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: Ship-run prose names tools by role, enforced by the runtime map test
+  ([#1543](https://github.com/Gharib89/skills/pull/1543),
+  [`9570080`](https://github.com/Gharib89/skills/commit/9570080e2eb6d83f08751b009c20edd0c47c99d2))
+
+
+## v0.87.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: Ship-run installs for Codex and its merge-form guard runs there
+  ([#1542](https://github.com/Gharib89/skills/pull/1542),
+  [`1a913d0`](https://github.com/Gharib89/skills/commit/1a913d0e495cdfc1fd28dc3fee2f2000eb3b8276))
+
+
+## v0.86.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: Merge refusals carry their remedy, and the always-read prose keeps one copy per rule
+  ([#1539](https://github.com/Gharib89/skills/pull/1539),
+  [`03f2761`](https://github.com/Gharib89/skills/commit/03f2761bc7cdd5d32b5f6a9090240c6cf1e90130))
+
+
+## v0.85.0 (2026-12-03)
+
+### Features
+
+- **ship-run**: Runtime map and runtime detection in ship-run's scripts
+  ([#1535](https://github.com/Gharib89/skills/pull/1535),
+  [`644fe56`](https://github.com/Gharib89/skills/commit/644fe56554ca6e9c28a552ac2f50356ccea2d713))
+
+
+## v0.84.0 (2026-12-03)
+
+### Features
+
+- **ship-run**: A review round covers only the commit it reviewed, inside the call cap, under one
+  stop grammar ([#1531](https://github.com/Gharib89/skills/pull/1531),
+  [`4f1739c`](https://github.com/Gharib89/skills/commit/4f1739ccd265b83eb4f112f306bf673c41a53378))
+
+
 ## v0.83.0 (2026-12-03)
 
 ### Features
