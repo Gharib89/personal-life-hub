@@ -37,9 +37,13 @@
 # stdout: {pr, name, login, requested, readback[], requested_at}, plus `check`
 #         {exit, line} when the block has a Quota-check (`failed_open` true on
 #         a fail-open exit); a declined round prints requested false, readback
-#         [], requested_at null and `not_reviewed` "quota"
+#         [], requested_at null and `not_reviewed` "quota"; one the host's comments
+#         show the reviewer refusing this account prints the same with `not_reviewed`
+#         "unserved" and `unserved_reply`, the block's text it matched
 # exit: 0 requested and read back · 1 not read back (never-queued after one retry) · 2 usage ·
-#       3 the Quota-check declined the round (not reviewed: quota)
+#       3 the round was declined, nothing posted: the Quota-check (not reviewed: quota) or
+#       the host's recent comments, which show the reviewer refusing this account
+#       (not reviewed: unserved, from the block's `Unserved-reply:`)
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh" || { printf '{"error":"cannot source _lib.sh"}\n'; exit 2; }
 usage='usage: request-review <pr> --reviewer <name>'
@@ -69,14 +73,21 @@ if [ -n "$cmd" ]; then
   top=$(git rev-parse --show-toplevel) || ship_tooling "Quota-check runs from the checkout's top: not inside a git checkout"
   # A hung check must not hang phase 7, and GNU `timeout` is not on every host
   # (Bash 3.2 targets), so a background sleeper kills it past the limit: exit 143.
+  # mktemp-checked: its EXIT trap is reset below, after the rm -f that removes it
   out=$(mktemp) || ship_tooling "cannot write the check's output"
-  trap 'rm -f "$out"' EXIT
   (cd "$top" && exec bash -c "$cmd \"\$1\"" _ "$pr") >"$out" 2>/dev/null </dev/null &
   cpid=$!
-  (sleep "${SHIP_QUOTA_CHECK_SECONDS:-180}"; kill "$cpid" 2>/dev/null) >/dev/null 2>&1 &
+  # The watchdog traps TERM to end its own sleep, so `kill "$wpid"` stops both
+  # once the check has returned: a bare `(sleep; kill) &` dies without its sleep.
+  ( trap 'kill "$s" 2>/dev/null; exit 0' TERM
+    sleep "${SHIP_QUOTA_CHECK_SECONDS:-180}" & s=$!; wait "$s"
+    kill "$cpid" 2>/dev/null ) >/dev/null 2>&1 &
   wpid=$!
+  # Trapped only after both forks: a fork keeps an EXIT trap until it resets its
+  # traps, and a TERM in that window ran it, deleting $out before the read (#1409).
+  trap 'rm -f "$out"' EXIT
   wait "$cpid"; crc=$?
-  kill "$wpid" 2>/dev/null
+  kill "$wpid" 2>/dev/null; wait "$wpid" 2>/dev/null
   line=$(awk 'NF { l = $0 } END { print l }' "$out"); rm -f "$out"; trap - EXIT
   check=$(jq -cn --argjson c "$crc" --arg l "$line" \
     '{exit: $c, line: (if $l == "" then null else $l end)} + (if $c == 0 or $c == 1 then {} else {failed_open: true} end)')
@@ -88,6 +99,23 @@ if [ -n "$cmd" ]; then
 fi
 addcheck='. + (if $check == null then {} else {check: $check} end)'
 ship_load_host
+
+# The unserved check, after the quota check and before any post: a reviewer that
+# refused this account's last request, under 24h ago, in the host's recent
+# comments would refuse this one too, so nothing is posted (one read, no request).
+# No evidence, or a stale refusal, requests.
+# A block with no `Unserved-reply:` makes no host call here.
+unserved=
+# read-checked: $row is ship_reviewer_by_name's parsed block, and a failed jq here reads as no Unserved-reply, which only skips the check
+if jq -e '.unserved_reply != null' >/dev/null <<<"$row"; then
+  unserved=$(ship_reviewer_unserved "$(host_repo_recent_comments 2>/dev/null)" "$row" "$(host_identity 2>/dev/null)")
+fi
+if [ -n "$unserved" ]; then
+  jq -cn --argjson pr "$pr" --arg n "$name" --arg l "$login" --argjson check "$check" --arg u "$unserved" \
+    '{pr: $pr, name: $n, login: $l, requested: false, readback: [], requested_at: null, not_reviewed: "unserved", unserved_reply: $u}
+     | . + (if $check == null then {} else {check: $check} end)'
+  exit 3
+fi
 
 # The comment transport. One post, already verified by the adapter, so there is
 # no second attempt to make: a phrase that posted twice would draw two rounds.

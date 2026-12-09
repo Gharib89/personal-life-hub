@@ -5,7 +5,7 @@
 # Profile: presence, the fourteen headings in order, the Schema line, and the
 # Host cross-check. `ship_profile_path` carries which checkout it is read from,
 # and why.
-here=$(git rev-parse --show-toplevel)
+here=$(ship_project_root)
 profile=$(ship_profile_path)
 ship_skill="$SHIP_SCRIPTS/../SKILL.md"
 if [ ! -f "$profile" ]; then
@@ -47,7 +47,7 @@ else
     else reasons+=("profile invalid: $2: ${line#=} is not a whole number of $4, 1 or more${5:+ and at most $5}"); fi
   }
   reviewers_count self_review_cap "Self-review cap" 3 rounds
-  # At most 119: the background Bash call that times it runs 120 minutes at most.
+  # At most 119: the background shell call that times it runs 120 minutes at most.
   reviewers_count subagent_limit "Subagent limit" 30 minutes 119
 
   # The optional cloud-lane merge line, which `merge` reads as yes or no. Any
@@ -57,6 +57,16 @@ else
   case $line in
     '' | yes | no) ;;
     *) reasons+=("profile invalid: Sandbox merge: $line is not yes or no") ;;
+  esac
+
+  # Who may rule on a merge-gate hold (#1562): the owner alone where the line is
+  # absent, or the super agent as well. Any other word is refused rather than
+  # read as owner, so a typo cannot silently keep the delegation off.
+  line=$(ship_profile_line PR "Merge-gate ruler" "$profile")
+  case $line in
+    '') merge_gate_ruler='"owner"' ;;
+    owner | super-agent) merge_gate_ruler="\"$line\"" ;;
+    *) reasons+=("profile invalid: Merge-gate ruler: $line is not owner or super-agent") ;;
   esac
 
   # The reviewer blocks, through the one parser. Refused here rather than at
@@ -89,6 +99,17 @@ else
     else
       echo "warning: could not read the copilot_code_review ruleset; $copilot_name Trigger: $copilot_trigger is unchecked" >&2
     fi
+  fi
+  # A reviewer a comment triggers refuses an account it is not connected to, and
+  # the host's recent comments already hold that refusal: one read, no request.
+  # No evidence, or a host that cannot answer, warns of nothing.
+  if [ "$(jq -r '[.[] | select(.unserved_reply != null)] | length' <<<"$rows" 2>/dev/null)" -gt 0 ] 2>/dev/null \
+     && recent=$(host_repo_recent_comments); then
+    while IFS= read -r row; do
+      needle=$(ship_reviewer_unserved "$recent" "$row" "$me")
+      [ -z "$needle" ] || reviewer_warnings+=("$(jq -r --arg me "$me" --arg n "$needle" \
+        '"\(.name): unserved for \($me), the reply to its latest request was the refusal \"\($n)\"; the round is skipped"' <<<"$row")")
+    done < <(jq -c '.[] | select(.unserved_reply != null)' <<<"$rows")
   fi
   reviewers=$(jq -c --arg n "$copilot_name" --arg r "$review_on_push" \
     'map({name, review_on_push: (if .name == $n and ($r == "true" or $r == "false") then ($r == "true") else null end)})' <<<"$rows")

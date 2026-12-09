@@ -7,6 +7,42 @@ released version. See
 
 <!-- version list -->
 
+## v0.14.0 (2026-12-07)
+
+### Features
+
+- **setup-project**: Move setup-matt-pocock-skills to b2fb441
+  ([#1589](https://github.com/Gharib89/skills/pull/1589),
+  [`0ad3220`](https://github.com/Gharib89/skills/commit/0ad3220977ff231e1ce8364a1d4b68c8d87e47d5))
+
+
+## v0.13.0 (2026-12-06)
+
+### Features
+
+- **setup-project**: Move setup-matt-pocock-skills to f72828b
+  ([#1566](https://github.com/Gharib89/skills/pull/1566),
+  [`31bea86`](https://github.com/Gharib89/skills/commit/31bea86240aa2018d9174e0f2ac539c403da8149))
+
+
+## v0.12.0 (2026-12-04)
+
+### Features
+
+- **setup-skills**: Consumer repos install ship for Codex and get its merge-form guard hook
+  ([#1551](https://github.com/Gharib89/skills/pull/1551),
+  [`8f8461f`](https://github.com/Gharib89/skills/commit/8f8461ff1b553d886f90f26fa80f7a02a3dbad17))
+
+
+## v0.11.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: Move code-review to 58af1d7 and setup-matt-pocock-skills to the same head
+  ([#1546](https://github.com/Gharib89/skills/pull/1546),
+  [`15a01bd`](https://github.com/Gharib89/skills/commit/15a01bd5e3656549b5bd862ab98afcc69f989835))
+
+
 ## v0.10.0 (2026-11-30)
 
 ### Features

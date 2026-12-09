@@ -25,7 +25,8 @@ _pr_norm() {
     base_ref: (.targetRefName | ltrimstr("refs/heads/")), draft: (.isDraft // false),
     state: (if .status == "completed" then "merged" elif .status == "active" then "open" else "closed" end),
     mergeable: (if .mergeStatus == "conflicts" then "conflict" elif .mergeStatus == "succeeded" then "clean" else "unknown" end),
-    created_at: (.creationDate | if . == null then null else '"$_utc"' end)}'
+    created_at: (.creationDate | if . == null then null else '"$_utc"' end),
+    fork: (.forkSource | if . == null then null else {repo: (.repository.name // "a fork"), maintainer_edits: null} end)}'
 }
 host_pr_get() { azx repos pr show "${ORG[@]}" --id "$1" | _pr_norm "$(_pr_url "$1")"; }
 host_pr_for_branch() {
@@ -86,23 +87,31 @@ _utc='(sub("\\.[0-9]+"; "") | sub("\\+00:00$"; "Z"))'
 # no text at all, hence "".
 # `id` is the thread's own id, which is also what `poll-pr --full` names to
 # read this round whole; a vote has no thread, hence null there.
+# A thread is on the latest iteration when it compares against it, or, with no
+# iteration context (a PR-level thread), was published at or after it. An
+# iteration read that failed (id 0) puts no thread there: a failed read is never
+# a verdict, and an empty `created` would place every PR-level thread on head.
+_on_latest='($it.id > 0
+             and ((.pullRequestThreadContext.iterationContext.secondComparingIteration == $it.id)
+                  or (.pullRequestThreadContext == null
+                      and (.publishedDate | '"$_utc"') >= ($it.created | '"$_utc"'))))'
+# `commit_id` is the head the caller passed for a thread on the latest iteration,
+# the one commit the API ties a round to; any other thread names none.
 _review_row='(. as $r | {id: (.id | tostring), login: '"$_author_login"', state: "comment",
+              commit_id: (if '"$_on_latest"' then $sha else null end),
               submitted_at: (.publishedDate | '"$_utc"'),
               body: ((.comments[0].content // "") | clip($r.id))})'
 host_pr_reviews() { # <pr> <head_sha> [<full-ids-json>]
   local votes it raw rows
   votes=$(azx repos pr reviewer list "${ORG[@]}" --id "$1" | jq '[.[] | select(.vote != 0)
-      | {id: null, login: .uniqueName, state: (if .vote > 0 then "approved" else "changes" end), submitted_at: null, body: ""}]') || return 1
+      | {id: null, login: .uniqueName, state: (if .vote > 0 then "approved" else "changes" end), commit_id: null, submitted_at: null, body: ""}]') || return 1
   it=$(_latest_iteration "$1") || it='{"id":0,"created":""}'
   raw=$(_threads_raw "$1") || raw='{"value":[]}'
   # `all` is not deduped by login: --since asks whether ANY round landed after a
   # time, so collapsing a reviewer's rounds could keep only the stale one.
-  rows=$(jq --argjson it "$it" --argjson full "${3:-[]}" "$SHIP_REVIEW_CLIP"'[.value[] | select(.isDeleted != true)
+  rows=$(jq --argjson it "$it" --arg sha "$2" --argjson full "${3:-[]}" "$SHIP_REVIEW_CLIP"'[.value[] | select(.isDeleted != true)
       | select(.comments[0].commentType != "system")]
-    | {on_head: [.[] | select((.pullRequestThreadContext.iterationContext.secondComparingIteration == $it.id)
-                              or (.pullRequestThreadContext == null
-                                  and (.publishedDate | '"$_utc"') >= ($it.created | '"$_utc"')))
-                 | '"$_review_row"'] | unique_by(.login),
+    | {on_head: [.[] | select('"$_on_latest"') | '"$_review_row"'] | unique_by(.login),
        all: [.[] | '"$_review_row"']}' <<<"$raw") || rows='{"on_head":[],"all":[]}'
   jq -n --argjson v "$votes" --argjson r "$rows" \
     '{on_head: ($v + $r.on_head), all: ($v + $r.all), total: ($v + $r.on_head | length)}'
@@ -148,16 +157,45 @@ host_pr_request_review() { # <pr> <login>
 # Azure DevOps stamps request-review's `requested_at` off the wall clock and keeps
 # no event to read it back from, so there is no instant to give.
 host_pr_requested_at() { return 1; }
+# _ado_thread_create <pr> <payload-file> <body-file> [<path>]: post the thread
+# the payload holds and answer it, found again on a lost answer: the thread this
+# identity opened with this body (on <path>, when given) since the attempt
+# began, less SKEW. The host stamps publishedDate, so a local clock running
+# ahead would drop a thread that landed and the retry would post it twice.
+_ado_thread_create() {
+  local pr=$1 f=$2 file=$3 path=${4:-} start; start=$(( $(date -u +%s) - SKEW ))
+  _thread_post() { AZW_TRIES=1 invokew POST git pullRequestThreads 7.1 --route-parameters project="$SHIP_PROJECT" repositoryId="$SHIP_REPO" pullRequestId="$pr" --in-file "$f"; }
+  _thread_find() {
+    local me raw; me=$(host_identity) || return 1
+    raw=$(_threads_raw "$pr") || return 1
+    jq -e '.value | type == "array"' <<<"$raw" >/dev/null || return 1  # a read that answered nothing is no verdict
+    jq --arg me "$me" --arg p "$path" --rawfile b "$file" --argjson s "$start" "$SHIP_LOGIN_NORM"'
+      [.value[] | select(.comments[0].content == $b and ($p == "" or .threadContext.filePath == $p)
+        and ((.comments[0].publishedDate // empty) | '"$_utc"' | fromdateiso8601) >= $s
+        and ('"$_author_login"' // "" | norm) == ($me | norm))] | last | select(. != null)' <<<"$raw"
+  }
+  _ado_create_verify _thread_post _thread_find
+}
+# An active thread on a file line of the PR's current iteration (rightFile: the
+# source side). Azure DevOps places it on the iteration it holds when it lands,
+# so <head_sha> goes unused: the caller read it as that iteration's head.
+host_pr_thread_create() { # <pr> <head_sha> <path> <line> <body-file>
+  local pr=$1 path=/${3#/} line=$4 file=$5 f out; f=$(mktemp); trap 'rm -f "$f"; trap - RETURN' RETURN
+  jq -n --rawfile b "$file" --arg p "$path" --argjson l "$line" '{comments: [{parentCommentId: 0, content: $b, commentType: 1}],
+    status: "active", threadContext: {filePath: $p, rightFileStart: {line: $l, offset: 1}, rightFileEnd: {line: $l, offset: 1}}}' > "$f"
+  out=$(_ado_thread_create "$pr" "$f" "$file" "$path") || { printf '%s\n' "$out"; return 1; }
+  jq --arg u "$(_pr_url "$pr")" '{id: (.id | tostring), url: ($u + "?discussionId=" + (.id | tostring))}' <<<"$out"
+}
+
 # A closed thread: visible, and a comment-resolution policy reads it as settled.
 host_pr_comment() { # <pr> <body-file>
-  local f out; f=$(mktemp); trap 'rm -f "$f"; trap - RETURN' RETURN
-  jq -n --rawfile b "$2" '{comments: [{parentCommentId: 0, content: $b, commentType: 1}], status: "closed"}' > "$f"
-  out=$(AZW_TRIES=1 invokew POST git pullRequestThreads 7.1 --route-parameters project="$SHIP_PROJECT" repositoryId="$SHIP_REPO" pullRequestId="$1" --in-file "$f")
-  local rc=$?; rm -f "$f"; [ $rc -eq 0 ] || { printf '%s\n' "$out"; return 1; }
+  local pr=$1 file=$2 f out; f=$(mktemp); trap 'rm -f "$f"; trap - RETURN' RETURN
+  jq -n --rawfile b "$file" '{comments: [{parentCommentId: 0, content: $b, commentType: 1}], status: "closed"}' > "$f"
+  out=$(_ado_thread_create "$pr" "$f" "$file") || { printf '%s\n' "$out"; return 1; }
   # The comment's time comes off the POST response, so the window `poll-pr
   # --since` opens is bounded by the host's clock: a local clock running ahead
   # would strand the round. The thread's own publishedDate is the fallback.
-  jq --arg u "$(_pr_url "$1")" '{id: .id, url: ($u + "?discussionId=" + (.id | tostring)),
+  jq --arg u "$(_pr_url "$pr")" '{id: .id, url: ($u + "?discussionId=" + (.id | tostring)),
       created_at: ((.comments[0].publishedDate // .publishedDate) | if . then '"$_utc"' else null end)}' <<<"$out"
 }
 host_pr_set_body() { # <pr> <body-file>

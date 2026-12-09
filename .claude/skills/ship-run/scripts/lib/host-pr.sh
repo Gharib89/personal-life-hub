@@ -7,9 +7,13 @@
 #                                           means it has the link, which `open-pr --verify` reads.
 #   host_pr_create_cmd <head> <base> <title> <body-file> <issue> -> {command} one shell line, the
 #                                           host's create first, opening a non-draft PR when the
-#                                           agent runs it as its own Bash call (#1239). Reaches no
+#                                           agent runs it as its own shell call (#1239). Reaches no
 #                                           host; may write a payload beside <body-file>.
-#   host_pr_get <pr>                     -> {number,url,title,body,head_sha,head_ref,base_ref,draft,state,mergeable,created_at}
+#   host_pr_get <pr>                     -> {number,url,title,body,head_sha,head_ref,base_ref,draft,state,mergeable,created_at,fork}
+#                                           fork: null for a head branch in this repo, else
+#                                           {repo, maintainer_edits}: the head's repo, and whether
+#                                           its owner lets maintainers push there (null on Azure
+#                                           DevOps, which has no such setting)
 #   host_pr_for_branch <branch>          -> {number,state,head_sha} of the newest PR whose head branch is <branch>, or null
 #   host_pr_checks <pr> <head_sha>       -> [{name,status}]
 #                                           status: pending | success | failure.
@@ -32,8 +36,12 @@
 #                                           whose attempt is 1. Always non-zero on Azure DevOps.
 #   host_pr_reviews <pr> <head_sha> [<full-ids-json>]
 #                                        -> {on_head:[REVIEW],all:[REVIEW],total}
-#                                           REVIEW = {id,login,state,submitted_at,body}
+#                                           REVIEW = {id,login,state,commit_id,submitted_at,body}
 #                                           state: approved, changes or comment.
+#                                           commit_id: the commit the host says the round reviewed,
+#                                           null where it names none: every vote, and an Azure DevOps
+#                                           thread off the latest iteration (one on it carries
+#                                           <head_sha>).
 #                                           An Azure DevOps reviewer vote is a state rather than a
 #                                           written, timed round, so a vote's row carries id null,
 #                                           body "" and submitted_at null.
@@ -143,7 +151,8 @@
 #                                           where there is none; always, on Azure DevOps, which
 #                                           records no request to read back.
 #   host_pr_comment <pr> <body-file>     -> {id,url,created_at}
-#                                           (fails with {status})
+#                                           (fails with {status}; on Azure DevOps a read-back
+#                                           that itself failed adds detail: "unavailable")
 #                                           id: the comment's id on GitHub, the thread's id on
 #                                           Azure DevOps, where a PR comment is a thread of its own.
 #                                           created_at: the host's own creation time for the
@@ -156,8 +165,16 @@
 #   host_pr_set_body <pr> <body-file>    (fails with {status})
 #   host_pr_set_title <pr> <title>       (fails with {status})
 #   host_pr_reply_thread <pr> <thread> <body-file> -> {replied,url}
-#                                           (fails with {status})
+#                                           (fails with {status}; on Azure DevOps a read-back
+#                                           that itself failed adds detail: "unavailable")
 #                                           A reply inside the thread, leaving its status alone.
+#   host_pr_thread_create <pr> <head_sha> <path> <line> <body-file> -> {id,url}
+#                                           (fails with {status}) opens one review thread on
+#                                           <line> of <path> as <head_sha> has it; id is the
+#                                           thread id host_pr_threads answers, so a reply and a
+#                                           resolve reach it; Azure DevOps ignores
+#                                           <head_sha> and places it on the PR's
+#                                           current iteration
 #   host_pr_resolve_thread <pr> <thread> -> {resolved}
 #                                           A failure may print {resolved,detail}, resolved false,
 #                                           which resolve-thread reports as its error ("no such thread").

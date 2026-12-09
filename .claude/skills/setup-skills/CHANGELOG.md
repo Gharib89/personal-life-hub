@@ -7,6 +7,123 @@ released version. See
 
 <!-- version list -->
 
+## v0.48.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: Show a Verification's screenshots in the PR body
+  ([#1623](https://github.com/Gharib89/skills/pull/1623),
+  [`e30d9ac`](https://github.com/Gharib89/skills/commit/e30d9ac46e2af6620ee9b7ce056177f5894621b9))
+
+
+## v0.47.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: Parallel audits use an isolation recipe or a lock per shared resource
+  ([#1622](https://github.com/Gharib89/skills/pull/1622),
+  [`a1cc5ae`](https://github.com/Gharib89/skills/commit/a1cc5ae5206edce2b72d483d9bdfc06288c02d0d))
+
+
+## v0.46.0 (2026-12-09)
+
+### Features
+
+- **setup-skills**: Pin zizmor 1.33.1 and suppress its dangerous-triggers finding on the review
+  workflow ([#1621](https://github.com/Gharib89/skills/pull/1621),
+  [`050dc14`](https://github.com/Gharib89/skills/commit/050dc14faa52bb51941bd834387abe059555fab7))
+
+
+## v0.45.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: The audit ledger, a Teardown line on Verification entries, and cleanup that reads
+  them ([#1618](https://github.com/Gharib89/skills/pull/1618),
+  [`358e98a`](https://github.com/Gharib89/skills/commit/358e98ae852726b637895e31c32082c5fa2a9382))
+
+
+## v0.44.0 (2026-12-08)
+
+### Features
+
+- **setup-harness**: --local installs a go install tool from its checksummed release on a host
+  without Go ([#1606](https://github.com/Gharib89/skills/pull/1606),
+  [`6a94826`](https://github.com/Gharib89/skills/commit/6a948265e4a4faba297f29f190cd44d7c3fbb839))
+
+
+## v0.43.0 (2026-12-08)
+
+### Features
+
+- **ship-run**: Preflight drops a fallback reviewer the running account cannot use
+  ([#1591](https://github.com/Gharib89/skills/pull/1591),
+  [`b1035de`](https://github.com/Gharib89/skills/commit/b1035de056567650c7d92daf8cf2522be4a63f3f))
+
+
+## v0.42.1 (2026-12-07)
+
+### Bug Fixes
+
+- **ship-run**: Mechanics run on Windows and macOS Bash 3.2
+  ([#1590](https://github.com/Gharib89/skills/pull/1590),
+  [`a854813`](https://github.com/Gharib89/skills/commit/a854813d88d11f963cc0623c1d3d90bf9ce23726))
+
+
+## v0.42.0 (2026-12-06)
+
+### Features
+
+- **setup-harness**: Wire the detected secrets scanner as a staged-changes commit hook
+  ([#1568](https://github.com/Gharib89/skills/pull/1568),
+  [`33e7b65`](https://github.com/Gharib89/skills/commit/33e7b65d2ea519a2ffded2c6c5e67a3289146bfb))
+
+
+## v0.41.0 (2026-12-05)
+
+### Features
+
+- **ship-run**: A run admits the super agent's merge-gate ruling where its profile names it
+  ([#1564](https://github.com/Gharib89/skills/pull/1564),
+  [`9d8f7d0`](https://github.com/Gharib89/skills/commit/9d8f7d0f8380bd7e6833a7529c88c198c6b6236d))
+
+
+## v0.40.0 (2026-12-05)
+
+### Features
+
+- **ship-run**: A Codex run's record root is writable under the sandbox, and preflight refuses when
+  it is not ([#1560](https://github.com/Gharib89/skills/pull/1560),
+  [`7b2a61a`](https://github.com/Gharib89/skills/commit/7b2a61a2645b8fca3506d7bd7084af9d90454288))
+
+
+## v0.39.0 (2026-12-04)
+
+### Features
+
+- **setup-skills**: Consumer repos install ship for Codex and get its merge-form guard hook
+  ([#1551](https://github.com/Gharib89/skills/pull/1551),
+  [`8f8461f`](https://github.com/Gharib89/skills/commit/8f8461ff1b553d886f90f26fa80f7a02a3dbad17))
+
+
+## v0.38.0 (2026-12-04)
+
+### Features
+
+- **ship-run**: Move code-review to 58af1d7 and setup-matt-pocock-skills to the same head
+  ([#1546](https://github.com/Gharib89/skills/pull/1546),
+  [`15a01bd`](https://github.com/Gharib89/skills/commit/15a01bd5e3656549b5bd862ab98afcc69f989835))
+
+
+## v0.37.0 (2026-12-03)
+
+### Features
+
+- **ship-run**: A review round covers only the commit it reviewed, inside the call cap, under one
+  stop grammar ([#1531](https://github.com/Gharib89/skills/pull/1531),
+  [`4f1739c`](https://github.com/Gharib89/skills/commit/4f1739ccd265b83eb4f112f306bf673c41a53378))
+
+
 ## v0.36.0 (2026-12-03)
 
 ### Features
