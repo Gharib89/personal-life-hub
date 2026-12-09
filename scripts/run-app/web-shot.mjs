@@ -1,6 +1,7 @@
 // Signs a throwaway User up on the local Supabase, signs in on the web app,
-// waits for the dashboard and saves a screenshot. Run from the repo root
-// (it resolves Playwright from there): node <skill>/web-shot.mjs out.png
+// waits for the dashboard and saves a screenshot. Run it as
+// `scripts/run-app/driver.sh web-shot out.png`: the driver runs it from the
+// chosen checkout's root, where createRequire finds @playwright/test.
 import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 

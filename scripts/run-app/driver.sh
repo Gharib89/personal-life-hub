@@ -158,6 +158,11 @@ cmd_down() { # Docker (Supabase, PowerSync) and the emulator stay up: other sess
   say "stopped"
 }
 
+usage() {
+  sed -n '2,5p' "$0"
+  echo 'commands: checkout [ref] | stack [--migrate] | backend [--fixed-clock ISO] | metro | web-shot [out.png] | android [avd] | up [ref] | status | down'
+}
+
 case "${1:-help}" in
   checkout) shift; cmd_checkout "$@" ;;
   stack) shift; cmd_stack "$@" ;;
@@ -168,5 +173,6 @@ case "${1:-help}" in
   up) shift; cmd_checkout "${1:-}"; cmd_stack; cmd_backend; cmd_metro ;;
   status) cmd_status ;;
   down) cmd_down ;;
-  *) sed -n '2,5p' "$0"; echo 'commands: checkout [ref] | stack [--migrate] | backend [--fixed-clock ISO] | metro | web-shot [out.png] | android [avd] | up [ref] | status | down' ;;
+  help|-h|--help) usage ;;
+  *) usage >&2; die "unknown command: $1" ;;
 esac
