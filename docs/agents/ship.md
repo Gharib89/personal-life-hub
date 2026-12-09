@@ -77,7 +77,7 @@ docs/contributing/coding-standards.md
 
 ### web-e2e
 
-Proves: the web app signs in through the local Supabase Auth, syncs through the local PowerSync service and the backend, and renders Preferences, end to end in Chromium
+Proves: the web app signs in through the local Supabase Auth, syncs through the local PowerSync service and the backend, and renders Preferences, end to end in Chromium at desktop size and at two phone sizes (iPhone and Pixel profiles, still Chromium)
 Applies when: the change touches what the browser flow runs through: app screens, navigation or the sync client in apps/app, the backend's /v1 routes or auth, PowerSync sync rules or service config, the local Supabase config or a migration, the app's Expo build config (app.json, metro.config.js), the root scripts that start the stack, or a bump of a package the app or backend depends on
 Run: pnpm e2e
 Needs: Supabase local (`pnpm exec supabase status` exits 0; start it with `pnpm db:start`), PowerSync local (`curl -fs http://127.0.0.1:8080/probes/liveness`; start it with `pnpm sync:start`), Chromium (`pnpm exec playwright install chromium`)
@@ -86,6 +86,7 @@ Also proven by CI: None.
 Claims to probe: PowerSync sync-rule and client API shapes, and Supabase Auth session behaviour, against the installed majors before building on them
 Timebox: 15 minutes
 Paths: apps/**, e2e/**, powersync/**, supabase/**, package.json, pnpm-lock.yaml, pnpm-workspace.yaml
+Screenshots: the signed-in app's screens the specs reach, at desktop size (`chromium-`) and phone size (`iphone-`, `pixel-`)
 
 CI's `web-e2e` job also runs this on a PR, as `## CI` says. `Also proven by CI:` stays `None.` because ship defers a verification only to a leg, and `web-e2e` is not one.
 

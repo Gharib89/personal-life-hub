@@ -47,7 +47,7 @@ pnpm test            # backend tests (against a throwaway database on the local 
 pnpm typecheck       # backend and app
 pnpm --filter @hub/app lint:boundaries   # the app's import rules (ADR 0013)
 pnpm --filter @hub/app lint              # only core/api calls fetch
-pnpm e2e             # web E2E: needs db:start and sync:start; starts the backend on a fixed Clock and the web app
+pnpm e2e             # web E2E at desktop and phone size: needs db:start and sync:start; starts the backend on a fixed Clock and the web app
 node scripts/br-coverage.mts             # business rules of the phase in progress with no test carrying their id
 ```
 
