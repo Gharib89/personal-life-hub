@@ -117,17 +117,17 @@ export function convert(
 
 /**
  * The amount the converter's field holds: a non-negative number in Latin or Arabic-Indic digits, with `.`,
- * `,` or `٫` as its decimal mark; null for an empty field or anything else. Commas (or `٬`) that split the
- * whole part into groups of three are thousands separators, so `1,000` is a thousand, not one.
+ * `,` or `٫` as its decimal mark; null for an empty field or anything else. Commas that split a whole part
+ * not starting with 0 into groups of three are thousands separators, so `1,000` is a thousand, not one;
+ * `٬` is only ever a thousands separator.
  */
 export function parseAmount(text: string): number | null {
   const latin = text
     .trim()
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/٬/g, ',')
     .replace(/٫/, '.');
-  const plain = /^\d{1,3}(,\d{3})+(\.\d+)?$/.test(latin)
-    ? latin.replace(/,/g, '')
+  const plain = /^[1-9]\d{0,2}([,٬]\d{3})+(\.\d+)?$/.test(latin)
+    ? latin.replace(/[,٬]/g, '')
     : latin.replace(',', '.');
   return /^\d+(\.\d+)?$/.test(plain) ? Number(plain) : null;
 }

@@ -127,7 +127,9 @@ describe('parseAmount', () => {
     expect(parseAmount('1,000')).toBe(1000);
     expect(parseAmount('1,234,567.5')).toBe(1234567.5);
     expect(parseAmount('١٬٠٠٠')).toBe(1000);
-    for (const text of ['', '  ', 'abc', '1e3', '-5', '1.2.3', '1,00,0'])
+    expect(parseAmount('١٬٠٠٠٫٥')).toBe(1000.5);
+    expect(parseAmount('0,500')).toBe(0.5);
+    for (const text of ['', '  ', 'abc', '1e3', '-5', '1.2.3', '1٬5'])
       expect(parseAmount(text)).toBeNull();
   });
 });
