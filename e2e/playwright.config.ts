@@ -15,6 +15,9 @@ export default defineConfig({
   // Both resolve against this folder, where .gitignore and the CI artifact expect them.
   outputDir: 'test-results',
   forbidOnly: !!process.env.CI,
+  // Three at once, the load the suite ran at before the phone projects tripled its tests: more parallel load
+  // exposes a race in the Tasks spec, a dropped tap on a view tab or list chip (#160).
+  workers: 3,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI
     ? [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]]
@@ -24,7 +27,16 @@ export default defineConfig({
     timezoneId: 'Africa/Cairo',
     trace: 'retain-on-failure',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  // The phone projects render the same Expo web build at phone size (react-native-web, not the native app).
+  // The iPhone profile runs on Chromium, the one browser CI installs: its own default is WebKit.
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    {
+      name: 'iphone',
+      use: { ...devices['iPhone 17'], browserName: 'chromium' },
+    },
+    { name: 'pixel', use: { ...devices['Pixel 9'] } },
+  ],
   webServer: [
     {
       // Never an already-running backend: it may be on the system Clock.

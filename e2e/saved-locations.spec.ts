@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { SUPABASE_KEY, SUPABASE_URL } from './playwright.config';
+import { shot } from './shot';
 
 test('a new account adds a Saved Location by search, which becomes the Default Location', async ({
   page,
@@ -45,7 +46,7 @@ test('a new account adds a Saved Location by search, which becomes the Default L
   await page.getByTestId('set-location-weather-button').click();
 
   await page.getByLabel('Search for a place').fill('Sheikh Zayed');
-  await page.getByTestId('search').click();
+  await page.getByTestId('search-place').click();
   await page.getByTestId('result-0').click();
   await page.getByLabel('Name').fill('Work');
   await page.getByTestId('save-location').click();
@@ -58,6 +59,7 @@ test('a new account adds a Saved Location by search, which becomes the Default L
   await expect(page.getByTestId('location-Work')).toContainText('Default', {
     timeout: 30_000,
   });
+  await shot(page, 'locations');
 
   await page.getByTestId('back').click();
   await expect(page.getByTestId('module-weather')).toBeVisible();
