@@ -16,6 +16,7 @@ import {
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAnnounce } from '../lib/announce';
 import { InverseSurface, useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Icon } from './Icon';
@@ -46,9 +47,11 @@ export function Toast({
   onFocus?: (focused: boolean) => void;
 }) {
   const { colors, space, radius, control, elevation } = useTheme();
+  useAnnounce(message);
   return (
     <View
       role="alert"
+      aria-live="assertive"
       onPointerEnter={() => onHover?.(true)}
       onPointerLeave={() => onHover?.(false)}
       style={{

@@ -2,9 +2,16 @@
 import { act, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { AccessibilityInfo, Animated, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Button, Field, SaveStatus, ToastProvider, useToast } from '../index';
+import {
+  Button,
+  Field,
+  SaveStatus,
+  Toast,
+  ToastProvider,
+  useToast,
+} from '../index';
 import type { ToastInput } from '../index';
 import { motion, palettes } from '../tokens';
 import { rnWebColour } from './rn-web';
@@ -372,5 +379,60 @@ describe('the save error pattern', () => {
     );
     expect(save).toHaveBeenCalledTimes(2);
     expect(root.querySelector('[role="status"]')?.textContent).toBe('Saved');
+  });
+});
+
+describe('announcements', () => {
+  // The web and Android read the live regions; VoiceOver on iOS reads neither, so iOS is told outright.
+  const onIos = () => {
+    const os = Platform.OS;
+    Object.assign(Platform, { OS: 'ios' });
+    return () => Object.assign(Platform, { OS: os });
+  };
+
+  it('marks the Toast and the field error assertive, and the save status polite', async () => {
+    const root = await render(
+      <>
+        <Toast message="Couldn't save" />
+        <Field label="Email" error="Enter an email address" />
+        <SaveStatus state="saved" />
+      </>,
+    );
+    const live = [...root.querySelectorAll('[aria-live]')].map((el) => [
+      el.getAttribute('role'),
+      el.getAttribute('aria-live'),
+    ]);
+    expect(live).toEqual([
+      ['alert', 'assertive'],
+      ['alert', 'assertive'],
+      ['status', 'polite'],
+    ]);
+  });
+
+  it('announces each message on iOS as it appears or changes', async () => {
+    const restore = onIos();
+    const announce = vi.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    try {
+      await render(
+        <>
+          <Toast message="Couldn't save" />
+          <Field label="Email" error="Enter an email address" />
+          <SaveStatus state="saved" />
+        </>,
+      );
+      expect(announce.mock.calls).toEqual([
+        ["Couldn't save"],
+        ['Enter an email address'],
+        ['Saved'],
+      ]);
+    } finally {
+      restore();
+    }
+  });
+
+  it('announces nothing on the web, where the live regions speak', async () => {
+    const announce = vi.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await render(<Toast message="Couldn't save" />);
+    expect(announce).not.toHaveBeenCalled();
   });
 });

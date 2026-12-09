@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { useI18n } from '../../i18n';
+import { useAnnounce } from '../lib/announce';
 import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
@@ -17,15 +18,18 @@ export function SaveStatus(
   const { space } = useTheme();
   const { t } = useI18n();
   const look = LOOKS[props.state];
+  const label = t(look.label);
+  useAnnounce(label);
   return (
     // A status in both states, so a retry's change from "Not saved" to "Saved" is announced.
     <View
       role="status"
+      aria-live="polite"
       style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
     >
       <Icon name={look.icon} tone={look.tone} />
       <Text variant="caption" weight="medium" tone={look.tone}>
-        {t(look.label)}
+        {label}
       </Text>
       {props.state === 'failed' ? (
         <Button

@@ -2,6 +2,7 @@ import { useId } from 'react';
 import type { ReactNode } from 'react';
 import { TextInput, View } from 'react-native';
 import type { TextInputProps } from 'react-native';
+import { useAnnounce } from '../lib/announce';
 import { useFocusRing } from '../lib/focus';
 import { fontFamily, useTheme } from '../lib/theme';
 import { Icon } from './Icon';
@@ -42,6 +43,7 @@ export function Field({
   const { colors, space, radius, typeScale, control } = useTheme();
   const { handlers, ring } = useFocusRing();
   const errorId = useId();
+  useAnnounce(error);
   return (
     <Labelled label={label}>
       <View
@@ -101,6 +103,7 @@ export function Field({
         <View
           nativeID={errorId}
           role="alert"
+          aria-live="assertive"
           style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
         >
           <Icon name="alert" tone="danger" />
