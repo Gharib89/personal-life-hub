@@ -9,6 +9,8 @@ import { FixedClock } from './clock/adapters/fixed-clock.ts';
 import { SystemClock } from './clock/adapters/system-clock.ts';
 import { loadConfig } from './config.ts';
 import { createJobs } from './jobs.ts';
+import { createExchangeRateApi } from './rates/adapters/exchange-rate-api.ts';
+import { registerRatesFetch } from './rates/fetch.ts';
 
 const config = loadConfig(process.env);
 
@@ -26,6 +28,7 @@ await boss.start();
 // With a fixed Clock jobs run only through POST /test/clock/advance.
 const jobs = createJobs({ boss, clock, deferred: !fixedClock });
 await registerAiLapse(jobs, pool, clock);
+await registerRatesFetch(jobs, pool, clock, createExchangeRateApi());
 if (!fixedClock) await jobs.startWorkers();
 
 const verifier = createJwtVerifier({

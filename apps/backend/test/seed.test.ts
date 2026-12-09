@@ -40,6 +40,7 @@ afterEach(async () => {
   await pool.query('delete from calendars');
   await pool.query('delete from preferences');
   await pool.query('delete from users');
+  await pool.query('delete from rate_snapshots');
 });
 
 async function rows(sql: string, params: unknown[] = []) {
@@ -85,6 +86,43 @@ describe('seed', () => {
       'Tasks',
       'Work',
     ]);
+  });
+
+  it("backfills 30 days of rate snapshots ending on the Clock's day, each stale 26 hours after its retrieval, and keeps any already stored", async () => {
+    await pool.query(
+      `insert into rate_snapshots (id, day, base, rates, retrieved_at, stale_after)
+       values ($1, '2026-12-03', 'USD', '{"USD": 1, "EGP": 50}', $2, $2)`,
+      [randomUUID(), START],
+    );
+    await seed(pool, clock);
+
+    const snaps = await rows(
+      `select to_char(day, 'YYYY-MM-DD') as day, base, rates, retrieved_at, stale_after
+         from rate_snapshots order by day`,
+    );
+    expect(snaps).toHaveLength(30);
+    expect(snaps[0].day).toBe('2026-11-04');
+    expect(snaps.at(-1)).toMatchObject({
+      day: '2026-12-03',
+      rates: { USD: 1, EGP: 50 },
+    });
+    const first = snaps[0];
+    expect(first.base).toBe('USD');
+    expect(first.retrieved_at.toISOString()).toBe('2026-11-04T07:00:00.000Z');
+    expect(first.stale_after.toISOString()).toBe('2026-11-05T09:00:00.000Z');
+    for (const code of ['USD', 'EGP', 'EUR', 'GBP', 'SAR'])
+      expect(first.rates[code]).toBeGreaterThan(0);
+    // History moves day to day.
+    expect(snaps[1].rates.EGP).not.toBe(first.rates.EGP);
+  });
+
+  it("follows USD, EUR, GBP and SAR on the persona's Rates Watchlist", async () => {
+    await seed(pool, clock);
+    const [rates] = await rows(
+      "select settings from modules where user_id = $1 and module = 'rates'",
+      [PERSONA.id],
+    );
+    expect(rates.settings).toEqual({ watchlist: ['USD', 'EUR', 'GBP', 'SAR'] });
   });
 
   it('adds Task Lists Home and Work with 8 Tasks: 2 overdue, 3 due today, 1 Recurring, 1 with Subtasks', async () => {
