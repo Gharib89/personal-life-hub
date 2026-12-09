@@ -104,6 +104,17 @@ const layouts = new Table(
   { trackPrevious: { columns: ['version'] } },
 );
 
+// One row per UTC day, the same on every device and never written here: `day` is YYYY-MM-DD,
+// `rates` the day's table as JSON text (units of each currency one `base` buys), and
+// `retrieved_at` and `stale_after` instants as PowerSync writes them, `YYYY-MM-DD hh:mm:ss.sssZ`.
+const rate_snapshots = new Table({
+  day: column.text,
+  base: column.text,
+  rates: column.text,
+  retrieved_at: column.text,
+  stale_after: column.text,
+});
+
 const folders = new Table(
   {
     user_id: column.text,
@@ -165,6 +176,7 @@ export const AppSchema = new Schema({
   subtasks,
   modules,
   layouts,
+  rate_snapshots,
   folders,
   notes,
   attachments,
@@ -177,6 +189,7 @@ export type TaskRecord = Database['tasks'];
 export type SubtaskRecord = Database['subtasks'];
 export type ModuleRecord = Database['modules'];
 export type LayoutRecord = Database['layouts'];
+export type RateSnapshotRecord = Database['rate_snapshots'];
 export type FolderRecord = Database['folders'];
 export type NoteRecord = Database['notes'];
 export type SavedLocationRecord = Database['saved_locations'];

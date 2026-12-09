@@ -1,6 +1,7 @@
 # PowerSync sync config: what each signed-in device downloads.
 # A User sees only their own rows; auth.user_id() is the JWT `sub`, which is
-# the hub's user id (users.id).
+# the hub's user id (users.id). Rate snapshots belong to no User, so every
+# device downloads the same ones.
 config:
   edition: 3
 
@@ -21,3 +22,6 @@ streams:
       - SELECT * FROM modules WHERE user_id = auth.user_id()
       - SELECT * FROM layouts WHERE user_id = auth.user_id()
       - SELECT * FROM saved_locations WHERE user_id = auth.user_id()
+  rates:
+    auto_subscribe: true
+    query: SELECT * FROM rate_snapshots

@@ -115,6 +115,7 @@ export const MODULES = [
   'notes',
   'weather',
   'prayer_times',
+  'rates',
 ] as const;
 
 /** The platforms that each have a Layout (GLOSSARY: Layout). */

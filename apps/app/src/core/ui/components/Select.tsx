@@ -1,88 +1,172 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import type { Role } from 'react-native';
 import { useFocusRing } from '../lib/focus';
-import { useTheme } from '../lib/theme';
+import { fontFamily, useTheme } from '../lib/theme';
 import { Labelled } from './Field';
 import { Icon } from './Icon';
+import { Sheet } from './Sheet';
 import { Text } from './Text';
 
-export type Option = { value: string; label: string };
+/** `short`, when given, is what the closed field shows, where the full label would not fit. */
+export type Option = { value: string; label: string; short?: string };
 
-/** Picks one of `options`. The list opens below the field; the selected option carries a check. */
+/**
+ * Picks one of `options`. The list opens below the field; the selected option carries a check. With `search`,
+ * for long lists such as currencies, the options open instead in a sheet that starts with a search field and
+ * narrows to the options whose label contains its text; the sheet rises above the keyboard, where a list
+ * inside a Module's frame would be cut off or covered. `labelHidden` drops the caption where the context
+ * already says what the field is; the label stays its accessible name and the sheet's title.
+ */
 export function Select({
   label,
+  labelHidden,
+  search,
   value,
   options,
   onChange,
   testID,
 }: {
   label: string;
+  labelHidden?: boolean;
+  search?: { label: string; close: string };
   value: string;
   options: Option[];
   onChange: (value: string) => void;
   testID?: string;
 }) {
-  const { colors, space, radius, control } = useTheme();
+  const { colors, space, radius, typeScale, control } = useTheme();
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState('');
   const { handlers, ring } = useFocusRing();
   const current = options.find((o) => o.value === value);
+  const needle = query.trim().toLowerCase();
+  const shown = needle
+    ? options.filter((o) => o.label.toLowerCase().includes(needle))
+    : options;
   const frame = {
     backgroundColor: colors.surface,
     borderWidth: control.hairline,
     borderRadius: radius.md,
   };
-  return (
-    <Labelled label={label}>
-      <Pressable
-        testID={testID}
-        role="combobox"
-        aria-expanded={open}
-        aria-label={label}
-        onPress={() => setOpen(!open)}
-        {...handlers}
+  // The padding leaves room for a focused option's outline, which the clipped corners would cut off.
+  const listPadding = control.focusWidth + control.focusOffset;
+  const toggle = () => {
+    setQuery('');
+    setOpen(!open);
+  };
+  const field = (
+    <Pressable
+      testID={testID}
+      role="combobox"
+      aria-expanded={open}
+      aria-label={label}
+      onPress={toggle}
+      {...handlers}
+      style={{
+        ...frame,
+        borderColor: open ? colors.accent : colors.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        minHeight: control.height,
+        minWidth: control.height,
+        ...ring,
+      }}
+    >
+      <Text numberOfLines={1} style={{ flexShrink: 1 }}>
+        {current?.short ?? current?.label ?? value}
+      </Text>
+      <Icon name="chevronDown" tone="textMuted" />
+    </Pressable>
+  );
+  const rows = shown.map((o) => (
+    <SelectOption
+      key={o.value}
+      option={o}
+      selected={o.value === value}
+      testID={testID ? `${testID}-option-${o.value}` : undefined}
+      onPress={() => {
+        setOpen(false);
+        onChange(o.value);
+      }}
+    />
+  ));
+  // ARIA allows an option only inside a listbox. React Native's Role type omits listbox; react-native-web
+  // passes it through to the DOM.
+  const listbox = 'listbox' as Role;
+
+  const list = search ? (
+    <Sheet
+      visible={open}
+      title={label}
+      closeLabel={search.close}
+      onClose={() => setOpen(false)}
+    >
+      <View
         style={{
           ...frame,
-          borderColor: open ? colors.accent : colors.border,
+          borderColor: colors.border,
           flexDirection: 'row',
           alignItems: 'center',
-          justifyContent: 'space-between',
+          gap: space.sm,
           paddingHorizontal: space.md,
-          minHeight: control.height,
-          minWidth: control.height,
-          ...ring,
         }}
       >
-        <Text>{current?.label ?? value}</Text>
-        <Icon name="chevronDown" tone="textMuted" />
-      </Pressable>
-      {open ? (
-        <View
-          // ARIA allows an option only inside a listbox. React Native's Role type omits listbox; react-native-web
-          // passes it through to the DOM.
-          role={'listbox' as Role}
-          // The padding leaves room for a focused option's outline, which the clipped corners would cut off.
+        <Icon name="search" tone="textMuted" />
+        <TextInput
+          testID={testID ? `${testID}-search` : undefined}
+          accessibilityLabel={search.label}
+          placeholder={search.label}
+          placeholderTextColor={colors.textMuted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          value={query}
+          onChangeText={setQuery}
           style={{
-            ...frame,
-            borderColor: colors.border,
-            overflow: 'hidden',
-            padding: control.focusWidth + control.focusOffset,
+            flex: 1,
+            fontFamily: fontFamily('regular', query),
+            fontSize: typeScale.body.fontSize,
+            color: colors.text,
+            paddingVertical: space.sm,
+            textAlign: 'auto',
           }}
-        >
-          {options.map((o) => (
-            <SelectOption
-              key={o.value}
-              option={o}
-              selected={o.value === value}
-              testID={testID ? `${testID}-option-${o.value}` : undefined}
-              onPress={() => {
-                setOpen(false);
-                onChange(o.value);
-              }}
-            />
-          ))}
-        </View>
-      ) : null}
+        />
+      </View>
+      <ScrollView
+        role={listbox}
+        style={{ maxHeight: control.selectListMaxHeight }}
+        contentContainerStyle={{ padding: listPadding }}
+        keyboardShouldPersistTaps="handled"
+      >
+        {rows}
+      </ScrollView>
+    </Sheet>
+  ) : open ? (
+    <View
+      role={listbox}
+      style={{
+        ...frame,
+        borderColor: colors.border,
+        overflow: 'hidden',
+        padding: listPadding,
+      }}
+    >
+      {rows}
+    </View>
+  ) : null;
+
+  return labelHidden ? (
+    <View style={{ gap: space.xs }}>
+      {field}
+      {list}
+    </View>
+  ) : (
+    <Labelled label={label}>
+      {field}
+      {list}
     </Labelled>
   );
 }

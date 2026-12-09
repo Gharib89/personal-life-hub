@@ -226,6 +226,10 @@ _Avoid_: Buffer, travel time
 The currencies and metals the **User** follows, each shown in the User's base currency with the time it was retrieved.
 _Avoid_: Portfolio, favourites
 
+**Rate Snapshot**:
+One day's exchange rates as the hub retrieved them, kept as the hub's own history and the same for every **User**. Each value it gives carries its retrieval time and is stale 26 hours after it.
+_Avoid_: Quote, feed
+
 **Rate Alert**:
 A threshold the **User** sets on one **Watchlist** entry. Crossing it sends one **Notification**, worded as data and never as advice; crossing back re-arms it. Its Notification is never **Critical**.
 _Avoid_: Price alert, trigger

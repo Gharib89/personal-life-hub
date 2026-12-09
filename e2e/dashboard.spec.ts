@@ -49,13 +49,14 @@ test('a second web device shows the Layout the first one arranged (BR-02)', asyn
     'notes',
     'weather',
     'prayer_times',
+    'rates',
   ]);
 
   await first.getByTestId('arrange').click();
   await first.getByTestId('later-calendar').click();
   await first.getByTestId('hide-notes').click();
   await first.getByTestId('arrange').click();
-  const arranged = ['tasks', 'calendar', 'weather', 'prayer_times'];
+  const arranged = ['tasks', 'calendar', 'weather', 'prayer_times', 'rates'];
   await expect.poll(() => shown(first)).toEqual(arranged);
   await shot(first, 'layout-first');
 

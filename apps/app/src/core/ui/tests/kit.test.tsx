@@ -241,6 +241,68 @@ describe('controls', () => {
     expect(root.textContent).not.toContain('Asia/Riyadh');
   });
 
+  it('Select with a search opens its options in a sheet, narrowed to those whose label contains the text, in any case', async () => {
+    const onChange = vi.fn();
+    const root = await render(
+      <Select
+        testID="cur"
+        label="Currency"
+        search={{ label: 'Search currencies', close: 'Close' }}
+        value="EUR"
+        options={['EUR', 'EGP', 'GBP', 'USD'].map((c) => ({
+          value: c,
+          label: c,
+        }))}
+        onChange={onChange}
+      />,
+    );
+    await click(byTestId(root, 'cur'));
+    // The sheet's Modal portals out of the component, so its content is under the body.
+    const options = () =>
+      [...document.body.querySelectorAll('[role="option"]')].map(
+        (o) => o.textContent,
+      );
+    expect(
+      document.body
+        .querySelector('[role="dialog"]')
+        ?.getAttribute('aria-label'),
+    ).toBe('Currency');
+    expect(options()).toEqual(['EUR', 'EGP', 'GBP', 'USD']);
+
+    const search = byTestId(document.body, 'cur-search') as HTMLInputElement;
+    expect(search.getAttribute('aria-label')).toBe('Search currencies');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )?.set?.call(search, 'e');
+      search.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    expect(options()).toEqual(['EUR', 'EGP']);
+
+    await click(byTestId(document.body, 'cur-option-EGP'));
+    expect(onChange).toHaveBeenCalledWith('EGP');
+    expect(byTestId(root, 'cur').getAttribute('aria-expanded')).toBe('false');
+    // Opening it again starts from the whole list.
+    await click(byTestId(root, 'cur'));
+    expect(options()).toEqual(['EUR', 'EGP', 'GBP', 'USD']);
+  });
+
+  it('Select with a hidden label shows no caption but keeps the label as its name', async () => {
+    const root = await render(
+      <Select
+        testID="into"
+        label="Into"
+        labelHidden
+        value="USD"
+        options={[{ value: 'USD', label: 'USD' }]}
+        onChange={() => {}}
+      />,
+    );
+    expect(root.textContent).toBe('USD');
+    expect(byTestId(root, 'into').getAttribute('aria-label')).toBe('Into');
+  });
+
   it('SegmentedTabs marks the selected tab and reports a press', async () => {
     const onChange = vi.fn();
     const root = await render(

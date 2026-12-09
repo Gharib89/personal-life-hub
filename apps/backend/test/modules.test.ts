@@ -65,7 +65,7 @@ function change(
 const json = (v: unknown) => JSON.stringify(v);
 
 describe('provisioning', () => {
-  it('gives a new User every P1 Module, enabled with no settings, and an empty Layout per platform', async () => {
+  it('gives a new User every Module of this phase, enabled with no settings, and an empty Layout per platform', async () => {
     const u = await newUser();
     expect(
       (await moduleRows(u.sub)).map(({ module, enabled, settings }) => ({
@@ -74,7 +74,7 @@ describe('provisioning', () => {
         settings,
       })),
     ).toEqual(
-      ['calendar', 'notes', 'prayer_times', 'tasks', 'weather'].map(
+      ['calendar', 'notes', 'prayer_times', 'rates', 'tasks', 'weather'].map(
         (module) => ({ module, enabled: true, settings: {} }),
       ),
     );
@@ -92,7 +92,7 @@ describe('provisioning', () => {
   it('creates them once when the account is provisioned again', async () => {
     const u = await newUser();
     await s.call('POST', '/v1/account', {}, u.token);
-    expect(await moduleRows(u.sub)).toHaveLength(5);
+    expect(await moduleRows(u.sub)).toHaveLength(6);
     expect(await layoutRows(u.sub)).toHaveLength(2);
   });
 });
@@ -237,7 +237,7 @@ describe('POST /v1/changes on modules and layouts', () => {
     ['layouts', { items: json([item, item]) }, 'invalid_layout'],
     [
       'layouts',
-      { items: json([{ ...item, module: 'rates' }]) },
+      { items: json([{ ...item, module: 'metals' }]) },
       'invalid_layout',
     ],
     ['layouts', { items: json([{ ...item, span: 0 }]) }, 'invalid_layout'],

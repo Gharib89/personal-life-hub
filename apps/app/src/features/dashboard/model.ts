@@ -1,11 +1,12 @@
 import type { TranslationKey } from '../../core/i18n';
 import type { IconName, ModuleSize } from '../../core/ui';
 import type { LayoutRecord, ModuleRecord } from '../../core/sync';
+import { RATES_SIZES } from '../rates';
 
 export type { LayoutRecord, ModuleRecord };
 
 export type ModuleKey =
-  'calendar' | 'tasks' | 'notes' | 'weather' | 'prayer_times';
+  'calendar' | 'tasks' | 'notes' | 'weather' | 'prayer_times' | 'rates';
 
 /** What the dashboard needs to place a Module: its name, icon and the sizes its feature declares (ADR 0015). */
 export type ModuleDefinition = {
@@ -34,6 +35,7 @@ export const MODULES: readonly ModuleDefinition[] = [
   placeholder('notes', 'note'),
   { ...placeholder('weather', 'cloud'), reads: 'every' },
   { ...placeholder('prayer_times', 'sunrise'), reads: 'default' },
+  { key: 'rates', titleKey: 'module.rates', icon: 'money', ...RATES_SIZES },
 ];
 
 const byKey = new Map(MODULES.map((m) => [m.key, m]));

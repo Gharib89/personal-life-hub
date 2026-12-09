@@ -13,7 +13,8 @@ import type {
 
 /**
  * The User's Task Lists, Tasks and Subtasks, the Task views for the User's `today` (YYYY-MM-DD, in their
- * Preferences time zone, else the device's), the Default Task List (the Preference, else the first list), and
+ * Preferences time zone, else the device's), the Default Task List (the Preference, else the first list; none
+ * until the Preferences have loaded), and
  * the writes bound to the database.
  */
 export function useTasks() {

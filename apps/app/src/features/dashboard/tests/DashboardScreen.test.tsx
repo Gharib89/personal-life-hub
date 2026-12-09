@@ -109,6 +109,18 @@ describe('DashboardScreen', () => {
     expect(inDocument('module-weather')?.textContent).toContain('Coming soon');
   });
 
+  it('hosts the Rates feature in the Rates Module, last by default, rather than a placeholder', async () => {
+    await sync(
+      "INSERT INTO modules (id, module, enabled, settings, version) VALUES ('m-rates', 'rates', 1, '{}', 1)",
+    );
+    await vi.waitFor(() => expect(shownModules()).toEqual([...KEYS, 'rates']));
+    expect(inDocument('module-rates')?.textContent).toContain('Rates');
+    expect(inDocument('module-rates')?.textContent).not.toContain(
+      'Coming soon',
+    );
+    expect(inDocument('rates-unavailable')).not.toBeNull();
+  });
+
   it("shows this platform's Layout: the mobile one hiding Calendar does not hide it in a browser", () => {
     expect(shownModules()).toContain('calendar');
   });

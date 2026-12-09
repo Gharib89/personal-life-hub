@@ -57,14 +57,13 @@ const eventually = (check: () => unknown) =>
   vi.waitFor(check, { timeout: 5_000 });
 vi.setConfig({ testTimeout: 20_000 });
 
+const addDisabled = () =>
+  byTestId('task-quick-add-submit')?.getAttribute('aria-disabled') === 'true';
+
 // Add stays disabled until the screen knows where the Task goes, the Default Task List included.
 const quickAdd = async (title: string) => {
   await typeInto('task-quick-add', title);
-  await eventually(() =>
-    expect(
-      byTestId('task-quick-add-submit')?.getAttribute('aria-disabled'),
-    ).not.toBe('true'),
-  );
+  await eventually(() => expect(addDisabled()).toBe(false));
   await press('task-quick-add-submit');
 };
 
@@ -123,6 +122,22 @@ describe('TasksScreen', () => {
       },
     ]);
     expect((byTestId('task-quick-add') as HTMLInputElement).value).toBe('');
+  });
+
+  it('quick add in Today waits for the Preferences, so a Task never lands in the first list by mistake', async () => {
+    await db.execute('DELETE FROM preferences');
+    await typeInto('task-quick-add', 'Buy milk');
+    // Without the Preferences the Default Task List is unknown, so Add stays closed rather than guess.
+    await eventually(() => expect(addDisabled()).toBe(true));
+
+    await db.execute(
+      "INSERT INTO preferences (id, time_zone, default_task_list_id, version) VALUES ('p1', 'UTC', 'l2', 1)",
+    );
+    await eventually(() => expect(addDisabled()).toBe(false));
+    await press('task-quick-add-submit');
+    await eventually(async () =>
+      expect((await tasksOf())[0]?.task_list_id).toBe('l2'),
+    );
   });
 
   it('completing a Task moves it to the Completed view, and unticking it there brings it back to Today', async () => {

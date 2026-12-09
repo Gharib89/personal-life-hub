@@ -163,6 +163,8 @@ export const control = {
   wordmark: { size: 32, artboard: 48, nameScale: 0.62, tracking: 0.2 },
   searchMaxWidth: 360,
   menuMinWidth: 220,
+  /** How tall a searchable Select's list grows in its sheet before it scrolls. */
+  selectListMaxHeight: 280,
   /** The floating Add button's diameter. */
   fab: 56,
 };

@@ -112,4 +112,11 @@ describe('the chosen language', () => {
     expect(localeFormat(cairo).weekday(6)).toBe('Saturday');
     expect(arabic.weekday(0)).toBe('الأحد');
   });
+
+  it('names a currency in the language, and gives back a code it does not know', () => {
+    expect(localeFormat(cairo).currency('USD')).toBe('US dollar');
+    expect(localeFormat(cairo).currency('EGP')).toBe('Egyptian pound');
+    expect(arabic.currency('EGP')).toBe('جنيه مصري');
+    expect(localeFormat(cairo).currency('ZZQ')).toBe('ZZQ');
+  });
 });

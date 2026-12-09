@@ -13,6 +13,7 @@ export type {
   NoteRecord,
   ModuleRecord,
   PreferencesRecord,
+  RateSnapshotRecord,
   SavedLocationRecord,
   SubtaskRecord,
   TaskListRecord,

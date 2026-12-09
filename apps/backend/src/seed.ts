@@ -5,6 +5,7 @@ import { provisionUser } from './account.ts';
 import { objectPath } from './attachments.ts';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
+import { storeSnapshot } from './rates/snapshots.ts';
 import type { AttachmentStore } from './storage/store.ts';
 
 // The demo seed (spec #33, Deployment and seed data): one Cairo persona whose dates
@@ -135,10 +136,61 @@ async function seedRows(client: pg.PoolClient, clock: Clock): Promise<void> {
     language: 'en',
     hijriDisplay: true,
   });
-  if (!created) return;
-  await seedTasks(client, clock);
-  await seedNotes(client, clock);
-  await seedLocations(client, clock);
+  if (created) {
+    await seedTasks(client, clock);
+    await seedNotes(client, clock);
+    await seedLocations(client, clock);
+    await client.query(
+      "update modules set settings = $2 where user_id = $1 and module = 'rates'",
+      [PERSONA.id, { watchlist: ['USD', 'EUR', 'GBP', 'SAR'] }],
+    );
+  }
+  await seedRates(client, clock);
+}
+
+// Rough USD rates for the backfill's first day; each later day moves a little, so the history
+// is not flat. Demo data only: the daily fetch stores the real table from its first run on.
+const SEED_RATES: Record<string, number> = {
+  USD: 1,
+  EGP: 49.6,
+  EUR: 0.92,
+  GBP: 0.79,
+  SAR: 3.75,
+  AED: 3.6725,
+  KWD: 0.307,
+  QAR: 3.64,
+  JPY: 151.2,
+  CHF: 0.88,
+  CAD: 1.37,
+  AUD: 1.52,
+  CNY: 7.2,
+  INR: 84.2,
+  TRY: 34.5,
+};
+
+// Rate snapshots for the 30 days ending on the Clock's day, each retrieved at the Clock's time
+// of day. Snapshots belong to no User, so every seed run tops them up and never replaces one
+// the daily fetch has stored.
+async function seedRates(client: pg.PoolClient, clock: Clock): Promise<void> {
+  const now = clock.now().getTime();
+  for (let offset = 29; offset >= 0; offset--) {
+    const rates = Object.fromEntries(
+      Object.entries(SEED_RATES).map(([code, rate], i) => [
+        code,
+        code === 'USD'
+          ? 1
+          : Number(
+              (rate * (1 + 0.004 * Math.sin(offset * 1.3 + i))).toPrecision(6),
+            ),
+      ]),
+    );
+    await storeSnapshot(
+      client,
+      { base: 'USD', rates },
+      new Date(now - offset * 24 * 60 * 60 * 1000),
+      { replace: false },
+    );
+  }
 }
 
 // Folders Personal and Work holding 5 Notes: Tags across both Folders, a checklist, one pinned Note
