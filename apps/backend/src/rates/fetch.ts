@@ -31,8 +31,14 @@ export async function registerRatesFetch(
 
     if ((await jobs.pending(KIND)) > 0) return;
     const dueAt = new Date((payload as { dueAt: string }).dueAt).getTime();
-    let next =
-      result.outcome === 'ok' ? dueAt + DAY_MS : now.getTime() + HOUR_MS;
+    // A retry keeps the daily due time in its payload, so a success after it returns to that time of day.
+    if (result.outcome !== 'ok') {
+      await jobs.schedule(KIND, new Date(now.getTime() + HOUR_MS), {
+        dueAt: new Date(dueAt).toISOString(),
+      });
+      return;
+    }
+    let next = dueAt + DAY_MS;
     while (next <= now.getTime()) next += DAY_MS;
     await jobs.schedule(KIND, new Date(next), {
       dueAt: new Date(next).toISOString(),

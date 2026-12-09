@@ -281,6 +281,20 @@ describe('RatesModule', () => {
     expect(byTestId('history-2026-12-05')?.textContent).toContain('49 EGP');
   });
 
+  it('lists the history of another stored currency when the Watchlist holds only the base, never a blank tab', async () => {
+    await db.execute("UPDATE modules SET settings = ? WHERE module = 'rates'", [
+      JSON.stringify({ watchlist: ['EGP'] }),
+    ]);
+    await seedTwoDays();
+    await eventually(() =>
+      expect(byTestId('rates-view-history')).not.toBeNull(),
+    );
+    await press('rates-view-history');
+    await eventually(() =>
+      expect(byTestId('history-2026-12-06')?.textContent).toContain('62.5 EGP'),
+    );
+  });
+
   it('adds a currency to the Watchlist and removes one, in the Module settings', async () => {
     await seedTwoDays();
     await openWatchlist();

@@ -102,6 +102,22 @@ describe('watchlistView', () => {
     expect(view?.rows).toEqual([{ code: 'USD', value: 50, previousClose: 49 }]);
   });
 
+  it('shows no previous close when the day before is missing, never an older value', () => {
+    const gap = parseSnapshots([
+      ROWS[0]!,
+      row(
+        '2026-12-07',
+        { USD: 1, EGP: 51 },
+        '2026-12-07 00:00:00.000Z',
+        '2026-12-08 02:00:00.000Z',
+      ),
+    ]);
+    expect(
+      watchlistView(gap, 'EGP', ['USD'], new Date('2026-12-07T12:00:00Z'))
+        ?.rows,
+    ).toEqual([{ code: 'USD', value: 51, previousClose: null }]);
+  });
+
   it('is null when no snapshot has ever arrived', () => {
     expect(watchlistView([], 'EGP', ['USD'], new Date())).toBeNull();
   });

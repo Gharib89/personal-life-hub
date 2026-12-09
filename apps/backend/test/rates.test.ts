@@ -90,13 +90,14 @@ describe('the daily rates fetch', () => {
     );
   });
 
-  it('fetches once a day after a success, keeping one queued run', async () => {
+  it('fetches once a day after a success, back on the daily time after a retry, keeping one queued run', async () => {
     const before = source.calls;
     source.script = [table(49.8)];
     await advance('2026-12-02T12:00:00Z');
     expect(source.calls).toBe(before);
 
-    await advance('2026-12-03T01:00:00Z');
+    // The retry above ran at 01:00, yet the daily run stays at midnight, the time it first ran.
+    await advance('2026-12-03T00:00:00Z');
     expect(source.calls).toBe(before + 1);
     expect((await snapshots()).at(-1)?.day).toBe('2026-12-03');
     expect(await s.jobs.pending('rates-fetch')).toBe(1);

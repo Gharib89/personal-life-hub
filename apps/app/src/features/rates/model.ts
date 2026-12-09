@@ -89,8 +89,13 @@ export function watchlistView(
   watchlist: string[],
   now: Date,
 ): { retrievedAt: Date; stale: boolean; rows: WatchRow[] } | null {
-  const [latest, previous] = snaps;
+  const [latest, second] = snaps;
   if (!latest) return null;
+  // A day the fetch missed would otherwise show an older close under the day before's name.
+  const dayBefore = new Date(`${latest.day}T00:00:00Z`);
+  dayBefore.setUTCDate(dayBefore.getUTCDate() - 1);
+  const previous =
+    second?.day === dayBefore.toISOString().slice(0, 10) ? second : undefined;
   return {
     retrievedAt: latest.retrievedAt,
     stale: now.getTime() >= latest.staleAfter.getTime(),

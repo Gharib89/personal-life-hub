@@ -80,7 +80,9 @@ export function RatesModule() {
   const parsed = parseAmount(amount);
   const result =
     parsed === null ? null : convert(snapshots, parsed, fromCode, intoCode);
-  const historyCode = historyOf ?? shown[0];
+  // A Watchlist holding only the base leaves nothing to chart, so History offers the other stored currencies.
+  const historyChoices = shown.length > 0 ? shown : others;
+  const historyCode = historyOf ?? historyChoices[0];
   const search = { label: t('rates.search'), close: t('rates.close') };
 
   // The frame has a fixed height and hides what overflows (ADR 0015): each view fits it at the default size,
@@ -250,7 +252,7 @@ export function RatesModule() {
             testID="rates-history-of"
             label={t('rates.historyOf')}
             value={historyCode}
-            options={options(shown)}
+            options={options(historyChoices)}
             onChange={setHistoryOf}
           />
           {history(snapshots, historyCode, base)
