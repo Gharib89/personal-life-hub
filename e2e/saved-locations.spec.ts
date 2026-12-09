@@ -38,7 +38,7 @@ test('a new account adds a Saved Location by search, which becomes the Default L
   await page.getByLabel('Password').fill(password);
   await page.getByTestId('auth-submit').click();
 
-  // Until there is a Default Location, the Modules that need a place show the set-a-location card.
+  // Until there is a Saved Location, the Modules that need a place show the set-a-location card.
   await expect(page.getByTestId('set-location-weather')).toBeVisible({
     timeout: 30_000,
   });
