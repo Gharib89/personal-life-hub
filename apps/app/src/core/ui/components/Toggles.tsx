@@ -11,8 +11,17 @@ type ToggleProps = {
   testID?: string;
 };
 
-/** An on/off setting. The thumb sits at the end when on, so it mirrors in right-to-left layout. */
-export function Switch({ label, value, onValueChange, testID }: ToggleProps) {
+/**
+ * An on/off setting. The thumb sits at the end when on, so it mirrors in right-to-left layout. With `hideLabel` the
+ * label is only read by a screen reader, for a SettingsRow that shows its own.
+ */
+export function Switch({
+  label,
+  value,
+  onValueChange,
+  testID,
+  hideLabel,
+}: ToggleProps & { hideLabel?: boolean }) {
   const { colors, space, control } = useTheme();
   const { width, height, inset } = control.switch;
   const thumb = height - inset * 2;
@@ -35,7 +44,7 @@ export function Switch({ label, value, onValueChange, testID }: ToggleProps) {
         ...ring,
       }}
     >
-      <Text style={{ flex: 1 }}>{label}</Text>
+      {hideLabel ? null : <Text style={{ flex: 1 }}>{label}</Text>}
       <View
         style={{
           width,

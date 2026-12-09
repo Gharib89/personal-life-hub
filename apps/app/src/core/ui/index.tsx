@@ -45,3 +45,11 @@ export type { BadgeTone, BannerTone } from './components/Badges';
 export { Toast, ToastProvider, useToast } from './components/Toast';
 export type { ToastInput } from './components/Toast';
 export { SaveStatus } from './components/SaveStatus';
+export { ActionBar, Dialog } from './components/Dialog';
+export {
+  FormSection,
+  SettingsLayout,
+  SettingsRow,
+} from './components/Settings';
+export type { SettingsSection } from './components/Settings';
+export { Chip } from './components/Chip';

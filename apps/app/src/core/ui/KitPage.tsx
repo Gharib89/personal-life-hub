@@ -3,15 +3,19 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import type { HostInstance } from 'react-native';
 import {
+  ActionBar,
   Badge,
   Banner,
   Button,
   Card,
   Checkbox,
+  Chip,
+  Dialog,
   EmptyState,
   ErrorState,
   Fab,
   Field,
+  FormSection,
   Icon,
   ListRow,
   LoadingState,
@@ -21,6 +25,8 @@ import {
   Screen,
   SegmentedTabs,
   Select,
+  SettingsLayout,
+  SettingsRow,
   Sheet,
   Switch,
   TabBar,
@@ -31,7 +37,12 @@ import {
   useTheme,
   useToast,
 } from './index';
-import type { ButtonKind, NavItem, TextVariant } from './index';
+import type {
+  ButtonKind,
+  NavItem,
+  SettingsSection,
+  TextVariant,
+} from './index';
 
 // The kit page: every core/ui component in its variants and states, for e2e/kit.spec.ts's screenshots and
 // accessibility scan. The root layout lists it in development builds only, so its text is not translated.
@@ -57,6 +68,22 @@ const NAV: NavItem[] = [
   { key: 'tasks', label: 'Tasks', icon: 'tasks' },
   { key: 'notes', label: 'Notes', icon: 'note' },
 ];
+const SECTIONS: SettingsSection[] = [
+  {
+    key: 'region',
+    label: 'Language and region',
+    icon: 'calendar',
+    subtitle: 'English · Hijri dates on',
+  },
+  {
+    key: 'tasks',
+    label: 'Tasks',
+    icon: 'tasks',
+    subtitle: 'Default Task List: Home',
+  },
+  { key: 'about', label: 'About', icon: 'bell' },
+];
+const CHIPS = ['Today', 'Work', 'Home'];
 const OPTIONS = [
   { value: 'day', label: 'Day' },
   { value: 'week', label: 'Week' },
@@ -87,6 +114,10 @@ export default function KitPage() {
   const [sheet, setSheet] = useState(false);
   const [menu, setMenu] = useState(false);
   const menuAnchor = useRef<HostInstance>(null);
+  const [dialog, setDialog] = useState(false);
+  const [chips, setChips] = useState(['Work']);
+  const [section, setSection] = useState<string | null>(null);
+  const [hijri, setHijri] = useState(true);
   const toast = useToast();
   // The save error pattern: each change fails to save, showing a Toast and Not saved; Try again succeeds.
   const [save, setSave] = useState<'idle' | 'saved' | 'failed'>('idle');
@@ -318,6 +349,73 @@ export default function KitPage() {
           <TabBar items={NAV} active={tab} onNavigate={setTab} />
         </Section>
 
+        <Section title="Dialog, ActionBar and Chip">
+          <Button
+            title="Open dialog"
+            kind="secondary"
+            align="start"
+            onPress={() => setDialog(true)}
+            testID="kit-open-dialog"
+          />
+          <Row>
+            {CHIPS.map((label) => (
+              <Chip
+                key={label}
+                label={label}
+                selected={chips.includes(label)}
+                onPress={() =>
+                  setChips((on) =>
+                    on.includes(label)
+                      ? on.filter((c) => c !== label)
+                      : [...on, label],
+                  )
+                }
+                testID={`kit-chip-${label}`}
+              />
+            ))}
+          </Row>
+        </Section>
+
+        <Section title="SettingsLayout, FormSection and SettingsRow">
+          <SettingsLayout
+            title="Preferences"
+            sections={SECTIONS}
+            active={section}
+            onSelect={setSection}
+            renderPage={() => (
+              <View style={{ gap: space.lg }}>
+                <FormSection title="Hijri dates">
+                  <SettingsRow
+                    label="Show hijri dates"
+                    caption="Next to each date: 19 Jumada II 1448."
+                  >
+                    <Switch
+                      label="Show hijri dates"
+                      hideLabel
+                      value={hijri}
+                      onValueChange={setHijri}
+                    />
+                  </SettingsRow>
+                  <SettingsRow label="First day of week" wide>
+                    <Select
+                      label="First day of week"
+                      labelHidden
+                      value={option}
+                      options={OPTIONS}
+                      onChange={setOption}
+                    />
+                  </SettingsRow>
+                </FormSection>
+                <FormSection title="About">
+                  <SettingsRow label="Version">
+                    <Text tone="textMuted">1.0.0</Text>
+                  </SettingsRow>
+                </FormSection>
+              </View>
+            )}
+          />
+        </Section>
+
         <Section title="Sheet, Menu and Fab">
           <Row>
             <Button
@@ -349,6 +447,30 @@ export default function KitPage() {
           <Button title="Sheet action" onPress={noop} />
         </View>
       </Sheet>
+      <Dialog
+        visible={dialog}
+        title="Delete this Task?"
+        onClose={() => setDialog(false)}
+        actions={
+          <ActionBar
+            primary={
+              <Button
+                title="Delete"
+                kind="danger"
+                onPress={() => setDialog(false)}
+              />
+            }
+          >
+            <Button
+              title="Cancel"
+              kind="secondary"
+              onPress={() => setDialog(false)}
+            />
+          </ActionBar>
+        }
+      >
+        <Text>It leaves every list it is on. This cannot be undone.</Text>
+      </Dialog>
       <Menu
         visible={menu}
         anchor={menuAnchor}
