@@ -25,6 +25,13 @@ export default defineConfig({
           new URL('./test-support/expo.ts', import.meta.url),
         ),
       },
+      // expo-location's native module cannot load on Node: a stand-in a test grants or withdraws permission on.
+      {
+        find: 'expo-location',
+        replacement: fileURLToPath(
+          new URL('./test-support/expo-location.ts', import.meta.url),
+        ),
+      },
       // Gesture Handler's entry loads its native module: a stand-in renders the detectors as their children.
       {
         find: 'react-native-gesture-handler',

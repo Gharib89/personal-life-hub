@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import type { Browser, Page } from '@playwright/test';
 import { FIXED_AT, SUPABASE_URL, SUPABASE_KEY } from './playwright.config';
+import { shot } from './shot';
 
 // One browser profile is one device of the web platform.
 async function signIn(
@@ -57,8 +58,10 @@ test('a second web device shows the Layout the first one arranged (BR-02)', asyn
   await first.getByTestId('arrange').click();
   const arranged = ['tasks', 'calendar', 'weather', 'prayer_times', 'rates'];
   await expect.poll(() => shown(first)).toEqual(arranged);
+  await shot(first, 'layout-first');
 
   // The second device signs in after the first uploaded, and the first sync brings the arrangement down.
   const second = await signIn(browser, email, password);
   await expect.poll(() => shown(second), { timeout: 30_000 }).toEqual(arranged);
+  await shot(second, 'layout-second');
 });

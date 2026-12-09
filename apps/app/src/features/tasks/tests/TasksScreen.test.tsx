@@ -60,7 +60,7 @@ vi.setConfig({ testTimeout: 20_000 });
 const addDisabled = () =>
   byTestId('task-quick-add-submit')?.getAttribute('aria-disabled') === 'true';
 
-// Add opens once the screen knows where the Task goes, so wait for it rather than press a disabled button.
+// Add stays disabled until the screen knows where the Task goes, the Default Task List included.
 const quickAdd = async (title: string) => {
   await typeInto('task-quick-add', title);
   await eventually(() => expect(addDisabled()).toBe(false));

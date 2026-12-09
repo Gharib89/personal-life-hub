@@ -9,6 +9,11 @@ export type Config = {
   corsOrigins: string[];
   // The AI provider's key (ANTHROPIC_API_KEY), held only in the backend's secrets. Unset => null.
   anthropicApiKey: string | null;
+  // Supabase, whose Storage holds Attachment images (SUPABASE_URL).
+  supabaseUrl: string;
+  // Storage's secret key (SUPABASE_SECRET_KEY), held only in the backend's secrets. Unset => null,
+  // and the Attachment routes answer 503.
+  supabaseSecretKey: string | null;
 };
 
 export function loadConfig(env: Record<string, string | undefined>): Config {
@@ -37,5 +42,7 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       .map((o) => o.trim())
       .filter((o) => o !== ''),
     anthropicApiKey: env.ANTHROPIC_API_KEY || null,
+    supabaseUrl,
+    supabaseSecretKey: env.SUPABASE_SECRET_KEY || null,
   };
 }

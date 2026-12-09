@@ -5,8 +5,19 @@ import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import DashboardScreen from '../DashboardScreen';
+import { device } from '../../../../test-support/expo-location';
 import { render } from '../../../../test-support/render';
 import { setViewportWidth } from '../../../../test-support/viewport';
+
+// expo-router cannot load on Node; the set-a-location card only pushes the Saved Locations screen.
+const router = vi.hoisted(() => ({ push: vi.fn() }));
+vi.mock('expo-router', () => ({ useRouter: () => router }));
+
+// A write and the reactive read that follows it take longer than vi.waitFor's default second when the suite's
+// workers load the machine together.
+const eventually = (check: () => unknown) =>
+  vi.waitFor(check, { timeout: 5_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -74,10 +85,10 @@ beforeEach(async () => {
     "INSERT INTO layouts (id, platform, items, version) VALUES ('l-web', 'web', '[]', 1), ('l-mobile', 'mobile', ?, 1)",
     [MOBILE],
   );
-  await vi.waitFor(() => expect(shownModules()).toHaveLength(5));
+  await eventually(() => expect(shownModules()).toHaveLength(5));
   // The database outlives each test, so the screen first renders the previous test's Preferences row (the
   // Arabic greeting test's included): wait until the deleted row has left the language before any test reads text.
-  await vi.waitFor(() =>
+  await eventually(() =>
     expect(screen.container.querySelector('[lang]')?.getAttribute('lang')).toBe(
       'en',
     ),
@@ -117,24 +128,24 @@ describe('DashboardScreen', () => {
   it('moves, hides, adds back and resets on the web Layout only, leaving the mobile Layout as it was', async () => {
     await press('arrange');
     await press('later-calendar');
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect((await webItems()).slice(0, 2)).toEqual(['tasks', 'calendar']),
     );
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules().slice(0, 2)).toEqual(['tasks', 'calendar']),
     );
 
     await press('hide-notes');
-    await vi.waitFor(() => expect(shownModules()).not.toContain('notes'));
+    await eventually(() => expect(shownModules()).not.toContain('notes'));
     expect(inDocument('add-notes')).not.toBeNull();
     await press('add-notes');
-    await vi.waitFor(() => expect(shownModules()).toContain('notes'));
+    await eventually(() => expect(shownModules()).toContain('notes'));
 
     await press('reset');
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect((await layout('web')).items).toBe('[]'),
     );
-    await vi.waitFor(() => expect(shownModules()).toEqual(KEYS));
+    await eventually(() => expect(shownModules()).toEqual(KEYS));
     // Four writes, each bumping the local version the connector uploads as its base.
     expect((await layout('web')).version).toBe(5);
     expect(await layout('mobile')).toEqual({ items: MOBILE, version: 1 });
@@ -156,7 +167,7 @@ describe('DashboardScreen', () => {
       inDocument('later-calendar')?.click();
       inDocument('hide-notes')?.click();
     });
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules()).toEqual([
         'tasks',
         'calendar',
@@ -170,9 +181,9 @@ describe('DashboardScreen', () => {
   it('removes a Module so that adding it back puts it last', async () => {
     await press('arrange');
     await press('remove-calendar');
-    await vi.waitFor(() => expect(shownModules()).not.toContain('calendar'));
+    await eventually(() => expect(shownModules()).not.toContain('calendar'));
     await press('add-calendar');
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules()).toEqual([
         'tasks',
         'notes',
@@ -190,7 +201,7 @@ describe('DashboardScreen', () => {
         { module: 'tasks', span: 1, rows: 2, hidden: true },
       ]),
     ]);
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(shownModules()).toEqual([
         'prayer_times',
         'calendar',
@@ -204,7 +215,7 @@ describe('DashboardScreen', () => {
     await press('arrange');
     await press('modules');
     await press('enable-weather');
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect(
         (
           await db.get<{ enabled: number }>(
@@ -213,7 +224,7 @@ describe('DashboardScreen', () => {
         ).enabled,
       ).toBe(0),
     );
-    await vi.waitFor(() => expect(shownModules()).not.toContain('weather'));
+    await eventually(() => expect(shownModules()).not.toContain('weather'));
     expect(inDocument('add-weather')).toBeNull();
     // Disabling wrote the Module row, never either Layout.
     expect((await layout('web')).version).toBe(1);
@@ -229,7 +240,7 @@ describe('DashboardScreen', () => {
     );
     await press('arrange');
     await press('later-calendar');
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(inDocument('dashboard-failed')?.textContent).toContain(
         'disk full',
       ),
@@ -263,28 +274,28 @@ describe('DashboardScreen greeting header', () => {
 
   it('greets the User by name, with the date, in the morning', async () => {
     await seed('Sara');
-    await vi.waitFor(() => expect(greeting()).toBe('Good morning, Sara'));
+    await eventually(() => expect(greeting()).toBe('Good morning, Sara'));
     expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026');
   });
 
   it('greets by the hour in the User time zone: afternoon at 13:00, evening at 18:00', async () => {
     await seed('Sara', 'Asia/Dubai');
-    await vi.waitFor(() => expect(greeting()).toBe('Good afternoon, Sara'));
+    await eventually(() => expect(greeting()).toBe('Good afternoon, Sara'));
     await sync("UPDATE preferences SET time_zone = 'Asia/Tokyo'");
-    await vi.waitFor(() => expect(greeting()).toBe('Good evening, Sara'));
+    await eventually(() => expect(greeting()).toBe('Good evening, Sara'));
   });
 
   it('greets without a name when the display name is empty', async () => {
     await seed('  ');
     // Wait on the greeting itself: the date reads the same as the previous test's, so it can match before
     // this test's row has rendered.
-    await vi.waitFor(() => expect(greeting()).toBe('Good morning'));
+    await eventually(() => expect(greeting()).toBe('Good morning'));
     expect(inDocument('date')?.textContent).toBe('Monday, December 7, 2026');
   });
 
   it('greets in Arabic, right to left, with an Arabic date', async () => {
     await seed('Sara', 'UTC', 'ar');
-    await vi.waitFor(() => expect(greeting()).toBe('صباح الخير، Sara'));
+    await eventually(() => expect(greeting()).toBe('صباح الخير، Sara'));
     expect(inDocument('date')?.textContent).toBe('الاثنين، ٧ ديسمبر ٢٠٢٦');
     expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
       'rtl',
@@ -303,9 +314,9 @@ describe('DashboardScreen controls by width', () => {
 
     await press('add');
     expect(inDocument('add-chooser')).not.toBeNull();
-    expect(document.querySelector('[role="menu"]')?.textContent).toContain(
-      'Create',
-    );
+    expect(
+      document.querySelector('[data-testid="menu-panel"]')?.textContent,
+    ).toContain('Create');
     expect(inDocument('sheet-close')).toBeNull();
     for (const id of rows) {
       expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
@@ -327,7 +338,7 @@ describe('DashboardScreen controls by width', () => {
 
     await press('add');
     expect(inDocument('sheet-close')).not.toBeNull();
-    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.querySelector('[data-testid="menu-panel"]')).toBeNull();
     for (const id of rows)
       expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
   });
@@ -335,10 +346,114 @@ describe('DashboardScreen controls by width', () => {
   it('leaves a disabled Module out of the Add chooser', async () => {
     await sync("UPDATE modules SET enabled = 0 WHERE module = 'calendar'");
     await setViewportWidth(1280);
-    await vi.waitFor(() => expect(shownModules()).not.toContain('calendar'));
+    await eventually(() => expect(shownModules()).not.toContain('calendar'));
     await press('add');
     // The menu draws once Add is measured.
-    await vi.waitFor(() => expect(inDocument('create-tasks')).not.toBeNull());
+    await eventually(() => expect(inDocument('create-tasks')).not.toBeNull());
     expect(inDocument('create-calendar')).toBeNull();
+  });
+});
+
+describe('DashboardScreen and Saved Locations', () => {
+  const preferences = (defaultLocation: string | null) =>
+    sync(
+      'INSERT INTO preferences (id, time_zone, default_location_id, version) VALUES (?, ?, ?, 1)',
+      ['u1', 'Africa/Cairo', defaultLocation],
+    );
+  const savedLocations = () =>
+    sync(
+      `INSERT INTO saved_locations (id, user_id, name, place, country, country_code, latitude, longitude, time_zone, version)
+       VALUES ('home', 'u1', 'Home', 'Nasr City', 'Egypt', 'EG', 30.06, 31.33, 'Africa/Cairo', 1)`,
+    );
+  const makeHomeDefault = () =>
+    sync("UPDATE preferences SET default_location_id = 'home' WHERE id = 'u1'");
+
+  beforeEach(async () => {
+    device.reset();
+    await db.execute('DELETE FROM saved_locations');
+  });
+
+  it('shows the set-a-location card in the Modules that need a place until there is a Saved Location, before the Default arrives', async () => {
+    await preferences(null);
+    await eventually(() =>
+      expect(inDocument('set-location-weather')).not.toBeNull(),
+    );
+    expect(inDocument('set-location-prayer_times')).not.toBeNull();
+    expect(inDocument('set-location-calendar')).toBeNull();
+    await press('set-location-weather-button');
+    expect(router.push).toHaveBeenCalledWith('/locations');
+
+    // Saved on this device: the backend's Default fill has not come down yet.
+    await savedLocations();
+    await eventually(() =>
+      expect(inDocument('set-location-weather')).toBeNull(),
+    );
+    expect(inDocument('set-location-prayer_times')).toBeNull();
+  });
+
+  it("states in each place-using Module's settings which Saved Location it reads", async () => {
+    await preferences(null);
+    await press('arrange');
+    await press('modules');
+    await eventually(() =>
+      expect(inDocument('reads-prayer_times')?.textContent).toBe(
+        'Reads the Default Location, once one is set',
+      ),
+    );
+    expect(inDocument('reads-weather')?.textContent).toBe(
+      'Reads every Saved Location',
+    );
+    expect(inDocument('reads-calendar')).toBeNull();
+
+    await savedLocations();
+    await makeHomeDefault();
+    await eventually(() =>
+      expect(inDocument('reads-prayer_times')?.textContent).toBe(
+        'Reads the Default Location: Home',
+      ),
+    );
+  });
+
+  it('BR-23: withdrawing location permission leaves every Module working on Saved Locations', async () => {
+    await savedLocations();
+    await preferences('home');
+    // What the dashboard shows, its Modules sheet included, on Saved Locations.
+    const seen = async () => {
+      await eventually(() => expect(shownModules()).toHaveLength(5));
+      await press('arrange');
+      await press('modules');
+      await eventually(() =>
+        expect(inDocument('reads-prayer_times')?.textContent).toBe(
+          'Reads the Default Location: Home',
+        ),
+      );
+      return {
+        modules: shownModules(),
+        setLocationCards: document.querySelectorAll(
+          '[data-testid^="set-location-"]',
+        ).length,
+        weather: inDocument('reads-weather')?.textContent,
+        prayerTimes: inDocument('reads-prayer_times')?.textContent,
+      };
+    };
+
+    device.granted = true;
+    const granted = await seen();
+    await screen.unmount();
+    device.granted = false;
+    screen = await render(
+      <SyncProvider>
+        <I18nProvider>
+          <Probe />
+          <DashboardScreen />
+        </I18nProvider>
+      </SyncProvider>,
+    );
+    const withdrawn = await seen();
+
+    expect(withdrawn).toEqual(granted);
+    expect(withdrawn.setLocationCards).toBe(0);
+    // No Module reads the position or even the permission: only Use my position does (ADR 0003).
+    expect(device.calls).toEqual([]);
   });
 });

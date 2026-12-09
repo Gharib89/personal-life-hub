@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
-import { CalendarScreen, NotesScreen } from '../PlaceholderScreens';
+import { CalendarScreen } from '../PlaceholderScreens';
 import { render } from '../../../../test-support/render';
 
 let unmount: (() => Promise<void>) | undefined;
@@ -12,10 +12,7 @@ afterEach(async () => {
 });
 
 describe('placeholder screens', () => {
-  it.each([
-    ['Calendar', CalendarScreen],
-    ['Notes', NotesScreen],
-  ])(
+  it.each([['Calendar', CalendarScreen]])(
     'the %s screen shows its title over a "Nothing here yet" empty state, and no Add',
     async (title, Screen) => {
       const view = await render(

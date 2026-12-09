@@ -50,6 +50,7 @@ All of these pairs pass today.
 ## Type
 
 - **Font:** IBM Plex Sans for Latin text and IBM Plex Sans Arabic for Arabic, in weights 400, 500 and 600. On the web the family stack is IBM Plex Sans, then IBM Plex Sans Arabic, so the browser picks the face per glyph. Android and iOS take one family per text, so a text in Arabic script takes the Arabic face. Each weight is its own font file, chosen by family name and never by `fontWeight`.
+- **Italic:** no italic font file is loaded. Only a Note's `*italic*` text is slanted, by `Text`'s `italic`, which the platform draws by slanting the upright face.
 - **Arabic numerals:** Arabic text shows Arabic-Indic digits (٠١٢٣) and English text Latin digits, in numbers, dates and times alike. `core/i18n`'s formatters pin them, so the web and Android agree.
 
 | Style     | Size | Line height | Weight | Use                                    |
@@ -96,7 +97,7 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 - **Size:** body size + 3 (18 px).
 - **Colour:** an icon takes the colour of its text. Module icons use `accent`.
 - **Direction:** directional icons (chevrons and arrows) mirror in Arabic.
-- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`). Screens use the semantic names, never the glyphs.
+- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `pinned` → `bookmark`, `locate` → `navigation`). Screens use the semantic names, never the glyphs.
 
 ## Components
 
@@ -184,12 +185,11 @@ The app is called **Morrow**. The Arabic transliteration **مورو** appears on
   - A sun in the fourth cell, a circle of radius 6.5 centred at 31, 31 in `#f5b731`.
   - The mark keeps these colours in both themes; they live in `tokens.ts` as `mark`, beside the palettes.
   - Sources: [light](docs/design/morrow-mark-light.svg) and [dark](docs/design/morrow-mark-dark.svg), the same mark.
-  - The PNGs below still show the old Dawn sun mark until #139 re-renders them.
   - The app icon, the Android adaptive icon's foreground, the light and dark splash images and the favicon are PNGs rendered from these sources into `apps/app/assets/images/`, which `apps/app/app.json` points at. Re-render them when the mark changes:
     - The 1024 px app icon is the light mark without its corner radius, because the OS masks the corners itself.
     - The adaptive foreground is the mark's tiles and sun without its square, at 1.5 × on the 108-unit canvas. The 26.5-unit-wide glyph then spans about 40 units, well inside the 66-unit safe zone the launcher's mask never crops.
     - The splash images are the light and dark marks, shown 120 px wide.
-    - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use the `mark` colours; the adaptive background and the splash backgrounds (`bg` in each scheme) in `app.json` still hold the Dawn values until #139.
+    - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use the `mark` colours; the adaptive background (`mark.square`) and the splash backgrounds (`bg` in each scheme) in `app.json` copy them, and `apps/app/src/core/ui/tests/app-config.test.ts` fails when they drift.
     - The favicon is the light mark at 64 px.
 - **The wordmark:** the mark, then "Morrow" in IBM Plex Sans 600 at 0.62 × the mark's size, with 0.2 letter spacing. It heads the top bar and the sign-in and sign-up forms.
   - In Arabic the name reads "مورو" in IBM Plex Sans Arabic 600 at the `heading` size, with no letter spacing, which would pull its joined letters apart. In the top bar "Morrow" is a `caption` line under it; the sign-in and sign-up forms, whose text is all Arabic, show the Arabic name alone.

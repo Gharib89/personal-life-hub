@@ -27,6 +27,7 @@ export function Sheet({
       visible={visible}
       transparent
       animationType="slide"
+      aria-label={title}
       onRequestClose={onClose}
     >
       {/* The sheet rises above the keyboard, so a field in it stays in view while typing. */}
@@ -36,6 +37,7 @@ export function Sheet({
         style={{ flex: 1, justifyContent: 'flex-end', alignItems: 'center' }}
       >
         <Pressable
+          role="button"
           aria-label={closeLabel}
           onPress={onClose}
           style={{

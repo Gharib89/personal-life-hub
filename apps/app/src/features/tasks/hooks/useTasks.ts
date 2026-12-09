@@ -37,8 +37,8 @@ export function useTasks() {
     subtasksFor: (taskId: string) =>
       subtasks.filter((s) => s.task_id === taskId),
     views,
-    // Every User has a Preferences row, so none yet means it has not loaded: name no list rather than guess
-    // the first one, which would file a quick add in the wrong list.
+    // None until the Preferences have arrived: falling back to the first Task List before then would file a
+    // quick-added Task in a list that is not the Default.
     defaultListId: prefs ? (preferred ?? lists[0])?.id : undefined,
     createTaskList: (name: string, position: number) =>
       repo.createTaskList(db, name, position),

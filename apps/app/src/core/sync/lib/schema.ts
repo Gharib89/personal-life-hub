@@ -14,6 +14,7 @@ const preferences = new Table(
     hijri_display: column.integer,
     hijri_adjustment: column.integer,
     default_task_list_id: column.text,
+    default_location_id: column.text,
     version: column.integer,
     updated_at: column.text,
   },
@@ -114,6 +115,59 @@ const rate_snapshots = new Table({
   stale_after: column.text,
 });
 
+const folders = new Table(
+  {
+    user_id: column.text,
+    name: column.text,
+    position: column.integer,
+    version: column.integer,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+// body is the Markdown subset of ADR 0020; tags is a JSON array of Tag names; pinned is 0 or 1.
+const notes = new Table(
+  {
+    user_id: column.text,
+    folder_id: column.text,
+    title: column.text,
+    body: column.text,
+    tags: column.text,
+    pinned: column.integer,
+    version: column.integer,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { trackPrevious: { columns: ['version'] } },
+);
+
+// The backend creates these with the image; the device only reads them.
+const attachments = new Table({
+  user_id: column.text,
+  note_id: column.text,
+  content_type: column.text,
+  byte_size: column.integer,
+  version: column.integer,
+  created_at: column.text,
+  updated_at: column.text,
+});
+
+// A named place the User keeps (ADR 0003); the device inserts it, so `version` starts at 1 here too.
+const saved_locations = new Table({
+  user_id: column.text,
+  name: column.text,
+  place: column.text,
+  country: column.text,
+  country_code: column.text,
+  latitude: column.real,
+  longitude: column.real,
+  time_zone: column.text,
+  version: column.integer,
+  updated_at: column.text,
+});
+
 export const AppSchema = new Schema({
   preferences,
   calendars,
@@ -123,6 +177,10 @@ export const AppSchema = new Schema({
   modules,
   layouts,
   rate_snapshots,
+  folders,
+  notes,
+  attachments,
+  saved_locations,
 });
 export type Database = (typeof AppSchema)['types'];
 export type PreferencesRecord = Database['preferences'];
@@ -132,3 +190,6 @@ export type SubtaskRecord = Database['subtasks'];
 export type ModuleRecord = Database['modules'];
 export type LayoutRecord = Database['layouts'];
 export type RateSnapshotRecord = Database['rate_snapshots'];
+export type FolderRecord = Database['folders'];
+export type NoteRecord = Database['notes'];
+export type SavedLocationRecord = Database['saved_locations'];

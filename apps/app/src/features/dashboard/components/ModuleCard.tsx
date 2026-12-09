@@ -8,6 +8,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useI18n } from '../../../core/i18n';
 import { Button, Card, Icon, Text, useIsRTL, useTheme } from '../../../core/ui';
+import { SetLocationCard } from '../../locations';
 import { RatesModule } from '../../rates';
 import { ARRANGE_STEPS, arrangeStep, moduleDefinition } from '../model';
 import type { LayoutAction, ModuleKey, ShownModule } from '../model';
@@ -20,7 +21,8 @@ const BODIES: Partial<Record<ModuleKey, ComponentType>> = {
 };
 
 /**
- * One Module on the Layout, showing its feature's body, or only its name while it is a placeholder. In Arrange
+ * One Module on the Layout, showing its feature's body, or only its name while it is a placeholder; one that needs
+ * a place shows the set-a-location card while the User has no Saved Location. In Arrange
  * mode the card carries a drag handle, a resize handle at its end corner, buttons for the one-step moves and
  * hiding, and the same steps as screen-reader actions.
  */
@@ -31,12 +33,15 @@ export function ModuleCard({
   columns,
   gridWidth,
   arranging,
+  noLocation,
   act,
   onDrop,
   onResize,
   onMeasure,
 }: {
   module: ShownModule;
+  /** The User has no Saved Location yet. */
+  noLocation: boolean;
   /** It shows first or last, so it cannot move earlier or later. */
   first: boolean;
   last: boolean;
@@ -163,6 +168,11 @@ export function ModuleCard({
               testID={`remove-${module.module}`}
             />
           </View>
+        ) : definition.reads && noLocation ? (
+          <SetLocationCard
+            module={title}
+            testID={`set-location-${module.module}`}
+          />
         ) : Body ? (
           <Body />
         ) : (

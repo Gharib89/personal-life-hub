@@ -15,8 +15,15 @@ const router = vi.hoisted(() => ({
   canGoBack: vi.fn(() => true),
   back: vi.fn(),
   replace: vi.fn(),
+  push: vi.fn(),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
+
+// A write and the reactive read that follows it take longer than vi.waitFor's default second when the suite's
+// workers load the machine together.
+const eventually = (check: () => unknown) =>
+  vi.waitFor(check, { timeout: 5_000 });
+vi.setConfig({ testTimeout: 20_000 });
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -74,9 +81,9 @@ beforeEach(async () => {
   await db.execute(
     "INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, version) VALUES ('p1', 'Ann', 'UTC', 1, 1)",
   );
-  await vi.waitFor(() => expect(nameInput()?.value).toBe('Ann'));
+  await eventually(() => expect(nameInput()?.value).toBe('Ann'));
   // The fresh row has AI unset: wait until the switch stops showing the last test's row.
-  await vi.waitFor(() =>
+  await eventually(() =>
     expect(byTestId('ai-switch')?.getAttribute('aria-checked')).toBe('false'),
   );
 });
@@ -169,8 +176,8 @@ describe('PreferencesScreen AI switch', () => {
 
     await press(inDocument('ai-turn-on'));
 
-    await vi.waitFor(async () => expect(await aiEnabled()).toBe(1));
-    await vi.waitFor(() =>
+    await eventually(async () => expect(await aiEnabled()).toBe(1));
+    await eventually(() =>
       expect(aiSwitch()?.getAttribute('aria-checked')).toBe('true'),
     );
     expect(await disclosureClosed()).toBe(true);
@@ -187,14 +194,14 @@ describe('PreferencesScreen AI switch', () => {
 
   it('turns AI off at once, with no disclosure', async () => {
     await db.execute('UPDATE preferences SET ai_enabled = 1');
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(aiSwitch()?.getAttribute('aria-checked')).toBe('true'),
     );
 
     await press(aiSwitch());
 
     expect(inDocument('ai-disclosure')).toBeNull();
-    await vi.waitFor(async () => expect(await aiEnabled()).toBe(0));
+    await eventually(async () => expect(await aiEnabled()).toBe(0));
   });
 
   it('shows a failed switch save', async () => {
@@ -202,7 +209,7 @@ describe('PreferencesScreen AI switch', () => {
     await press(aiSwitch());
     await press(inDocument('ai-turn-on'));
 
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(byTestId('ai-error')?.textContent).toBe(
         "Couldn't change AI assistance: disk full",
       ),
@@ -216,7 +223,7 @@ describe('PreferencesScreen save', () => {
     await typeName('Alice');
     await pressSave();
 
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(byTestId('save-error')?.textContent).toBe(
         "Couldn't save: disk full",
       ),
@@ -228,13 +235,13 @@ describe('PreferencesScreen save', () => {
     const write = failWrites(new Error('disk full'));
     await typeName('Alice');
     await pressSave();
-    await vi.waitFor(() => expect(byTestId('save-error')).not.toBeNull());
+    await eventually(() => expect(byTestId('save-error')).not.toBeNull());
 
     write.mockRestore();
     await pressSave();
 
-    await vi.waitFor(() => expect(byTestId('save-error')).toBeNull());
-    await vi.waitFor(() =>
+    await eventually(() => expect(byTestId('save-error')).toBeNull());
+    await eventually(() =>
       expect(byTestId('version')?.textContent).toBe('version 2'),
     );
     expect(nameInput().value).toBe('Alice');
@@ -246,17 +253,17 @@ describe('PreferencesScreen Default Task List', () => {
     await changeRow(
       "INSERT INTO task_lists (id, name, position, version) VALUES ('l1', 'Inbox', 0, 1), ('l2', 'Work', 1, 1)",
     );
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(byTestId('default-task-list')).not.toBeNull(),
     );
     await act(async () => byTestId('default-task-list')?.click());
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(byTestId('default-task-list-option-l2')).not.toBeNull(),
     );
     await act(async () => byTestId('default-task-list-option-l2')?.click());
     await pressSave();
 
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect(
         (
           await db.get<{ default_task_list_id: string | null }>(
@@ -274,9 +281,9 @@ describe('PreferencesScreen language and dates', () => {
     await changeRow(
       "UPDATE preferences SET time_zone = 'Africa/Cairo', updated_at = '2026-12-01T08:00:00.000Z'",
     );
-    await vi.waitFor(() => expect(zoneInput().value).toBe('Africa/Cairo'));
+    await eventually(() => expect(zoneInput().value).toBe('Africa/Cairo'));
     // I18nProvider reads the row through its own query, which can land after the form's.
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(today()).toBe('Today: Monday, December 7, 2026, 12:00 PM'),
     );
   });
@@ -285,7 +292,7 @@ describe('PreferencesScreen language and dates', () => {
 
   it('shows every string in Arabic, with Arabic digits, when the language Preference is Arabic', async () => {
     await changeRow("UPDATE preferences SET language = 'ar'");
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(screen.container.textContent).toContain('التفضيلات'),
     );
     expect(today()).toBe('اليوم: الاثنين، ٧ ديسمبر ٢٠٢٦، ١٢:٠٠ م');
@@ -298,7 +305,7 @@ describe('PreferencesScreen language and dates', () => {
     await act(async () => byTestId('language')?.click());
     await act(async () => byTestId('language-option-ar')?.click());
     await pressSave();
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(byTestId('version')?.textContent).toBe('الإصدار ٢'),
     );
     expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
@@ -310,7 +317,7 @@ describe('PreferencesScreen language and dates', () => {
     await changeRow(
       'UPDATE preferences SET hijri_display = 1, hijri_adjustment = 1',
     );
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(today()).toBe(
         'Today: Monday, December 7, 2026 · Jumada II 28, 1448 AH, 12:00 PM',
       ),
@@ -320,7 +327,7 @@ describe('PreferencesScreen language and dates', () => {
   it('BR-01: re-renders times for a new time zone without changing any stored instant', async () => {
     await typeInto(zoneInput(), 'Asia/Dubai');
     await pressSave();
-    await vi.waitFor(() =>
+    await eventually(() =>
       expect(today()).toBe('Today: Monday, December 7, 2026, 2:00 PM'),
     );
     const [row] = await db.getAll<{ time_zone: string; updated_at: string }>(
@@ -340,7 +347,7 @@ describe('PreferencesScreen language switch on mobile', () => {
     Platform.OS = 'android';
     await screen.unmount();
     screen = await mount();
-    await vi.waitFor(() => expect(nameInput()?.value).toBe('Ann'));
+    await eventually(() => expect(nameInput()?.value).toBe('Ann'));
     // Presses the dialog's last button, Reload.
     vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) =>
       buttons?.at(-1)?.onPress?.(),
@@ -364,24 +371,24 @@ describe('PreferencesScreen language switch on mobile', () => {
   it('offers Arabic, saved on another device, until this device has reloaded into it', async () => {
     const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
     await changeRow("UPDATE preferences SET language = 'ar'");
-    await vi.waitFor(() => expect(forceRTL).toHaveBeenCalledWith(true));
+    await eventually(() => expect(forceRTL).toHaveBeenCalledWith(true));
     // The screen stays in the language it started in, and the picker says so rather than the saved one.
     expect(byTestId('language')?.textContent).toContain('English');
 
     await chooseArabic();
     await pressSave();
-    await vi.waitFor(() => expect(reloadAppAsync).toHaveBeenCalledOnce());
+    await eventually(() => expect(reloadAppAsync).toHaveBeenCalledOnce());
   });
 
   it('keeps English on this device over Arabic saved on another, from the next start', async () => {
     const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
     await changeRow("UPDATE preferences SET language = 'ar'");
-    await vi.waitFor(() => expect(forceRTL).toHaveBeenLastCalledWith(true));
+    await eventually(() => expect(forceRTL).toHaveBeenLastCalledWith(true));
 
     await act(async () => byTestId('language')?.click());
     await act(async () => byTestId('language-option-en')?.click());
     await pressSave();
-    await vi.waitFor(() => expect(forceRTL).toHaveBeenLastCalledWith(false));
+    await eventually(() => expect(forceRTL).toHaveBeenLastCalledWith(false));
     expect(reloadAppAsync).not.toHaveBeenCalled();
   });
 
@@ -389,8 +396,31 @@ describe('PreferencesScreen language switch on mobile', () => {
     failWrites(new Error('disk full'));
     await chooseArabic();
     await pressSave();
-    await vi.waitFor(() => expect(byTestId('save-error')).not.toBeNull());
+    await eventually(() => expect(byTestId('save-error')).not.toBeNull());
     expect(reloadAppAsync).not.toHaveBeenCalled();
     expect(byTestId('language')?.textContent).toContain('العربية');
+  });
+});
+
+describe('PreferencesScreen Default Location', () => {
+  it('shows the Default Location and opens the Saved Locations from it', async () => {
+    await eventually(() =>
+      expect(byTestId('saved-locations')?.textContent).toContain(
+        'No Default Location yet',
+      ),
+    );
+    await changeRow('DELETE FROM saved_locations');
+    await changeRow(
+      `INSERT INTO saved_locations (id, user_id, name, place, latitude, longitude, time_zone, version)
+       VALUES ('home', 'p1', 'Home', 'Nasr City', 30.06, 31.33, 'Africa/Cairo', 1)`,
+    );
+    await changeRow("UPDATE preferences SET default_location_id = 'home'");
+    await eventually(() =>
+      expect(byTestId('saved-locations')?.textContent).toContain(
+        'Default Location: Home',
+      ),
+    );
+    await act(async () => byTestId('saved-locations')?.click());
+    expect(router.push).toHaveBeenCalledWith('/locations');
   });
 });

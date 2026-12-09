@@ -18,8 +18,8 @@ different pipeline: the same ten phases, with three things fixed by the flag.
 
 Before any of it, **`prepare --unattended`**, which in this lane runs whether
 or not the run is in a cloud sandbox, so a local `/ship-run --unattended` still
-reproduces a fire. Its first step is `tooling --install`, its second the
-profile's `## Cloud lane` `Bootstrap:`. Read the token through preflight's
+reproduces a fire ([Preparation](../SKILL.md#argument-and-flags) has its
+steps). Read the token through preflight's
 `user` and repo reads, which are the proof; `gh auth status` reports the working
 token as invalid behind the sandbox proxy.
 
@@ -72,5 +72,6 @@ line. Do not wait, poll, or merge; the claim stays on the issue, which carries
 the open PR, so later fires skip it until a human merges. A Ship defect's
 draft is never filed from here, and the comment drops the "file defects" line:
 it carries each draft verbatim under the command a human runs from a file they
-save it to, `.claude/skills/ship-run/scripts/file-issue.sh --repo
-Gharib89/skills --title "<title>" --body-file <file> --label needs-triage`.
+save it to, `<skill folder>/ship-run/scripts/file-issue.sh --repo
+Gharib89/skills --title "<title>" --body-file <file> --label needs-triage`,
+`<skill folder>` the project skill folder.

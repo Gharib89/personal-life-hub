@@ -1,0 +1,313 @@
+import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { View } from 'react-native';
+import type { HostInstance } from 'react-native';
+import {
+  Badge,
+  Banner,
+  Button,
+  Card,
+  Checkbox,
+  EmptyState,
+  ErrorState,
+  Fab,
+  Field,
+  Icon,
+  ListRow,
+  LoadingState,
+  Menu,
+  Row,
+  Screen,
+  SegmentedTabs,
+  Select,
+  Sheet,
+  Switch,
+  TabBar,
+  Text,
+  TopBar,
+  Wordmark,
+  useTheme,
+} from './index';
+import type { ButtonKind, NavItem, TextVariant } from './index';
+
+// The kit page: every core/ui component in its variants and states, for e2e/kit.spec.ts's screenshots and
+// accessibility scan. The root layout lists it in development builds only, so its text is not translated.
+
+const noop = () => {};
+const KINDS: ButtonKind[] = [
+  'primary',
+  'secondary',
+  'ghost',
+  'danger',
+  'highlight',
+];
+const VARIANTS: TextVariant[] = [
+  'display',
+  'title',
+  'heading',
+  'body',
+  'caption',
+];
+const NAV: NavItem[] = [
+  { key: 'home', label: 'Home', icon: 'home' },
+  { key: 'calendar', label: 'Calendar', icon: 'calendar' },
+  { key: 'tasks', label: 'Tasks', icon: 'tasks' },
+  { key: 'notes', label: 'Notes', icon: 'note' },
+];
+const OPTIONS = [
+  { value: 'day', label: 'Day' },
+  { value: 'week', label: 'Week' },
+  { value: 'month', label: 'Month' },
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  const { space } = useTheme();
+  return (
+    <View style={{ gap: space.sm }}>
+      <Text variant="heading" role="heading">
+        {title}
+      </Text>
+      {children}
+    </View>
+  );
+}
+
+/** The kit page, the /kit route in development builds. */
+export default function KitPage() {
+  const { space, control } = useTheme();
+  const [on, setOn] = useState(true);
+  const [off, setOff] = useState(false);
+  const [checked, setChecked] = useState(true);
+  const [unchecked, setUnchecked] = useState(false);
+  const [option, setOption] = useState('week');
+  const [tab, setTab] = useState('home');
+  const [sheet, setSheet] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const menuAnchor = useRef<HostInstance>(null);
+
+  return (
+    <Screen testID="kit">
+      <View style={{ gap: space.xl, paddingVertical: space.lg }}>
+        <Section title="Button">
+          <Row>
+            {KINDS.map((kind) => (
+              <Button
+                key={kind}
+                kind={kind}
+                title={kind}
+                onPress={noop}
+                testID={`kit-button-${kind}`}
+              />
+            ))}
+          </Row>
+          <Row>
+            {KINDS.map((kind) => (
+              <Button
+                key={kind}
+                kind={kind}
+                title={`${kind} disabled`}
+                onPress={noop}
+                disabled
+              />
+            ))}
+          </Row>
+          <Row>
+            <Button title="With icon" icon="plus" onPress={noop} />
+            <Button
+              title="Icon only"
+              icon="settings"
+              iconOnly
+              kind="ghost"
+              onPress={noop}
+            />
+          </Row>
+          <Button title="Start" align="start" onPress={noop} />
+          <Button title="Center" align="center" onPress={noop} />
+          <Button title="End" align="end" onPress={noop} />
+          <Button title="Block" block onPress={noop} />
+        </Section>
+
+        <Section title="Field">
+          <Field label="Empty" placeholder="Placeholder" />
+          <Field label="With value" defaultValue="A value" />
+          <Field label="With icon" icon="search" placeholder="Search" />
+          <Field label="Disabled" defaultValue="Read only" editable={false} />
+        </Section>
+
+        <Section title="Select and SegmentedTabs">
+          <Select
+            label="Select"
+            value={option}
+            options={OPTIONS}
+            onChange={setOption}
+            testID="kit-select"
+          />
+          <SegmentedTabs
+            options={OPTIONS}
+            value={option}
+            onChange={setOption}
+            testID="kit-tabs"
+          />
+        </Section>
+
+        <Section title="Switch and Checkbox">
+          <Switch
+            label="Switch on"
+            value={on}
+            onValueChange={setOn}
+            testID="kit-switch"
+          />
+          <Switch label="Switch off" value={off} onValueChange={setOff} />
+          <Checkbox
+            label="Checkbox on"
+            value={checked}
+            onValueChange={setChecked}
+            testID="kit-checkbox"
+          />
+          <Checkbox
+            label="Checkbox off"
+            value={unchecked}
+            onValueChange={setUnchecked}
+          />
+        </Section>
+
+        <Section title="Card">
+          <Card
+            title="Surface card"
+            icon="calendar"
+            action={<Button title="Action" kind="ghost" onPress={noop} />}
+          >
+            <Text>Card body text.</Text>
+          </Card>
+          <Card title="Inverse card" icon="sun" tone="inverse">
+            <Text tone="onInverse">Card body on the inverse surface.</Text>
+            <Button title="Inverse action" kind="highlight" onPress={noop} />
+          </Card>
+        </Section>
+
+        <Section title="ListRow">
+          <View>
+            <ListRow title="Title only" />
+            <ListRow
+              title="With subtitle"
+              subtitle="Subtitle"
+              leading={<Icon name="tasks" />}
+              trailing={<Badge label="3" tone="accent" />}
+              chevron
+              onPress={noop}
+              testID="kit-list-row"
+            />
+            <ListRow title="No divider" divider={false} />
+          </View>
+        </Section>
+
+        <Section title="Badge and Banner">
+          <Row>
+            <Badge label="Neutral" />
+            <Badge label="Accent" tone="accent" />
+            <Badge label="Signal" tone="signal" />
+            <Badge label="Success" tone="success" />
+          </Row>
+          <Banner tone="info">An info banner.</Banner>
+          <Banner tone="error">An error banner.</Banner>
+        </Section>
+
+        <Section title="States">
+          <EmptyState title="Nothing here" body="An empty state's body." />
+          <LoadingState label="Loading" />
+          <ErrorState
+            title="Something failed"
+            body="An error state's body."
+            retryLabel="Try again"
+            onRetry={noop}
+          />
+        </Section>
+
+        <Section title="Text">
+          {VARIANTS.map((variant) => (
+            <Text key={variant} variant={variant}>
+              {variant}
+            </Text>
+          ))}
+          <Text tone="textMuted">Muted text</Text>
+        </Section>
+
+        <Section title="Wordmark and Icon">
+          <Wordmark name="Morrow" subtitle="Subtitle" />
+          <Row>
+            <Icon name="home" />
+            <Icon name="calendar" tone="accent" />
+            <Icon name="alert" tone="danger" />
+            <Icon name="arrow" />
+          </Row>
+        </Section>
+
+        <Section title="TopBar">
+          {[false, true].map((compact) => (
+            <TopBar
+              key={String(compact)}
+              name="Morrow"
+              subtitle={compact ? 'Compact' : undefined}
+              links={NAV}
+              active={tab}
+              onNavigate={setTab}
+              compact={compact}
+              searchLabel="Search"
+              bellLabel="Notifications"
+              settingsLabel="Settings"
+              onSettings={noop}
+            />
+          ))}
+        </Section>
+
+        <Section title="TabBar">
+          <TabBar items={NAV} active={tab} onNavigate={setTab} />
+        </Section>
+
+        <Section title="Sheet, Menu and Fab">
+          <Row>
+            <Button
+              title="Open sheet"
+              kind="secondary"
+              onPress={() => setSheet(true)}
+              testID="kit-open-sheet"
+            />
+            <View ref={menuAnchor} collapsable={false}>
+              <Button
+                title="Open menu"
+                kind="secondary"
+                onPress={() => setMenu(true)}
+                testID="kit-open-menu"
+              />
+            </View>
+          </Row>
+          {/* The Fab floats space.lg above its container's bottom. */}
+          <View style={{ height: control.fab + space.lg }}>
+            <Fab label="Add" onPress={noop} testID="kit-fab" />
+          </View>
+        </Section>
+      </View>
+
+      <Sheet visible={sheet} title="Sheet" onClose={() => setSheet(false)}>
+        <View testID="kit-sheet-body" style={{ gap: space.sm }}>
+          <Text>Sheet body text.</Text>
+          <Field label="Sheet field" placeholder="Placeholder" />
+          <Button title="Sheet action" onPress={noop} />
+        </View>
+      </Sheet>
+      <Menu
+        visible={menu}
+        anchor={menuAnchor}
+        onClose={() => setMenu(false)}
+        title="Menu"
+      >
+        <ListRow title="First item" onPress={() => setMenu(false)} />
+        <ListRow
+          title="Second item"
+          divider={false}
+          onPress={() => setMenu(false)}
+        />
+      </Menu>
+    </Screen>
+  );
+}

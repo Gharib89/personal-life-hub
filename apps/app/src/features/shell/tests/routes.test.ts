@@ -27,8 +27,11 @@ describe('the routes', () => {
     expect(source('(shell)/tasks.tsx')).toContain(
       "export { default } from '../../features/tasks/TasksScreen'",
     );
+    expect(source('(shell)/notes.tsx')).toContain(
+      "export { default } from '../../features/notes/NotesScreen'",
+    );
     for (const d of DESTINATIONS.filter(
-      (d) => d.key !== 'home' && d.key !== 'tasks',
+      (d) => !['home', 'tasks', 'notes'].includes(d.key),
     ))
       expect(source(`(shell)/${d.key}.tsx`)).toContain(
         'features/shell/PlaceholderScreens',
@@ -50,5 +53,17 @@ describe('the routes', () => {
     expect(root).toContain('<Stack.Screen name="(shell)" />');
     expect(root).toContain('<Stack.Screen name="preferences" />');
     expect(root).not.toContain('name="index"');
+  });
+
+  it('declares Saved Locations and onboarding on the root stack, each rendering its feature screen', () => {
+    const root = source('_layout.tsx');
+    expect(root).toContain('<Stack.Screen name="locations" />');
+    expect(root).toContain('<Stack.Screen name="onboarding" />');
+    expect(source('locations.tsx')).toContain(
+      "export { default } from '../features/locations/LocationsScreen'",
+    );
+    expect(source('onboarding.tsx')).toContain(
+      "export { default } from '../features/onboarding/OnboardingScreen'",
+    );
   });
 });

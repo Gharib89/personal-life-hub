@@ -501,7 +501,7 @@ describe('navigation', () => {
         },
       },
     } as never;
-    const panel = () => document.querySelector('[role="menu"]');
+    const panel = () => document.querySelector('[data-testid="menu-panel"]');
     let setVisible: (visible: boolean) => void = () => {};
     function Host() {
       const [visible, set] = useState(true);
@@ -533,7 +533,9 @@ describe('navigation', () => {
     ) => cb(100, 50, 80, 40);
     const anchor = { current: { measureInWindow: trigger } };
     const panel = () =>
-      document.querySelector<HTMLElement>('[role="menu"]') as HTMLElement;
+      document.querySelector<HTMLElement>(
+        '[data-testid="menu-panel"]',
+      ) as HTMLElement;
     const menu = (
       <Menu
         visible
@@ -584,11 +586,11 @@ describe('navigation', () => {
           <Sheet visible title="Add to today" onClose={() => {}} />
         </Dir>,
       );
-      // By label: react-native-web's Modal has a role="dialog" element of its own.
+      // By label, innermost: react-native-web's Modal is a dialog element of its own, named by the same title.
       for (const label of ['Create', 'Add to today'])
         expect(
-          document
-            .querySelector(`[aria-label="${label}"]`)
+          [...document.querySelectorAll(`[aria-label="${label}"]`)]
+            .at(-1)
             ?.closest('[dir]')
             ?.getAttribute('dir'),
         ).toBe(dir);
@@ -708,6 +710,18 @@ describe('display', () => {
     ]) {
       expect(root.textContent).toContain(text);
     }
+  });
+
+  it("names landmarks and progress for assistive technology: Screen's main, LoadingState's spinner", async () => {
+    const root = await render(
+      <Screen>
+        <LoadingState label="Loading your day" />
+      </Screen>,
+    );
+    expect(root.querySelectorAll('main, [role="main"]')).toHaveLength(1);
+    expect(
+      root.querySelector('[role="progressbar"]')?.getAttribute('aria-label'),
+    ).toBe('Loading your day');
   });
 
   it('Card sizes itself as a Module frame from the grid tokens', async () => {

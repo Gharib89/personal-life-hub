@@ -1,11 +1,9 @@
 import { useEffect } from 'react';
-import { createApiClient } from '../../api';
 import { deviceLanguage, deviceTimeZone } from '../../i18n';
 import { connectSync } from '../../sync/connection';
 import { message } from '../../ui';
+import { api } from './api';
 import { accessToken, supabase } from './supabase';
-
-const api = createApiClient({ getToken: accessToken });
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 

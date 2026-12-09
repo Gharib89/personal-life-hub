@@ -32,7 +32,7 @@ for port in 8081 54321 8080 8787; do adb reverse tcp:$port tcp:$port; done
 pnpm android
 ```
 
-The backend reads the AI provider's key from `ANTHROPIC_API_KEY` in its own environment; the key is a secret, never in a committed file or the app.
+The backend reads the AI provider's key from `ANTHROPIC_API_KEY` in its own environment; the key is a secret, never in a committed file or the app. It keeps a Note's image **Attachments** in a private Storage bucket with `SUPABASE_SECRET_KEY` (`SECRET_KEY` from `pnpm exec supabase status -o env` locally); without it the backend answers 503 to adding an image, and the rest of Notes works ([ADR 0020](docs/adr/0020-a-note-is-markdown-text-and-its-images-sit-in-private-storage-behind-the-backend.md)).
 
 Start the backend with `HUB_CLOCK_FIXED_AT=<ISO instant>` to fix its Clock. Then `POST /test/clock` and `POST /test/clock/advance` set the Clock and run the jobs that have come due. These routes exist only while the Clock is fixed.
 
@@ -47,10 +47,10 @@ pnpm test            # backend tests (against a throwaway database on the local 
 pnpm typecheck       # backend and app
 pnpm --filter @hub/app lint:boundaries   # the app's import rules (ADR 0013)
 pnpm --filter @hub/app lint              # only core/api calls fetch
-pnpm e2e             # web E2E: needs db:start and sync:start; starts the backend on a fixed Clock and the web app
+pnpm e2e             # web E2E at desktop and phone size: needs db:start and sync:start; starts the backend on a fixed Clock and the web app
 node scripts/br-coverage.mts             # business rules of the phase in progress with no test carrying their id
 ```
 
-CI (`.github/workflows/ci.yml`) runs the app lint, the tests and BR coverage on every PR, and fails a PR that adds a migration whose version is not unique or not newer than main's newest. The web E2E, with the backend Clock and the browser frozen at one Cairo instant, runs on a push to main or a phase tag (`p1` to `p7`) and on a PR that changes the app, the e2e suite or the stack it runs on. On a phase tag, a business rule binding in that phase with no test carrying its id (`BR-09 ...`) fails the run; the table of rules by first phase is `scripts/br-phases.json`. Run `pnpm exec playwright install chromium` once before the first `pnpm e2e`.
+CI (`.github/workflows/ci.yml`) runs the app lint, the tests and BR coverage on every PR, and fails a PR that adds a migration whose version is not unique or not newer than main's newest. The web E2E, with the backend Clock and the browser frozen at one Cairo instant, runs on a push to main or a phase tag (`p1` to `p7`) and on a PR that changes the app, the e2e suite or the stack it runs on. On a phase tag, a business rule binding in that phase with no test carrying its id (`BR-09 ...`) fails the run; the table of rules by first phase is `scripts/br-phases.json`. Run `pnpm exec playwright install chromium` once before the first `pnpm e2e`. The e2e also screenshots the kit page (`/kit`, development builds only) and scans it with axe. Its baselines live in `e2e/kit.spec.ts-snapshots/`; change one on purpose with `pnpm e2e kit.spec --update-snapshots`, and say why in the PR body.
 
 `scripts/check.sh` is the repo's check harness. It runs these checks plus the formatters and linters; see [docs/agents/harness.md](docs/agents/harness.md).

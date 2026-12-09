@@ -11,6 +11,8 @@ export type TextProps = Omit<NativeTextProps, 'children'> & {
   tone?: keyof Palette;
   /** Overrides the variant's weight. */
   weight?: Weight;
+  /** Slants the text; no italic font file is loaded, so the platform slants the upright one. */
+  italic?: boolean;
   children?: ReactNode;
 };
 
@@ -26,6 +28,7 @@ export function Text({
   variant = 'body',
   tone = 'text',
   weight,
+  italic,
   style,
   children,
   ...rest
@@ -42,6 +45,7 @@ export function Text({
           lineHeight: scale.lineHeight,
           color: colors[tone],
           textAlign: 'auto',
+          ...(italic ? { fontStyle: 'italic' as const } : null),
         },
         style,
       ]}

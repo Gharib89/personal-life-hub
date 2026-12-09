@@ -47,7 +47,9 @@ export function Screen({
           contentContainerStyle={{ flexGrow: 1 }}
           keyboardShouldPersistTaps="handled"
         >
+          {/* The page's main landmark, so assistive technology can jump to it. */}
           <View
+            role="main"
             style={{
               flexGrow: 1,
               width: '100%',

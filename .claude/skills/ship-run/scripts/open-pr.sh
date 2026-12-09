@@ -2,13 +2,13 @@
 # ship phase 6: push the branch and prepare a NON-DRAFT PR linked so the merge
 # closes the issue (drafts may not trigger a reviewer). The mechanic does not
 # create the PR: it prints the host's create command, which the agent runs as
-# its own Bash call, then `--verify` reads the PR back. Claude Code counts a PR
-# in `claude_code.pull_request.count` only when the create command is the Bash
-# command text itself; a create run inside this script counted 0 (#1239).
+# its own shell call, then `--verify` reads the PR back. Claude Code counts a PR
+# as opened only when the create command is the shell call's whole text (the
+# runtime map); a create run inside this script counted 0 (#1239).
 #
 #   open-pr <issue|none> --title "<conventional-commit subject>" --body-file <path>
 #   open-pr <issue|none> --verify
-#   open-pr <issue> --rework
+#   open-pr <issue|none> --rework
 #
 # Run from the run's branch. `none` for the issue is a task-spec run: no
 # closing link, no branch-suffix check.
@@ -17,7 +17,7 @@
 # pushes, and writes the body the PR opens with, the host's closing link added
 # where the body lacks one aimed at this issue, to `<body-file minus .md>.create.md`
 # beside the given file. It prints `{create, body_file, branch, base}`: `create`
-# is the one command line the agent runs as given, as its own Bash call, never
+# is the one command line the agent runs as given, as its own shell call, never
 # wrapped in a script. Where an open PR is already on the branch (a re-run after
 # a flake, or after the create ran but the verify did not), it prints that PR as
 # `{number, url, created_at, branch, base}` instead, with no `create`, and the
@@ -35,7 +35,8 @@
 # the mechanic finds it before pushing, refuses where there is none, pushes, and
 # answers with it, creating nothing. Its title and body are rewritten through
 # update-pr-title and update-pr-body, so no --title or --body-file is taken, and
-# `created_at` is null: the PR was opened by an earlier run.
+# `created_at` is null: the PR was opened by an earlier run. `none --rework` is
+# the Audit run's push (ADR 0025) to a contributor's PR, on a branch of any name.
 #
 # Grade check. Where the issue's Run file records a `Grade: minor` or `Grade:
 # breaking`, a title whose type grades patch (anything but `feat` or a `!`) is
@@ -71,7 +72,7 @@
 # exit: 0 · 1 title grades below the recorded Grade, body lacks a template heading, the body checker refused the body, push failed, or for --rework or --verify no open PR on the branch, or for --verify a draft, another base or no closing link · 2 usage, wrong branch, the recorded grade, the profile or its PR template, the branch's PR or the host's create body or command could not be read, or the body checker could not answer
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_lib.sh" || { printf '{"error":"cannot source _lib.sh"}\n'; exit 2; }
-usage='usage: open-pr <issue|none> --title "<subject>" --body-file <path> | open-pr <issue|none> --verify | open-pr <issue> --rework'
+usage='usage: open-pr <issue|none> --title "<subject>" --body-file <path> | open-pr <issue|none> --verify | open-pr <issue|none> --rework'
 ship_help "$usage" "$@"
 ship_args "$usage" "issue|none" "$@"
 n=$1; shift
@@ -85,7 +86,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case $mode in
-  rework) [ -z "$title$file" ] && [ "$n" != none ] || ship_tooling "$usage" ;;
+  rework) [ -z "$title$file" ] || ship_tooling "$usage" ;;
   verify) [ -z "$title$file" ] || ship_tooling "$usage" ;;
   create) [ -n "$title" ] && [ -n "$file" ] || ship_tooling "$usage" ;;
 esac
@@ -130,7 +131,9 @@ if [ "$mode" = verify ]; then
     body=$(jq -r .body <<<"$pr")
     want=$(host_pr_create_body <(printf '%s' "$body") "$issue_arg" | jq -er .body) \
       || ship_tooling "cannot read the host's create body"
-    [ "$want" = "$body" ] || ship_fail "PR #$num body does not close #$n"
+    # `jq` on Windows reads the body back with CRLF line ends; the host's own
+    # create body has LF, so the comparison ignores the carriage returns.
+    [ "${want//$'\r'/}" = "${body//$'\r'/}" ] || ship_fail "PR #$num body does not close #$n"
   fi
   printf '%s\n' "$answer"
   exit 0
@@ -144,7 +147,7 @@ if [ -n "$num" ]; then
   exit 0
 fi
 
-# Absolute, since the agent's Bash call runs the command from wherever it stands.
+# Absolute, since the agent's shell call runs the command from wherever it stands.
 out=$(CDPATH='' cd -- "$(dirname -- "$file")" && pwd)/$(basename "${file%.md}").create.md
 host_pr_create_body "$file" "$issue_arg" | jq -jer '.body + "\n"' > "$out" \
   || ship_tooling "cannot write the create body to $out"

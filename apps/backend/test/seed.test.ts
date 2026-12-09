@@ -8,11 +8,14 @@ import {
   PERSONA,
   RESET_CONFIRMATION,
   resetSeed,
+  SEED_IMAGE_ID,
   seed,
   seedDay,
+  uploadSeedImage,
 } from '../src/seed.ts';
 import { createTestDatabase } from './support/db.ts';
 import type { TestDatabase } from './support/db.ts';
+import { MemoryStore } from './support/memory-store.ts';
 
 const START = '2026-12-03T07:00:00.000Z';
 
@@ -32,6 +35,9 @@ afterEach(async () => {
   clock.set(new Date(START));
   await pool.query('delete from ai_interactions');
   await pool.query('delete from applied_changes');
+  await pool.query('delete from attachments');
+  await pool.query('delete from notes');
+  await pool.query('delete from folders');
   await pool.query('delete from layouts');
   await pool.query('delete from modules');
   await pool.query('delete from subtasks');
@@ -39,6 +45,7 @@ afterEach(async () => {
   await pool.query('delete from task_lists');
   await pool.query('delete from calendars');
   await pool.query('delete from preferences');
+  await pool.query('delete from saved_locations');
   await pool.query('delete from users');
   await pool.query('delete from rate_snapshots');
 });
@@ -54,8 +61,17 @@ async function personaSnapshot() {
     preferences: await rows('select * from preferences where id = $1', [id]),
     calendars: await rows('select * from calendars where user_id = $1', [id]),
     taskLists: await rows('select * from task_lists where user_id = $1', [id]),
+    savedLocations: await rows(
+      'select * from saved_locations where user_id = $1 order by name',
+      [id],
+    ),
     tasks: await rows('select * from tasks where user_id = $1', [id]),
     subtasks: await rows('select * from subtasks where user_id = $1', [id]),
+    folders: await rows('select * from folders where user_id = $1', [id]),
+    notes: await rows('select * from notes where user_id = $1', [id]),
+    attachments: await rows('select * from attachments where user_id = $1', [
+      id,
+    ]),
   };
 }
 
@@ -159,6 +175,92 @@ describe('seed', () => {
     expect(prefs.name).toBe('Home');
   });
 
+  it('adds 5 Notes in 2 Folders with Tags, a checklist, a pinned Note and an image Attachment', async () => {
+    await seed(pool, clock);
+    const s = await personaSnapshot();
+
+    expect(s.folders.map((f) => f.name).sort()).toEqual(['Personal', 'Work']);
+    expect(s.notes).toHaveLength(5);
+    const folderIds = new Set(s.folders.map((f) => f.id));
+    // Every Note sits in one of the two Folders, and each Folder holds some.
+    expect(new Set(s.notes.map((n) => n.folder_id))).toEqual(folderIds);
+    // Tags group Notes across Folders: one Tag is on Notes in both.
+    const foldersByTag = new Map<string, Set<string | null>>();
+    for (const n of s.notes)
+      for (const tag of n.tags as string[])
+        foldersByTag.set(
+          tag,
+          (foldersByTag.get(tag) ?? new Set()).add(n.folder_id),
+        );
+    expect(
+      [...foldersByTag.values()].some((f) =>
+        [...folderIds].every((id) => f.has(id)),
+      ),
+    ).toBe(true);
+    expect(s.notes.some((n) => /^- \[ \] /m.test(n.body))).toBe(true);
+    expect(s.notes.some((n) => /^- \[x\] /m.test(n.body))).toBe(true);
+    expect(s.notes.filter((n) => n.pinned)).toHaveLength(1);
+
+    expect(s.attachments).toHaveLength(1);
+    const [image] = s.attachments;
+    expect(image).toMatchObject({
+      id: SEED_IMAGE_ID,
+      content_type: 'image/png',
+    });
+    const holder = s.notes.find((n) => n.id === image.note_id);
+    // It shows inline: its Note's body places it.
+    expect(holder.body).toContain(`(attachment:${SEED_IMAGE_ID})`);
+  });
+
+  it("uploads the seeded Attachment's image to the persona's private folder", async () => {
+    const store = new MemoryStore();
+    await seed(pool, clock);
+    await uploadSeedImage(store);
+    await uploadSeedImage(store);
+
+    expect([...store.objects.keys()]).toEqual([
+      `${PERSONA.id}/${SEED_IMAGE_ID}`,
+    ]);
+    const stored = store.objects.get(`${PERSONA.id}/${SEED_IMAGE_ID}`)!;
+    expect(stored.contentType).toBe('image/png');
+    const [image] = await rows(
+      'select byte_size from attachments where id = $1',
+      [SEED_IMAGE_ID],
+    );
+    expect(stored.bytes.length).toBe(image.byte_size);
+    // A PNG's signature.
+    expect([...stored.bytes.slice(0, 4)]).toEqual([0x89, 0x50, 0x4e, 0x47]);
+  });
+
+  it('adds Home in Nasr City and Work in Sheikh Zayed, with Home as the Default Location', async () => {
+    await seed(pool, clock);
+
+    const s = await personaSnapshot();
+    expect(
+      s.savedLocations.map(({ name, place, country_code, time_zone }) => ({
+        name,
+        place,
+        country_code,
+        time_zone,
+      })),
+    ).toEqual([
+      {
+        name: 'Home',
+        place: 'Nasr City',
+        country_code: 'EG',
+        time_zone: 'Africa/Cairo',
+      },
+      {
+        name: 'Work',
+        place: 'Sheikh Zayed',
+        country_code: 'EG',
+        time_zone: 'Africa/Cairo',
+      },
+    ]);
+    const home = s.savedLocations.find((l) => l.name === 'Home');
+    expect(s.preferences[0].default_location_id).toBe(home.id);
+  });
+
   it('changes nothing when run again, even on a later Clock', async () => {
     await seed(pool, clock);
     const first = await personaSnapshot();
@@ -210,6 +312,11 @@ describe('resetSeed', () => {
        values ($1, $2, 'Added in the demo', 'local', 1, $3)`,
       [randomUUID(), PERSONA.id, START],
     );
+    await pool.query(
+      `insert into saved_locations (id, user_id, name, place, latitude, longitude, time_zone, created_at, updated_at)
+       values ($1, $2, 'Added in the demo', 'Giza', 30, 31.2, 'Africa/Cairo', $3, $3)`,
+      [randomUUID(), PERSONA.id, START],
+    );
     const other = randomUUID();
     await provisionAccount(pool, clock, other, 'UTC', 'en');
     const otherBefore = await rows(
@@ -236,6 +343,9 @@ describe('resetSeed', () => {
     const s = await personaSnapshot();
     expect(s.calendars).toHaveLength(1);
     expect(s.calendars[0].name).not.toBe('Added in the demo');
+    expect(s.notes).toHaveLength(5);
+    expect(s.attachments).toHaveLength(1);
+    expect(s.savedLocations.map((l) => l.name)).toEqual(['Home', 'Work']);
     expect(s.users[0].created_at.toISOString()).toBe(
       '2026-12-04T07:00:00.000Z',
     );

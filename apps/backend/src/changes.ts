@@ -7,20 +7,29 @@ import type { Recurrence } from './recurrence.ts';
 import {
   isUuid,
   validBaseCurrency,
+  validCountry,
+  validCountryCode,
   validDate,
   validDisplayName,
   validFirstDayOfWeek,
   validHijriAdjustment,
   validInstant,
   validLanguage,
+  validLatitude,
   validLayoutItems,
+  validBody,
+  validLocationName,
+  validLongitude,
   validModuleSettings,
+  validNoteTitle,
   validNotes,
+  validPlace,
   validPosition,
   validPriority,
   validRecurrence,
   validRef,
   validSwitch,
+  validTags,
   validTemperatureUnit,
   validTime,
   validTimeZone,
@@ -63,7 +72,18 @@ export type RejectionReason =
   | 'invalid_priority'
   | 'invalid_recurrence'
   | 'invalid_completed_at'
-  | 'invalid_completed';
+  | 'invalid_completed'
+  | 'invalid_folder'
+  | 'invalid_body'
+  | 'invalid_tags'
+  | 'invalid_pinned'
+  | 'invalid_default_location'
+  | 'invalid_location_name'
+  | 'invalid_place'
+  | 'invalid_country'
+  | 'invalid_country_code'
+  | 'invalid_latitude'
+  | 'invalid_longitude';
 
 // The write API's three answers (ADR 0010). A transient fault is none of them:
 // it is thrown, and the HTTP layer turns it into a 5xx.
@@ -88,7 +108,7 @@ type Column = {
   // A create must carry it.
   required?: true;
   // It names a row of this table, which must be the User's own.
-  ref?: 'task_lists' | 'tasks';
+  ref?: 'task_lists' | 'tasks' | 'folders' | 'saved_locations';
 };
 
 // Data keys are the column names PowerSync uploads.
@@ -132,6 +152,13 @@ const preferenceColumns: Column[] = [
     reason: 'invalid_task_list',
     ref: 'task_lists',
   },
+  // Never back to null: once a User has a Saved Location, exactly one is the Default (ADR 0003).
+  {
+    name: 'default_location_id',
+    check: validRef,
+    reason: 'invalid_default_location',
+    ref: 'saved_locations',
+  },
 ];
 
 type TableSpec = {
@@ -139,6 +166,13 @@ type TableSpec = {
   owner: 'id' | 'user_id';
   // Present when a device may create rows (PowerSync's PUT): the values every new row takes.
   create?: Record<string, unknown>;
+  // What else creating a row changes, in the same transaction.
+  created?: (
+    client: pg.PoolClient,
+    id: string,
+    userId: string,
+    now: Date,
+  ) => Promise<unknown>;
 };
 
 // The tables a device may write. Preferences is keyed by the User's own id; every other row names its
@@ -247,6 +281,99 @@ const tables: Record<string, TableSpec> = {
       },
       { name: 'position', check: validPosition, reason: 'invalid_position' },
       { name: 'completed', check: validSwitch, reason: 'invalid_completed' },
+    ],
+  },
+  // A Folder names no parent, so Folders are single-level.
+  folders: {
+    owner: 'user_id',
+    create: {},
+    columns: [
+      {
+        name: 'name',
+        check: validTitle,
+        reason: 'invalid_name',
+        required: true,
+      },
+      { name: 'position', check: validPosition, reason: 'invalid_position' },
+    ],
+  },
+  // Attachments are not here: the backend creates their rows with the image (attachments.ts).
+  notes: {
+    owner: 'user_id',
+    create: {},
+    columns: [
+      {
+        name: 'title',
+        check: validNoteTitle,
+        reason: 'invalid_title',
+        required: true,
+      },
+      { name: 'body', check: validBody, reason: 'invalid_body' },
+      {
+        name: 'folder_id',
+        check: validRef,
+        reason: 'invalid_folder',
+        nullable: true,
+        ref: 'folders',
+      },
+      { name: 'tags', check: validTags, reason: 'invalid_tags', json: true },
+      { name: 'pinned', check: validSwitch, reason: 'invalid_pinned' },
+    ],
+  },
+  saved_locations: {
+    owner: 'user_id',
+    create: {},
+    // The first Saved Location becomes the Default Location (ADR 0003). The fill keeps the Preferences
+    // version: no device made it, so a change queued against the device's copy still applies (ADR 0010).
+    created: (client, id, userId, now) =>
+      client.query(
+        `update preferences set default_location_id = $1, updated_at = $2
+         where id = $3 and default_location_id is null`,
+        [id, now, userId],
+      ),
+    columns: [
+      {
+        name: 'name',
+        check: validLocationName,
+        reason: 'invalid_location_name',
+        required: true,
+      },
+      {
+        name: 'place',
+        check: validPlace,
+        reason: 'invalid_place',
+        required: true,
+      },
+      {
+        name: 'country',
+        check: validCountry,
+        reason: 'invalid_country',
+        nullable: true,
+      },
+      {
+        name: 'country_code',
+        check: validCountryCode,
+        reason: 'invalid_country_code',
+        nullable: true,
+      },
+      {
+        name: 'latitude',
+        check: validLatitude,
+        reason: 'invalid_latitude',
+        required: true,
+      },
+      {
+        name: 'longitude',
+        check: validLongitude,
+        reason: 'invalid_longitude',
+        required: true,
+      },
+      {
+        name: 'time_zone',
+        check: validTimeZone,
+        reason: 'invalid_time_zone',
+        required: true,
+      },
     ],
   },
 };
@@ -390,6 +517,7 @@ export async function applyChange(
            values (${names.map((_, i) => `$${i + 1}`).join(', ')})`,
             Object.values(fields),
           );
+          await spec.created?.(client, id, userId, now);
         } else {
           version = row!.version + 1;
           const params = values.map((v) => v.value);
