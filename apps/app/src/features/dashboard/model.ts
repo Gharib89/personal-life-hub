@@ -14,6 +14,8 @@ export type ModuleDefinition = {
   icon: IconName;
   minSize: ModuleSize;
   defaultSize: ModuleSize;
+  /** Which Saved Locations the Module reads, if it needs a place (ADR 0003): every one, or the Default. */
+  reads?: 'every' | 'default';
 };
 
 // Placeholders, 1x2 at least and 2x3 by default, until each Module's feature ticket replaces its own
@@ -30,8 +32,8 @@ export const MODULES: readonly ModuleDefinition[] = [
   placeholder('calendar', 'calendar'),
   placeholder('tasks', 'tasks'),
   placeholder('notes', 'note'),
-  placeholder('weather', 'cloud'),
-  placeholder('prayer_times', 'sunrise'),
+  { ...placeholder('weather', 'cloud'), reads: 'every' },
+  { ...placeholder('prayer_times', 'sunrise'), reads: 'default' },
 ];
 
 const byKey = new Map(MODULES.map((m) => [m.key, m]));

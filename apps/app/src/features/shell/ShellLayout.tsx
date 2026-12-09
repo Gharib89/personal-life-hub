@@ -1,10 +1,11 @@
-import { usePathname, useRouter } from 'expo-router';
+import { Redirect, usePathname, useRouter } from 'expo-router';
 import { Tabs } from 'expo-router/js-tabs';
 import { View } from 'react-native';
 import {
   SafeAreaInsetsContext,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context';
+import { useSessionState } from '../../core/auth';
 import { translations, useI18n } from '../../core/i18n';
 import { TabBar, TopBar, useGridColumns, useTheme } from '../../core/ui';
 import { DESTINATIONS, useDashboard, visibleDestinations } from '../dashboard';
@@ -21,6 +22,7 @@ export default function ShellLayout() {
   const insets = useSafeAreaInsets();
   const compact = useGridColumns() === 1;
   const { enabled } = useDashboard();
+  const { onboarding } = useSessionState();
 
   const items = visibleDestinations(enabled).map((d) => ({
     key: d.key,
@@ -35,6 +37,9 @@ export default function ShellLayout() {
 
   // The bars sit outside the screens, which would otherwise pad for the insets the bars already cover.
   const inner = { ...insets, top: 0, bottom: compact ? 0 : insets.bottom };
+
+  // A new account opens onboarding before Home.
+  if (onboarding) return <Redirect href="/onboarding" />;
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>

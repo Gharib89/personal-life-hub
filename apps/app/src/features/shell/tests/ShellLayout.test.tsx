@@ -11,10 +11,18 @@ import { setViewportWidth } from '../../../../test-support/viewport';
 
 const router = vi.hoisted(() => ({ navigate: vi.fn(), push: vi.fn() }));
 const route = vi.hoisted(() => ({ pathname: '/' }));
-vi.mock('expo-router', () => ({
-  useRouter: () => router,
-  usePathname: () => route.pathname,
-}));
+vi.mock('expo-router', async () => {
+  const { Text } = await import('react-native');
+  return {
+    useRouter: () => router,
+    usePathname: () => route.pathname,
+    Redirect: ({ href }: { href: string }) => (
+      <Text testID="redirect">{href}</Text>
+    ),
+  };
+});
+const session = vi.hoisted(() => ({ onboarding: false }));
+vi.mock('../../../core/auth', () => ({ useSessionState: () => session }));
 // The navigator is the framework's; the layout's own part is what surrounds it and the insets it hands down.
 vi.mock('expo-router/js-tabs', async () => {
   const { Text } = await import('react-native');
@@ -104,6 +112,22 @@ it('declares a screen for each route of the shell, as the navigator renders no u
     'route-tasks',
     'route-notes',
   ]);
+});
+
+it('opens onboarding instead of Home for an account just created', async () => {
+  expect(byTestId('redirect')).toBeNull();
+  session.onboarding = true;
+  await screen.unmount();
+  screen = await render(
+    <SyncProvider>
+      <I18nProvider>
+        <ShellLayout />
+      </I18nProvider>
+    </SyncProvider>,
+  );
+  session.onboarding = false;
+  expect(byTestId('redirect')?.textContent).toBe('/onboarding');
+  expect(byTestId('top-bar')).toBeNull();
 });
 
 describe('ShellLayout below 768 px', () => {
