@@ -93,6 +93,8 @@ export const ar: Record<TranslationKey, string> = {
   'rates.converter': 'المحوّل',
   'rates.amount': 'المبلغ',
   'rates.currency': 'العملة',
+  'rates.into': 'إلى',
+  'rates.search': 'ابحث عن عملة',
   'rates.resultOf': '{amount} {code} =',
   'rates.history': 'السجل',
   'rates.historyOf': 'العملة',

@@ -74,6 +74,15 @@ const seedTwoDays = async () => {
   );
 };
 
+// The converter is the tab the Module opens on.
+const openWatchlist = async () => {
+  await eventually(() =>
+    expect(byTestId('rates-view-watchlist')).not.toBeNull(),
+  );
+  await press('rates-view-watchlist');
+  await eventually(() => expect(byTestId('rate-USD')).not.toBeNull());
+};
+
 const watchlist = async () =>
   JSON.parse(
     (
@@ -113,7 +122,7 @@ describe('RatesModule', () => {
 
   it('shows each Watchlist pair in the base currency with the previous close and the retrieval time', async () => {
     await seedTwoDays();
-    await eventually(() => expect(byTestId('rate-USD')).not.toBeNull());
+    await openWatchlist();
 
     expect(byTestId('rate-USD')?.textContent).toContain('1 USD');
     expect(byTestId('rate-USD')?.textContent).toContain('50 EGP');
@@ -134,6 +143,7 @@ describe('RatesModule', () => {
     vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
     screen = await mount();
     await eventually(() => expect(byTestId('rates-stale')).not.toBeNull());
+    await openWatchlist();
 
     expect(byTestId('rates-stale')?.textContent).toBe('Stale');
     expect(byTestId('rate-USD')?.textContent).toContain('50 EGP');
@@ -142,15 +152,20 @@ describe('RatesModule', () => {
     );
   });
 
-  it('shows one view at a time, the Watchlist first, with the retrieval time in each', async () => {
+  it('shows one view at a time, the converter first, with the retrieval time in each', async () => {
     await seedTwoDays();
-    await eventually(() => expect(byTestId('rate-USD')).not.toBeNull());
-    expect(byTestId('rates-amount')).toBeNull();
+    await eventually(() => expect(byTestId('rates-amount')).not.toBeNull());
+    expect(
+      [...screen.container.querySelectorAll('[role="tab"]')].map(
+        (tab) => tab.textContent,
+      ),
+    ).toEqual(['Converter', 'Watchlist', 'History']);
+    expect(byTestId('rate-USD')).toBeNull();
     expect(byTestId('rates-history-of')).toBeNull();
 
-    await press('rates-view-convert');
-    await eventually(() => expect(byTestId('rates-amount')).not.toBeNull());
-    expect(byTestId('rate-USD')).toBeNull();
+    await press('rates-view-watchlist');
+    await eventually(() => expect(byTestId('rate-USD')).not.toBeNull());
+    expect(byTestId('rates-amount')).toBeNull();
     expect(byTestId('rates-retrieved')).not.toBeNull();
 
     await press('rates-view-history');
@@ -159,7 +174,7 @@ describe('RatesModule', () => {
     expect(byTestId('rates-retrieved')).not.toBeNull();
   });
 
-  it('converts an amount of the chosen currency into the base currency from the stored snapshot', async () => {
+  it('converts an amount of the chosen currency, into the base currency until another is picked, from the stored snapshot', async () => {
     await seedTwoDays();
     await eventually(() =>
       expect(byTestId('rates-view-convert')).not.toBeNull(),
@@ -169,20 +184,50 @@ describe('RatesModule', () => {
 
     await typeInto('rates-amount', '100');
     await eventually(() =>
-      expect(byTestId('rates-result')?.textContent).toBe('5,000 EGP'),
+      expect(byTestId('rates-result')?.textContent).toBe('5,000'),
     );
     expect(byTestId('rates-result-of')?.textContent).toBe('100 USD =');
+    expect(byTestId('rates-into')?.textContent).toBe('EGP');
     await press('rates-currency');
     await press('rates-currency-option-EUR');
     await eventually(() =>
-      expect(byTestId('rates-result')?.textContent).toBe('6,250 EGP'),
+      expect(byTestId('rates-result')?.textContent).toBe('6,250'),
     );
     expect(byTestId('rates-result-of')?.textContent).toBe('100 EUR =');
-    // The converter has no second currency: it always converts into the base.
-    expect(byTestId('rates-to')).toBeNull();
+
+    await press('rates-into');
+    await press('rates-into-option-GBP');
+    await eventually(() =>
+      expect(byTestId('rates-result')?.textContent).toBe('100'),
+    );
+    expect(byTestId('rates-into')?.textContent).toBe('GBP');
+    // The base currency is a source too once the result is in another currency.
+    await press('rates-currency');
+    await press('rates-currency-option-EGP');
+    await eventually(() =>
+      expect(byTestId('rates-result')?.textContent).toBe('1.6'),
+    );
     // An empty field converts nothing.
     await typeInto('rates-amount', '');
     await eventually(() => expect(byTestId('rates-result')).toBeNull());
+  });
+
+  it('finds a currency to pick by searching its code', async () => {
+    await seedTwoDays();
+    await eventually(() =>
+      expect(byTestId('rates-view-convert')).not.toBeNull(),
+    );
+    await press('rates-view-convert');
+    await eventually(() => expect(byTestId('rates-currency')).not.toBeNull());
+    await press('rates-currency');
+    expect(byTestId('rates-currency-option-EGP')).not.toBeNull();
+
+    await typeInto('rates-currency-search', 'gb');
+    await eventually(() =>
+      expect(byTestId('rates-currency-option-EGP')).toBeNull(),
+    );
+    expect(byTestId('rates-currency-option-GBP')).not.toBeNull();
+    expect(byTestId('rates-currency-option-USD')).toBeNull();
   });
 
   it('lists the short history of a Watchlist currency from the stored days', async () => {
@@ -200,6 +245,7 @@ describe('RatesModule', () => {
 
   it('adds a currency to the Watchlist and removes one, in the Module settings', async () => {
     await seedTwoDays();
+    await openWatchlist();
     await eventually(() => expect(byTestId('rates-add')).not.toBeNull());
 
     await press('rates-add');

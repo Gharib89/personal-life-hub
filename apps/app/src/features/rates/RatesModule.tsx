@@ -21,8 +21,8 @@ type RatesView = 'watchlist' | 'convert' | 'history';
 const HISTORY_DAYS = 5;
 
 /**
- * The Rates Module's body on the Layout: the Watchlist in the User's base currency, a converter into the base
- * currency and a short history, one at a time behind tabs so each fits the Module's frame. The retrieval time
+ * The Rates Module's body on the Layout: a converter, shown first, into the base currency or another the User
+ * picks; the Watchlist in the User's base currency; and a short history, one at a time behind tabs so each fits the Module's frame. The retrieval time
  * and a stale mark (BR-13) sit above every view. All of it comes from the synced snapshots, and it shows values
  * and times only, never a reading of them (BR-16). With no snapshot ever synced it says so (BR-14); there is
  * nothing for it to retry, since rates arrive by sync from the backend's daily fetch.
@@ -32,9 +32,10 @@ export function RatesModule() {
   const { colors, space, radius } = useTheme();
   const { snapshots, base, watchlist, currencies, now, setWatchlist } =
     useRates();
-  const [view, setView] = useState<RatesView>('watchlist');
+  const [view, setView] = useState<RatesView>('convert');
   const [amount, setAmount] = useState('1');
   const [from, setFrom] = useState<string | null>(null);
+  const [into, setInto] = useState<string | null>(null);
   const [historyOf, setHistoryOf] = useState<string | null>(null);
 
   const list = watchlistView(snapshots, base, watchlist, now);
@@ -58,9 +59,10 @@ export function RatesModule() {
   const shown = list.rows.map((r) => r.code);
   const others = currencies.filter((c) => c !== base);
   const fromCode = from ?? shown[0] ?? others[0] ?? base;
+  const intoCode = into ?? base;
   const parsed = parseAmount(amount);
   const result =
-    parsed === null ? null : convert(snapshots, parsed, fromCode, base);
+    parsed === null ? null : convert(snapshots, parsed, fromCode, intoCode);
   const historyCode = historyOf ?? shown[0];
 
   // The frame has a fixed height and hides what overflows (ADR 0015): each view fits it at the default size,
@@ -70,6 +72,7 @@ export function RatesModule() {
       testID="rates"
       style={{ flex: 1 }}
       contentContainerStyle={{ gap: space.sm }}
+      keyboardShouldPersistTaps="handled"
       nestedScrollEnabled
     >
       <SegmentedTabs
@@ -77,8 +80,8 @@ export function RatesModule() {
         value={view}
         onChange={(v) => setView(v as RatesView)}
         options={[
-          { value: 'watchlist', label: t('rates.watchlist') },
           { value: 'convert', label: t('rates.converter') },
+          { value: 'watchlist', label: t('rates.watchlist') },
           { value: 'history', label: t('rates.history') },
         ]}
       />
@@ -137,6 +140,7 @@ export function RatesModule() {
           <Select
             testID="rates-add"
             label={t('rates.add')}
+            searchLabel={t('rates.search')}
             value=""
             options={options(others.filter((c) => !watchlist.includes(c)))}
             onChange={(code) => void setWatchlist([...watchlist, code])}
@@ -160,22 +164,24 @@ export function RatesModule() {
               <Select
                 testID="rates-currency"
                 label={t('rates.currency')}
+                searchLabel={t('rates.search')}
                 value={fromCode}
-                options={options(others)}
+                options={options(currencies)}
                 onChange={setFrom}
               />
             </View>
           </View>
-          {parsed === null ? null : (
-            // The answer is what the User came for, so it stands out from the inputs.
-            <View
-              style={{
-                backgroundColor: colors.accentSoft,
-                borderRadius: radius.md,
-                padding: space.md,
-                gap: space.xs,
-              }}
-            >
+          {/* The answer is what the User came for, so it stands out from the inputs. It is in the base
+              currency until the User picks another from its own picker. */}
+          <View
+            style={{
+              backgroundColor: colors.accentSoft,
+              borderRadius: radius.md,
+              padding: space.md,
+              gap: space.xs,
+            }}
+          >
+            {parsed === null ? null : (
               <Text
                 testID="rates-result-of"
                 variant="caption"
@@ -186,11 +192,37 @@ export function RatesModule() {
                   code: fromCode,
                 })}
               </Text>
-              <Text testID="rates-result" variant="title" tone="onAccentSoft">
-                {inBase(result)}
-              </Text>
+            )}
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'flex-start',
+                gap: space.sm,
+              }}
+            >
+              {parsed === null ? null : (
+                <Text
+                  testID="rates-result"
+                  variant="title"
+                  tone="onAccentSoft"
+                  style={{ flexShrink: 1 }}
+                >
+                  {result === null ? t('rates.notListed') : number(result)}
+                </Text>
+              )}
+              <View style={{ flex: 1 }}>
+                <Select
+                  testID="rates-into"
+                  label={t('rates.into')}
+                  labelHidden
+                  searchLabel={t('rates.search')}
+                  value={intoCode}
+                  options={options(currencies)}
+                  onChange={setInto}
+                />
+              </View>
             </View>
-          )}
+          </View>
         </View>
       ) : null}
 
