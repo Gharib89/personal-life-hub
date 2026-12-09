@@ -3,7 +3,6 @@ import { localCreate, localWrite, newId } from '../../../core/sync';
 
 export const foldersQuery = 'SELECT * FROM folders ORDER BY position, name';
 export const notesQuery = 'SELECT * FROM notes';
-export const attachmentsQuery = 'SELECT * FROM attachments';
 
 /** What the User sets on a Note; `body` is the Markdown subset of ADR 0020, `tags` the Tag names. */
 export type NoteFields = {

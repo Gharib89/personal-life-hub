@@ -3,8 +3,10 @@ import {
   addImage,
   allTags,
   applyFormat,
+  draftProblem,
   filterNotes,
   noteTags,
+  parseTagInput,
   parseBody,
   plainText,
   searchNotes,
@@ -271,5 +273,39 @@ describe('Tags and Folders', () => {
       a,
       b,
     ]);
+  });
+});
+
+describe('a draft the backend accepts', () => {
+  const draft = { title: 'Koshari', body: 'Rice', tags: ['cooking'] };
+
+  it('reads typed Tags once each, keeping the first spelling of a name in another case', () => {
+    expect(parseTagInput(' cooking, , Family,family ,FAMILY')).toEqual([
+      'cooking',
+      'Family',
+    ]);
+  });
+
+  it('passes a draft within the limits', () => {
+    expect(draftProblem(draft)).toBeNull();
+    const twenty = Array.from({ length: 20 }, (_, i) => `t${i}`);
+    expect(
+      draftProblem({ ...draft, title: 'x'.repeat(500), tags: twenty }),
+    ).toBeNull();
+    expect(draftProblem({ ...draft, tags: ['x'.repeat(50)] })).toBeNull();
+  });
+
+  it('refuses 21 Tags, a 51-character Tag, a 501-character title and an over-long body', () => {
+    const many = Array.from({ length: 21 }, (_, i) => `t${i}`);
+    expect(draftProblem({ ...draft, tags: many })).toBe('notes.tooManyTags');
+    expect(draftProblem({ ...draft, tags: ['x'.repeat(51)] })).toBe(
+      'notes.tagTooLong',
+    );
+    expect(draftProblem({ ...draft, title: 'x'.repeat(501) })).toBe(
+      'notes.titleTooLong',
+    );
+    expect(draftProblem({ ...draft, body: 'x'.repeat(100_001) })).toBe(
+      'notes.bodyTooLong',
+    );
   });
 });

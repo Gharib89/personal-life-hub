@@ -18,6 +18,8 @@ import type { Notes } from '../hooks/useNotes';
 import {
   addImage,
   applyFormat,
+  draftLimit,
+  draftProblem,
   noteTags,
   parseTagInput,
   toggleCheck,
@@ -54,7 +56,7 @@ export function NoteEditor({
   onAddImage: AddImage;
   onClose: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, format: fmt } = useI18n();
   const { space } = useTheme();
   const { height } = useWindowDimensions();
   // Refs, not state: an image upload awaits for many seconds, and what it saves after must see the Note
@@ -85,6 +87,10 @@ export function NoteEditor({
       tags: parseTagInput(tags),
       pinned,
     };
+    // Every write passes here, so a draft the backend would refuse is never queued.
+    const problem = draftProblem(fields);
+    if (problem)
+      throw new Error(t(problem, { max: fmt.number(draftLimit(problem)) }));
     if (noteId.current) {
       await notes.updateNote(noteId.current, fields);
       return noteId.current;

@@ -179,5 +179,4 @@ export type ModuleRecord = Database['modules'];
 export type LayoutRecord = Database['layouts'];
 export type FolderRecord = Database['folders'];
 export type NoteRecord = Database['notes'];
-export type AttachmentRecord = Database['attachments'];
 export type SavedLocationRecord = Database['saved_locations'];
