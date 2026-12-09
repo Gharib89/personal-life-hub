@@ -68,14 +68,7 @@ export default function DashboardScreen() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Screen>
         <Greeting />
-        <View
-          style={{
-            flexDirection: 'row',
-            flexWrap: 'wrap',
-            alignItems: 'center',
-            gap: space.sm,
-          }}
-        >
+        <Row>
           <SegmentedTabs
             testID="range"
             value={range}
@@ -107,7 +100,7 @@ export default function DashboardScreen() {
               />
             </View>
           )}
-        </View>
+        </Row>
         {failed ? (
           <Banner tone="error" testID="dashboard-failed">
             {t('dashboard.saveFailed', { reason: failed })}
