@@ -129,18 +129,23 @@ function SectionLink({
       aria-current={current ? 'page' : undefined}
       onPress={onPress}
       {...handlers}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        minHeight: control.height,
-        paddingVertical: space.xs,
-        paddingHorizontal: space.sm,
-        borderRadius: radius.md,
-        backgroundColor: current ? colors.accentSoft : 'transparent',
-        ...ring,
-        opacity: pressed ? opacity.pressed : 1,
-      })}
+      style={(state) => {
+        const { pressed, hovered } = state as typeof state & {
+          hovered?: boolean;
+        };
+        return {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          minHeight: control.height,
+          paddingVertical: space.xs,
+          paddingHorizontal: space.sm,
+          borderRadius: radius.md,
+          backgroundColor: current ? colors.accentSoft : 'transparent',
+          ...ring,
+          opacity: pressed ? opacity.pressed : hovered ? opacity.hovered : 1,
+        };
+      }}
     >
       <Icon name={section.icon} tone={current ? 'onAccentSoft' : 'textMuted'} />
       <Text tone={current ? 'onAccentSoft' : 'text'}>{section.label}</Text>
