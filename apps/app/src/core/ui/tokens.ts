@@ -153,9 +153,9 @@ export const control = {
   formMaxWidth: 480,
   /**
    * The Morrow mark's drawn size, and the 48-unit artboard its geometry is scaled from (docs/design); the name
-   * beside it is `name` times the mark's size, with `tracking` letter spacing.
+   * beside it is `nameScale` times the mark's size, with `tracking` letter spacing (DESIGN.md, Logo and name).
    */
-  wordmark: { size: 32, artboard: 48, name: 0.62, tracking: 0.2 },
+  wordmark: { size: 32, artboard: 48, nameScale: 0.62, tracking: 0.2 },
   searchMaxWidth: 360,
   menuMinWidth: 220,
   /** The floating Add button's diameter. */

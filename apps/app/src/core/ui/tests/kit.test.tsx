@@ -570,6 +570,15 @@ describe('navigation', () => {
     expect(name.style.fontFamily).toMatch(/^IBMPlexSans_600SemiBold\b/);
   });
 
+  it('Wordmark keeps an Arabic name at the heading size with no letter spacing', async () => {
+    const root = await render(<Wordmark name="مورو" />);
+    const name = [...root.querySelectorAll<HTMLElement>('*')]
+      .filter((el) => el.textContent === 'مورو')
+      .at(-1) as HTMLElement;
+    expect(name.style.fontSize).toBe('17px');
+    expect(name.style.letterSpacing).toBe('');
+  });
+
   it('Wordmark has no subtitle line when none is given', async () => {
     const root = await render(<Wordmark name="Morrow" />);
     expect(root.textContent).toBe('Morrow');

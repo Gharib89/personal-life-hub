@@ -52,13 +52,13 @@ All of these pairs pass today.
 - **Font:** IBM Plex Sans for Latin text and IBM Plex Sans Arabic for Arabic, in weights 400, 500 and 600. On the web the family stack is IBM Plex Sans, then IBM Plex Sans Arabic, so the browser picks the face per glyph. Android and iOS take one family per text, so a text in Arabic script takes the Arabic face. Each weight is its own font file, chosen by family name and never by `fontWeight`.
 - **Arabic numerals:** Arabic text shows Arabic-Indic digits (٠١٢٣) and English text Latin digits, in numbers, dates and times alike. `core/i18n`'s formatters pin them, so the web and Android agree.
 
-| Style     | Size | Line height | Weight | Use                                     |
-| --------- | ---- | ----------- | ------ | --------------------------------------- |
-| `display` | 34   | 41          | 400    | The greeting; large values like `24°`   |
-| `title`   | 22   | 32          | 600    | Screen and section titles, the wordmark |
-| `heading` | 17   | 25          | 600    | Card titles, sheet titles               |
-| `body`    | 15   | 22          | 400    | Everything else; 500 for button labels  |
-| `caption` | 13   | 19          | 400    | Labels, dates, badges, helper text      |
+| Style     | Size | Line height | Weight | Use                                    |
+| --------- | ---- | ----------- | ------ | -------------------------------------- |
+| `display` | 34   | 41          | 400    | The greeting; large values like `24°`  |
+| `title`   | 22   | 32          | 600    | Screen and section titles              |
+| `heading` | 17   | 25          | 600    | Card titles, sheet titles              |
+| `body`    | 15   | 22          | 400    | Everything else; 500 for button labels |
+| `caption` | 13   | 19          | 400    | Labels, dates, badges, helper text     |
 
 Text aligns to `auto`, so it follows the language direction.
 
@@ -180,9 +180,9 @@ The app is called **Morrow**. The Arabic transliteration **مورو** appears on
   - The PNGs below still show the old Dawn sun mark until #139 re-renders them.
   - The app icon, the Android adaptive icon's foreground, the light and dark splash images and the favicon are PNGs rendered from these sources into `apps/app/assets/images/`, which `apps/app/app.json` points at. Re-render them when the mark changes:
     - The 1024 px app icon is the light mark without its corner radius, because the OS masks the corners itself.
-    - The adaptive foreground is the light mark's sun and bars without its square, at 1.5 × on the 108-unit canvas. The 32-unit-wide glyph then spans 48 units, well inside the 66-unit safe zone the launcher's mask never crops.
+    - The adaptive foreground is the mark's tiles and sun without its square, at 1.5 × on the 108-unit canvas. The 26-unit-wide glyph then spans 39 units, well inside the 66-unit safe zone the launcher's mask never crops.
     - The splash images are the light and dark marks, shown 120 px wide.
     - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use the `mark` colours; the adaptive background and the splash backgrounds (`bg` in each scheme) in `app.json` still hold the Dawn values until #139.
     - The favicon is the light mark at 64 px.
 - **The wordmark:** the mark, then "Morrow" in IBM Plex Sans 600 at 0.62 × the mark's size, with 0.2 letter spacing. It heads the top bar and the sign-in and sign-up forms.
-  - In Arabic the name reads "مورو" in IBM Plex Sans Arabic, with "Morrow" as a `caption` line under it.
+  - In Arabic the name reads "مورو" in IBM Plex Sans Arabic 600 at the `heading` size, with no letter spacing, which would pull its joined letters apart. In the top bar "Morrow" is a `caption` line under it; the sign-in and sign-up forms, whose text is all Arabic, show the Arabic name alone.

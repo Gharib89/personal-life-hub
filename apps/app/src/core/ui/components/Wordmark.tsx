@@ -1,5 +1,5 @@
 import { View } from 'react-native';
-import { useTheme } from '../lib/theme';
+import { hasArabic, useTheme } from '../lib/theme';
 import { Text } from './Text';
 
 /**
@@ -55,12 +55,17 @@ export function Wordmark({
         />
       </View>
       <View>
+        {/* The Latin name's style; an Arabic name keeps `heading`, as tracking pulls joined letters apart. */}
         <Text
           variant="heading"
-          style={{
-            fontSize: control.wordmark.size * control.wordmark.name,
-            letterSpacing: control.wordmark.tracking,
-          }}
+          style={
+            hasArabic(name)
+              ? undefined
+              : {
+                  fontSize: control.wordmark.size * control.wordmark.nameScale,
+                  letterSpacing: control.wordmark.tracking,
+                }
+          }
         >
           {name}
         </Text>
