@@ -71,6 +71,7 @@ export function Sheet({
           {children}
           <Button
             testID="sheet-close"
+            align="start"
             kind="secondary"
             title={closeLabel}
             onPress={onClose}

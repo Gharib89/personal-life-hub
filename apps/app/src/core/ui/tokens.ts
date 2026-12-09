@@ -141,6 +141,11 @@ export const iconSize = 18;
 
 /** Fixed control sizes, so a component never invents its own. */
 export const control = {
+  /** Every control's height, and the least width and height of anything tappable (DESIGN.md, Components). */
+  height: 44,
+  /** The keyboard focus outline's width, and its gap from the control's edge. */
+  focusWidth: 2,
+  focusOffset: 2,
   switch: { width: 44, height: 26, inset: 3 },
   checkbox: { size: 20, border: 1.5, glyph: 16 },
   segmentedInset: 3,

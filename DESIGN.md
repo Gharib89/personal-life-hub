@@ -2,7 +2,7 @@
 
 The app's visual direction is **Calm**: pale blue-white surfaces, one ocean-blue accent, a sunshine-yellow highlight for what is happening now, IBM Plex type and generous space. Karim chose Calm on 2026-12-06 from three prototype directions (#103), and on 2026-12-07 swapped its slate-and-blue palette for **Dawn** (cream, navy, teal and orange). On 2026-12-09 the team's approved design on the Morrow · Screens canvas replaced Dawn with this palette, **Ocean and sunshine**, and the sun mark with the Module-grid mark (#137). The prototype is on the throwaway branch `prototype/103-design-directions`, as `apps/app/src/features/design-prototype/`; it still shows the slate palette.
 
-This file is the source for the token module and kit in `apps/app/src/core/ui/`. How the tokens reach components is in ADR 0014, and how Modules sit on the grid is in ADR 0015. When this file and the code disagree, fix one of them in the same change.
+This file is the source for the token module and kit in `apps/app/src/core/ui/`. How the tokens reach components is in ADR 0014, and how Modules sit on the grid is in ADR 0015. This file is the authority: when it and the code disagree, fix one of them in the same change, as the coding standards' review rule says.
 
 ## Principles
 
@@ -102,6 +102,12 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 
 All components read the tokens through `useTheme`.
 
+- **Controls:**
+  - Every control (a button, a text input, a select, a switch or checkbox row) is 44 px tall, from one token (`control.height`).
+  - Everything tappable has a touch target of at least 44 × 44 px: a list row, a segmented tab, a top bar link, a tab bar tab and a select option included.
+  - A control focused from the keyboard shows a 2 px `accent` outline 2 px off its edge (`control.focusWidth` and `control.focusOffset`). On an inverse card the outline is the card's text colour, `onInverse`. On the web a pointer shows no outline. Android and iOS cannot tell a keyboard's focus from a tap's, so there a focused text input shows it after a tap too.
+- **Row:** controls side by side with a `space.sm` gap, centred across the row, wrapping onto a new line on a narrow screen.
+
 - **Screen:** the `bg` background and the centred content column, with the grid's side padding. A form screen narrows the column to 480 px.
 - **Top bar:**
   - On `surface` with a bottom hairline `border`.
@@ -133,25 +139,26 @@ All components read the tokens through `useTheme`.
   - In Arrange mode the title row ends in a `move` drag handle, a `resize` handle sits at the card's end corner, and a resize drag previews the new size with a 2 px `accent` outline.
   - The inverse tone, for the one feature card per page: on `inverse`, with its icon in `highlight` and its title in `onInverse`. Its children write in `onInverse`, with "now" values in `highlight`.
 - **Button:**
-  - `radius.md`, `space.sm` × `space.md` padding, label in `body` 500, with an optional leading icon.
+  - `radius.md`, `space.md` side padding, label in `body` 500, with an optional leading icon.
+  - It takes the alignment its parent gives it, or its own: start, center or end. A block Button fills its parent's width.
   - Kinds:
     - primary: `accent` with `onAccent`;
     - secondary: `surfaceAlt` with `text` and a 1 px border;
-    - ghost: transparent with `accent`;
+    - ghost: transparent with `accent`, and no side padding, so its label lines up with the text above it;
     - danger: `danger` with `surface`;
     - highlight: `highlight` with `onHighlight`, for Add.
   - Pressed is 0.8 opacity, and hover on web is 0.92.
 - **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`.
 - **Select:**
   - Looks like an input, with a trailing chevron-down.
-  - The open state gets an `accent` border and an option list below it.
-  - The selected option is on `accentSoft` with a check.
+  - The open state gets an `accent` border and an option list below it, padded by the focus outline's width and gap so a focused option's outline shows.
+  - The selected option is on `accentSoft` with a check and `radius.sm` corners.
   - On mobile the list may open as a sheet instead.
 - **Switch:** 44 × 26, with an `accent` track when on and `border` when off. The thumb mirrors in Arabic.
 - **Checkbox:** 20 px, `radius.sm`, `accent` fill with an `onAccent` check when on, and a `textMuted` outline when off.
 - **Segmented tabs:**
   - A `surfaceAlt` track with `radius.md` and 3 px padding.
-  - The active tab is `surface` with a hairline shadow and `caption` 600.
+  - Each tab is 44 px tall; the active tab is `surface` with a hairline shadow and `caption` 600.
   - Inactive tabs are `caption` 500 `textMuted`.
 - **Badge:** pill-shaped, `caption` 500.
   - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour).

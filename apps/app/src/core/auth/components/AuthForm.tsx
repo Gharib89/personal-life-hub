@@ -64,6 +64,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       ) : null}
       <Button
         testID="auth-submit"
+        align="start"
         title={t(signUp ? 'auth.signUp' : 'auth.signIn')}
         onPress={submit}
         disabled={busy}

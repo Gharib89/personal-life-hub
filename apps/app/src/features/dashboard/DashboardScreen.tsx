@@ -170,6 +170,7 @@ export default function DashboardScreen() {
               <Button
                 key={module}
                 kind="secondary"
+                align="start"
                 icon="plus"
                 title={t('arrange.add', {
                   module: t(moduleDefinition(module).titleKey),
