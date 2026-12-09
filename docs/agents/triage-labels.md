@@ -16,7 +16,7 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 ## Design gate
 
-`needs-design` (Adds or changes a screen; waits for its design page to be Approved) is this repo's own label beside the five roles. Triage applies it in place of `ready-for-agent` to any issue that adds or changes a screen, so ship's selection, which takes only `ready-for-agent`, never sees the issue. Triage swaps it for `ready-for-agent` once the screen's row exists in [`docs/design/screens.md`](../design/screens.md), the register of Approved pages. Backend, probe and sync-only issues change no screen and take `ready-for-agent` as usual.
+`needs-design` is this repo's own label beside the five roles, for an issue that adds or changes a screen and waits for its design page to be Approved. Triage applies it in place of `ready-for-agent` to any issue that adds or changes a screen, so ship's selection, which takes only `ready-for-agent`, never sees the issue. Triage swaps it for `ready-for-agent` once the screen's row exists in [`docs/design/screens.md`](../design/screens.md), the register of Approved pages. Backend, probe and sync-only issues change no screen and take `ready-for-agent` as usual.
 
 ## Dimension labels
 

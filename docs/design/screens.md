@@ -1,6 +1,6 @@
 # Approved screens
 
-The register of design pages Approved for building. An issue that adds or changes a screen carries the `needs-design` label until its page has a row here; triage then swaps it for `ready-for-agent`, and the screen's PR builds from the page the row links.
+The register of design pages Approved for building: a screen's PR builds from the page its row links. How the `needs-design` label waits on a row here: [the design gate](../agents/triage-labels.md#design-gate).
 
 A page is Approved only when both hold: its canvas page carries an Approved sticky, and it has a row below. A page gets in when the owner puts the Approved sticky on it and a PR adds its row, with the date of approval and who approved it. A sticky with no row, or a row with no sticky, is not an approval.
 

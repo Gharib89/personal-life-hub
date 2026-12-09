@@ -8,7 +8,7 @@ Issues live in GitHub Issues for Gharib89/personal-life-hub, via the `gh` CLI. S
 
 ### Triage labels
 
-The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, plus this repo's `needs-design`: an issue that adds or changes a screen carries it in place of `ready-for-agent` until its design page has a row in `docs/design/screens.md`. See `docs/agents/triage-labels.md`.
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`, plus this repo's `needs-design`, the design gate on any issue that adds or changes a screen. See `docs/agents/triage-labels.md`.
 
 ### Domain docs
 
