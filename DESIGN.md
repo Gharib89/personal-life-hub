@@ -180,7 +180,7 @@ The app is called **Morrow**. The Arabic transliteration **مورو** appears on
   - The PNGs below still show the old Dawn sun mark until #139 re-renders them.
   - The app icon, the Android adaptive icon's foreground, the light and dark splash images and the favicon are PNGs rendered from these sources into `apps/app/assets/images/`, which `apps/app/app.json` points at. Re-render them when the mark changes:
     - The 1024 px app icon is the light mark without its corner radius, because the OS masks the corners itself.
-    - The adaptive foreground is the mark's tiles and sun without its square, at 1.5 × on the 108-unit canvas. The 26-unit-wide glyph then spans 39 units, well inside the 66-unit safe zone the launcher's mask never crops.
+    - The adaptive foreground is the mark's tiles and sun without its square, at 1.5 × on the 108-unit canvas. The 26.5-unit-wide glyph then spans about 40 units, well inside the 66-unit safe zone the launcher's mask never crops.
     - The splash images are the light and dark marks, shown 120 px wide.
     - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use the `mark` colours; the adaptive background and the splash backgrounds (`bg` in each scheme) in `app.json` still hold the Dawn values until #139.
     - The favicon is the light mark at 64 px.
