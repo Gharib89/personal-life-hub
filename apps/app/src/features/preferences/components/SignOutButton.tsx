@@ -11,6 +11,7 @@ export function SignOutButton() {
     <>
       <Button
         testID="sign-out"
+        align="start"
         kind="secondary"
         title={t('preferences.signOut')}
         onPress={() => {
