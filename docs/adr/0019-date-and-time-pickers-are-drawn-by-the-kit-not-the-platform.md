@@ -1,6 +1,6 @@
 # Date and time pickers are drawn by the kit, not the platform
 
-The Tasks editor and later screens pick dates and times with one picker component in `core/ui`, drawn by the kit on web and Android alike, rather than the Android system dialog and the browser's date input. We chose this because the approved design starts the week by locale (Saturday in the design), mirrors in right-to-left and shows Arabic-Indic digits in Arabic, and the browser's date input can be neither styled to the design nor told which day starts the week. The editor is the same screen on both platforms, so one component keeps it one design.
+The Tasks editor and later screens pick dates and times with one picker component in `core/ui`, drawn by the kit on web and Android alike, rather than the Android system dialog and the browser's date input. We chose this because the approved design starts the week on the User's first day of week Preference (Saturday in the design), mirrors in right-to-left and shows Arabic-Indic digits in Arabic, and the browser's date input can be neither styled to the design nor told which day starts the week. The editor is the same screen on both platforms, so one component keeps it one design.
 
 ## Considered Options
 
