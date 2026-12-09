@@ -43,17 +43,25 @@ export function Menu({
     return () => setBox(null);
   }, [visible, anchor]);
   return (
-    <Modal visible={visible} transparent onRequestClose={onClose}>
+    <Modal
+      visible={visible}
+      transparent
+      aria-label={title}
+      onRequestClose={onClose}
+    >
       <View {...dirProps} style={{ flex: 1 }}>
         <Pressable
           testID="menu-scrim"
+          role="button"
           aria-label={closeLabel}
           onPress={onClose}
           style={{ flex: 1 }}
         />
         {box ? (
+          // A labelled group, not an ARIA menu: its rows are buttons, with no arrow-key menu navigation.
           <View
-            role="menu"
+            testID="menu-panel"
+            role="group"
             aria-label={title}
             style={{
               position: 'absolute',

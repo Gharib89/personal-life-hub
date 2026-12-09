@@ -24,6 +24,10 @@ export default function RootLayout() {
                     <Stack.Screen name="(shell)" />
                     <Stack.Screen name="preferences" />
                   </Stack.Protected>
+                  {/* The kit page, signed in or out; a production build redirects /kit to the first screen. */}
+                  <Stack.Protected guard={__DEV__}>
+                    <Stack.Screen name="kit" />
+                  </Stack.Protected>
                 </Stack>
               )}
             </AuthGate>

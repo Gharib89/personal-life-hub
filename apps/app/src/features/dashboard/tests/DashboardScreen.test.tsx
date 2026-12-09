@@ -291,9 +291,9 @@ describe('DashboardScreen controls by width', () => {
 
     await press('add');
     expect(inDocument('add-chooser')).not.toBeNull();
-    expect(document.querySelector('[role="menu"]')?.textContent).toContain(
-      'Create',
-    );
+    expect(
+      document.querySelector('[data-testid="menu-panel"]')?.textContent,
+    ).toContain('Create');
     expect(inDocument('sheet-close')).toBeNull();
     for (const id of rows) {
       expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
@@ -315,7 +315,7 @@ describe('DashboardScreen controls by width', () => {
 
     await press('add');
     expect(inDocument('sheet-close')).not.toBeNull();
-    expect(document.querySelector('[role="menu"]')).toBeNull();
+    expect(document.querySelector('[data-testid="menu-panel"]')).toBeNull();
     for (const id of rows)
       expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
   });

@@ -71,7 +71,8 @@ export function LoadingState({
     <Centred
       testID={testID}
       body={label}
-      icon={<ActivityIndicator color={colors.accent} />}
+      // A progress bar needs a name; the label it shows is that name.
+      icon={<ActivityIndicator aria-label={label} color={colors.accent} />}
     />
   );
 }
