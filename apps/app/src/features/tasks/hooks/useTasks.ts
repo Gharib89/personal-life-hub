@@ -13,7 +13,8 @@ import type {
 
 /**
  * The User's Task Lists, Tasks and Subtasks, the Task views for the User's `today` (YYYY-MM-DD, in their
- * Preferences time zone, else the device's), the Default Task List (the Preference, else the first list), and
+ * Preferences time zone, else the device's), the Default Task List (the Preference, else the first list; none
+ * until the Preferences have loaded), and
  * the writes bound to the database.
  */
 export function useTasks() {
@@ -36,7 +37,9 @@ export function useTasks() {
     subtasksFor: (taskId: string) =>
       subtasks.filter((s) => s.task_id === taskId),
     views,
-    defaultListId: (preferred ?? lists[0])?.id,
+    // Every User has a Preferences row, so none yet means it has not loaded: name no list rather than guess
+    // the first one, which would file a quick add in the wrong list.
+    defaultListId: prefs ? (preferred ?? lists[0])?.id : undefined,
     createTaskList: (name: string, position: number) =>
       repo.createTaskList(db, name, position),
     renameTaskList: (id: string, name: string) =>
