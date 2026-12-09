@@ -106,7 +106,7 @@ All components read the tokens through `useTheme`.
   - Every control (a button, a text input, a select, a switch or checkbox row) is 44 px tall, from one token (`control.height`).
   - Everything tappable has a touch target of at least 44 × 44 px: a list row, a segmented tab, a top bar link, a tab bar tab and a select option included.
   - A control focused from the keyboard shows a 2 px `accent` outline 2 px off its edge (`control.focusWidth` and `control.focusOffset`). On an inverse card the outline is the card's text colour, `onInverse`. On the web a pointer shows no outline. Android and iOS cannot tell a keyboard's focus from a tap's, so there a focused text input shows it after a tap too.
-- **Row:** controls side by side with a `space.sm` gap, centred across the row, wrapping onto a new line on a narrow screen. A labelled field and the button that acts on it sit in a plain row aligned to their bottom edge instead, so the button lines up with the input and not its label.
+- **Row:** controls side by side with a `space.sm` gap, centred across the row, wrapping onto a new line on a narrow screen. A labelled field and the button that acts on it sit in a row aligned to their bottom edge instead, so the button lines up with the input and not its label.
 
 - **Screen:** the `bg` background and the centred content column, with the grid's side padding. A form screen narrows the column to 480 px.
 - **Top bar:**
