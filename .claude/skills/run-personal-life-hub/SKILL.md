@@ -5,7 +5,7 @@ description: Run Morrow locally from main or from a branch, start the backend, t
 
 # Run Morrow (backend, web, Android)
 
-`driver.sh` in this folder runs the whole stack from one checkout: local Supabase and PowerSync (Docker), the backend on 8787, and one Metro on 8081 that serves both the web app and the Android development build. `web-shot.mjs` signs a throwaway User in on the web and screenshots the dashboard; `android-signin.sh` does the same on the emulator through T3's `agent-device`. Paths are relative to the repo root; `D=.claude/skills/run-personal-life-hub`.
+`scripts/run-app/driver.sh` runs the whole stack from one checkout: local Supabase and PowerSync (Docker), the backend on 8787, and one Metro on 8081 that serves both the web app and the Android development build. `web-shot.mjs` signs a throwaway User in on the web and screenshots the dashboard; `android-signin.sh` does the same on the emulator through T3's `agent-device`. Paths are relative to the repo root; `D=scripts/run-app` (outside `.claude/skills/`, so the repo's checks lint it).
 
 ## Prerequisites
 
@@ -14,7 +14,7 @@ Node 22.18 or later, pnpm, Docker, and for Android the SDK with `ANDROID_HOME` s
 ## Run (agent path)
 
 ```sh
-D=.claude/skills/run-personal-life-hub
+D=scripts/run-app
 $D/driver.sh up                    # this checkout: pnpm install, stack, backend, Metro
 $D/driver.sh up feat/saved-locations-52   # a branch: fetched into .claude/worktrees/run-<branch>
 $D/driver.sh up 154                # a pull request by number: its head, in .claude/worktrees/run-pr-154

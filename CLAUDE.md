@@ -20,7 +20,7 @@ Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/ag
 
 ### Run the app
 
-`/run-personal-life-hub` starts the backend, the web app and the Android development build from this checkout, main or a branch, and signs in for a screenshot. This repo owns it: edit it here.
+`/run-personal-life-hub` starts the backend, the web app and the Android development build from this checkout, main or a branch, and signs in for a screenshot. This repo owns it: edit its `SKILL.md` here and its scripts in `scripts/run-app/`.
 
 ### Ship
 

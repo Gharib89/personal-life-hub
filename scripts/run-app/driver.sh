@@ -46,7 +46,9 @@ bg() { # name dir cmd...
 # silently (ours dies with EADDRINUSE while curl still gets answers).
 own_port() { # name port
   local pid sid; pid=$(cat "$STATE/$1.pid")
-  sid=$(ps -o sid= -p "$(ss -ltnpH "sport = :$2" | grep -o 'pid=[0-9]*' | head -n 1 | cut -d= -f2)" 2>/dev/null | tr -d ' ')
+  # `|| true`: a listener ss cannot name (another user's) leaves sid empty, and the die
+  # below must still explain it instead of set -e ending the script silently.
+  sid=$(ps -o sid= -p "$(ss -ltnpH "sport = :$2" | grep -o 'pid=[0-9]*' | head -n 1 | cut -d= -f2)" 2>/dev/null | tr -d ' ' || true)
   [ "$sid" = "$pid" ] || die "$1 lost port $2 to another process: $(ss -ltnpH "sport = :$2"); see $STATE/$1.log"
 }
 
