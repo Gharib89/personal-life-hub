@@ -2,7 +2,7 @@
 import { act, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Dimensions, View } from 'react-native';
+import { Dimensions, Platform, View } from 'react-native';
 import type { ViewProps } from 'react-native';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -260,7 +260,8 @@ describe('SettingsRow and FormSection', () => {
     expect(heading.getAttribute('role')).toBe('heading');
 
     const row = byTestId(root, 'row');
-    expect(row.style.minHeight).toBe('44px');
+    // A 44 px control with `space.sm` (10 px) above and below.
+    expect(row.style.minHeight).toBe('64px');
     expect(byText(row, 'Next to each date.').style.color).toBe(
       rnWebColour(palettes.light.textMuted),
     );
@@ -301,5 +302,20 @@ describe('Chip', () => {
 
     await click(off);
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('carries its selection as selected on a native screen reader, which has no pressed state', async () => {
+    const os = Platform.OS;
+    Object.assign(Platform, { OS: 'android' });
+    try {
+      const root = await render(
+        <Chip label="Work" selected onPress={() => {}} testID="on" />,
+      );
+      const on = byTestId(root, 'on');
+      expect(on.getAttribute('aria-selected')).toBe('true');
+      expect(on.getAttribute('aria-pressed')).toBeNull();
+    } finally {
+      Object.assign(Platform, { OS: os });
+    }
   });
 });

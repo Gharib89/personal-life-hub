@@ -399,7 +399,7 @@ export default function KitPage() {
                   <SettingsRow label="First day of week" wide>
                     <Select
                       label="First day of week"
-                      labelHidden
+                      hideLabel
                       value={option}
                       options={OPTIONS}
                       onChange={setOption}

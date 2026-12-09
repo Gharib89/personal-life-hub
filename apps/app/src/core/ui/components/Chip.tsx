@@ -1,4 +1,4 @@
-import { Pressable } from 'react-native';
+import { Platform, Pressable } from 'react-native';
 import { useFocusRing } from '../lib/focus';
 import { useTheme } from '../lib/theme';
 import { Text } from './Text';
@@ -24,7 +24,11 @@ export function Chip({
     <Pressable
       testID={testID}
       role="button"
-      aria-pressed={selected}
+      // React Native has no `aria-pressed`, and `aria-selected` is not allowed on a web button, so each platform
+      // gets the state it reads.
+      {...(Platform.OS === 'web'
+        ? { 'aria-pressed': selected }
+        : { 'aria-selected': selected })}
       onPress={onPress}
       {...handlers}
       style={(state) => {

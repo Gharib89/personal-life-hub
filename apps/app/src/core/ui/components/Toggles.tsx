@@ -9,6 +9,7 @@ type ToggleProps = {
   value: boolean;
   onValueChange: (value: boolean) => void;
   testID?: string;
+  hideLabel?: boolean;
 };
 
 /**
@@ -21,7 +22,7 @@ export function Switch({
   onValueChange,
   testID,
   hideLabel,
-}: ToggleProps & { hideLabel?: boolean }) {
+}: ToggleProps) {
   const { colors, space, control } = useTheme();
   const { width, height, inset } = control.switch;
   const thumb = height - inset * 2;
@@ -75,7 +76,7 @@ export function Checkbox({
   onValueChange,
   testID,
   hideLabel,
-}: ToggleProps & { hideLabel?: boolean }) {
+}: ToggleProps) {
   const { colors, space, radius, control } = useTheme();
   const { size, border, glyph } = control.checkbox;
   const { handlers, ring } = useFocusRing();

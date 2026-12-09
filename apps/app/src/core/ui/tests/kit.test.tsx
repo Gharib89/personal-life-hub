@@ -293,7 +293,7 @@ describe('controls', () => {
       <Select
         testID="into"
         label="Into"
-        labelHidden
+        hideLabel
         value="USD"
         options={[{ value: 'USD', label: 'USD' }]}
         onChange={() => {}}

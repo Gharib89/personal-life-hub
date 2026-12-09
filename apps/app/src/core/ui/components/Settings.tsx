@@ -175,7 +175,8 @@ export function SettingsRow({
         alignItems: 'center',
         gap: space.md,
         paddingVertical: space.sm,
-        minHeight: control.height,
+        // A row without a control stays as tall as one with a 44 px control.
+        minHeight: control.height + 2 * space.sm,
       }}
     >
       <View style={{ flex: 1, minWidth: 0 }}>

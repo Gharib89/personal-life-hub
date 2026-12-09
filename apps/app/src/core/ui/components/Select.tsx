@@ -15,12 +15,12 @@ export type Option = { value: string; label: string; short?: string };
  * Picks one of `options`. The list opens below the field; the selected option carries a check. With `search`,
  * for long lists such as currencies, the options open instead in a sheet that starts with a search field and
  * narrows to the options whose label contains its text; the sheet rises above the keyboard, where a list
- * inside a Module's frame would be cut off or covered. `labelHidden` drops the caption where the context
+ * inside a Module's frame would be cut off or covered. `hideLabel` drops the caption where the context
  * already says what the field is; the label stays its accessible name and the sheet's title.
  */
 export function Select({
   label,
-  labelHidden,
+  hideLabel,
   search,
   value,
   options,
@@ -28,7 +28,7 @@ export function Select({
   testID,
 }: {
   label: string;
-  labelHidden?: boolean;
+  hideLabel?: boolean;
   search?: { label: string; close: string };
   value: string;
   options: Option[];
@@ -158,7 +158,7 @@ export function Select({
     </View>
   ) : null;
 
-  return labelHidden ? (
+  return hideLabel ? (
     <View style={{ gap: space.xs }}>
       {field}
       {list}
