@@ -234,29 +234,21 @@ export default function KitPage() {
         </Section>
 
         <Section title="TopBar">
-          <TopBar
-            name="Morrow"
-            links={NAV}
-            active={tab}
-            onNavigate={setTab}
-            compact={false}
-            searchLabel="Search"
-            bellLabel="Notifications"
-            settingsLabel="Settings"
-            onSettings={noop}
-          />
-          <TopBar
-            name="Morrow"
-            subtitle="Compact"
-            links={NAV}
-            active={tab}
-            onNavigate={setTab}
-            compact
-            searchLabel="Search"
-            bellLabel="Notifications"
-            settingsLabel="Settings"
-            onSettings={noop}
-          />
+          {[false, true].map((compact) => (
+            <TopBar
+              key={String(compact)}
+              name="Morrow"
+              subtitle={compact ? 'Compact' : undefined}
+              links={NAV}
+              active={tab}
+              onNavigate={setTab}
+              compact={compact}
+              searchLabel="Search"
+              bellLabel="Notifications"
+              settingsLabel="Settings"
+              onSettings={noop}
+            />
+          ))}
         </Section>
 
         <Section title="TabBar">
