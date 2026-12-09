@@ -264,6 +264,23 @@ describe('NotesScreen', () => {
     );
   });
 
+  it('saves only the body on a tick, leaving an unsaved title edit to Save or Cancel', async () => {
+    await seed('a', 'Koshari', 'Plan\n- [ ] Buy lentils', {
+      at: '2026-12-01T00:00:00Z',
+    });
+    await eventually(() => expect(byTestId('note-row-Koshari')).not.toBeNull());
+
+    await press('note-row-Koshari');
+    await eventually(() => expect(byTestId('note-check-1')).not.toBeNull());
+    await typeInto('note-title', 'Not saved');
+    await press('note-check-1');
+
+    await eventually(async () =>
+      expect((await notesOf())[0]?.body).toBe('Plan\n- [x] Buy lentils'),
+    );
+    expect((await notesOf())[0]?.title).toBe('Koshari');
+  });
+
   it('shows an image line as an Attachment image, which is loading or failed without a backend', async () => {
     await seed('a', 'Board', 'Look\n![](attachment:att1)\n', {
       at: '2026-12-01T00:00:00Z',

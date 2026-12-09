@@ -76,11 +76,11 @@ export function NoteEditor({
   const [imageError, setImageError] = useState<AddImageError>();
   const [uploading, setUploading] = useState(false);
 
-  // Writes the draft (with `nextBody` when the body changed in the same step), creating the Note the first time.
-  async function persist(nextBody = latestBody.current): Promise<string> {
+  // Writes the draft, creating the Note the first time.
+  async function persist(): Promise<string> {
     const fields = {
       title: title.trim(),
-      body: nextBody,
+      body: latestBody.current,
       folder_id: folderId || null,
       tags: parseTagInput(tags),
       pinned,
@@ -111,10 +111,13 @@ export function NoteEditor({
     setSelection(next.selection);
   };
 
+  // A tick saves only the body of a saved Note, so other unsaved edits still wait for Save or Cancel; a new
+  // Note's tick waits for Save with the rest of its draft.
   const tick = (line: number) => {
     const next = toggleCheck(body, line);
     setBody(next);
-    persist(next).catch(failed);
+    if (noteId.current)
+      notes.updateNote(noteId.current, { body: next }).catch(failed);
   };
 
   async function pickImage() {
