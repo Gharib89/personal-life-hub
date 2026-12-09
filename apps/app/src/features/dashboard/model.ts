@@ -5,7 +5,7 @@ import type { LayoutRecord, ModuleRecord } from '../../core/sync';
 export type { LayoutRecord, ModuleRecord };
 
 export type ModuleKey =
-  'calendar' | 'tasks' | 'notes' | 'weather' | 'prayer_times';
+  'calendar' | 'tasks' | 'notes' | 'weather' | 'prayer_times' | 'rates';
 
 /** What the dashboard needs to place a Module: its name, icon and the sizes its feature declares (ADR 0015). */
 export type ModuleDefinition = {
@@ -32,6 +32,14 @@ export const MODULES: readonly ModuleDefinition[] = [
   placeholder('notes', 'note'),
   placeholder('weather', 'cloud'),
   placeholder('prayer_times', 'sunrise'),
+  // The Watchlist, converter and history stack in one column, so the Module needs height more than width.
+  {
+    key: 'rates',
+    titleKey: 'module.rates',
+    icon: 'money',
+    minSize: { span: 1, rows: 4 },
+    defaultSize: { span: 2, rows: 6 },
+  },
 ];
 
 const byKey = new Map(MODULES.map((m) => [m.key, m]));

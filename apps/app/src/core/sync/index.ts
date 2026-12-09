@@ -11,6 +11,7 @@ export type {
   LayoutRecord,
   ModuleRecord,
   PreferencesRecord,
+  RateSnapshotRecord,
   SubtaskRecord,
   TaskListRecord,
   TaskRecord,

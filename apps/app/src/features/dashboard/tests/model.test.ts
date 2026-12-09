@@ -67,6 +67,7 @@ describe('arrange', () => {
       'calendar',
       'tasks',
       'prayer_times',
+      'rates',
     ]);
   });
 
@@ -134,7 +135,7 @@ describe('applyLayoutAction', () => {
     const empty: LayoutItem[] = [];
     const cases: [LayoutItem[], LayoutAction][] = [
       [web, { kind: 'move', module: 'calendar', by: -1 }],
-      [web, { kind: 'move', module: 'prayer_times', by: 1 }],
+      [web, { kind: 'move', module: 'rates', by: 1 }],
       [web, { kind: 'move', module: 'tasks', by: 0 }],
       [atMax, { kind: 'resize', module: 'tasks', size: { span: 9, rows: 9 } }],
       [web, { kind: 'add', module: 'tasks' }],
@@ -158,6 +159,7 @@ describe('applyLayoutAction', () => {
       'notes',
       'weather',
       'prayer_times',
+      'rates',
     ]);
   });
 
