@@ -5,6 +5,7 @@ import {
   fonts,
   grid,
   iconSize,
+  mark,
   opacity,
   palettes,
   radius,
@@ -17,6 +18,7 @@ import type { Palette, Scheme, Weight } from '../tokens';
 export type Theme = {
   scheme: Scheme;
   colors: Palette;
+  mark: typeof mark;
   scrim: string;
   typeScale: typeof typeScale;
   space: typeof space;
@@ -34,6 +36,7 @@ export function useTheme(): Theme {
   return {
     scheme,
     colors: palettes[scheme],
+    mark,
     scrim,
     typeScale,
     space,

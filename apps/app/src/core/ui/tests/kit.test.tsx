@@ -32,7 +32,7 @@ import {
   Text,
 } from '../index';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { palettes } from '../tokens';
+import { mark, palettes } from '../tokens';
 import { rnWebColour } from './rn-web';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -534,21 +534,40 @@ describe('navigation', () => {
     }
   });
 
-  it('Wordmark writes the Arabic name with the Latin one under it, and draws the mark from the light palette', async () => {
+  it('Wordmark writes the Arabic name with the Latin one under it, and draws the Module-grid mark', async () => {
     const root = await render(<Wordmark name="مورو" subtitle="Morrow" />);
     expect(root.textContent).toBe('موروMorrow');
     const image = root.querySelector('[role="img"]');
     expect(image?.getAttribute('aria-label')).toBe('مورو');
     expect(inkOf(root, 'Morrow')).toBe(rnWebColour(palettes.light.textMuted));
     expect(byTestId(root, 'wordmark-mark').style.backgroundColor).toBe(
-      rnWebColour(palettes.light.inverse),
+      rnWebColour(mark.square),
     );
+    // Three tiles, the first full and the other two faded, then the sun in the fourth cell.
+    const tiles = [
+      ...root.querySelectorAll<HTMLElement>('[data-testid="wordmark-tile"]'),
+    ];
+    expect(tiles.map((t) => t.style.backgroundColor)).toEqual(
+      Array(3).fill(rnWebColour(mark.tile)),
+    );
+    expect(tiles.map((t) => t.style.opacity)).toEqual([
+      '',
+      String(mark.fadedTile),
+      String(mark.fadedTile),
+    ]);
     expect(byTestId(root, 'wordmark-sun').style.backgroundColor).toBe(
-      rnWebColour(palettes.light.highlight),
+      rnWebColour(mark.sun),
     );
-    expect(byTestId(root, 'wordmark-horizon').style.backgroundColor).toBe(
-      rnWebColour(palettes.light.onInverse),
-    );
+  });
+
+  it('Wordmark sets its name at 0.62 times the mark, in weight 600 with 0.2 letter spacing', async () => {
+    const root = await render(<Wordmark name="Morrow" />);
+    const name = [...root.querySelectorAll<HTMLElement>('*')]
+      .filter((el) => el.textContent === 'Morrow')
+      .at(-1) as HTMLElement;
+    expect(name.style.fontSize).toBe(`${0.62 * 32}px`);
+    expect(name.style.letterSpacing).toBe('0.2px');
+    expect(name.style.fontFamily).toMatch(/^IBMPlexSans_600SemiBold\b/);
   });
 
   it('Wordmark has no subtitle line when none is given', async () => {

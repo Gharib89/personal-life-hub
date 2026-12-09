@@ -1,13 +1,13 @@
 # Morrow design: Calm
 
-The app's visual direction is **Calm**: warm cream surfaces, one teal accent, an orange highlight for what is happening now, IBM Plex type and generous space. Karim chose Calm on 2026-12-06 from three prototype directions (#103), and on 2026-12-07 swapped its slate-and-blue palette for this one, **Dawn**: cream, navy, teal and orange. The prototype is on the throwaway branch `prototype/103-design-directions`, as `apps/app/src/features/design-prototype/`; it still shows the slate palette.
+The app's visual direction is **Calm**: pale blue-white surfaces, one ocean-blue accent, a sunshine-yellow highlight for what is happening now, IBM Plex type and generous space. Karim chose Calm on 2026-12-06 from three prototype directions (#103), and on 2026-12-07 swapped its slate-and-blue palette for **Dawn** (cream, navy, teal and orange). On 2026-12-09 the team's approved design on the Morrow · Screens canvas replaced Dawn with this palette, **Ocean and sunshine**, and the sun mark with the Module-grid mark (#137). The prototype is on the throwaway branch `prototype/103-design-directions`, as `apps/app/src/features/design-prototype/`; it still shows the slate palette.
 
 This file is the source for the token module and kit in `apps/app/src/core/ui/`. How the tokens reach components is in ADR 0014, and how Modules sit on the grid is in ADR 0015. When this file and the code disagree, fix one of them in the same change.
 
 ## Principles
 
 - **Reading first.** The dashboard reads like a calm morning page. The greeting and the Modules carry the screen, and actions stay quiet: one primary button per view, with ghost buttons for the rest.
-- **One accent, one highlight.** Teal marks the primary action, the selected state and each Module's icon. Orange marks what is happening now: the next prayer, the current time, the add button. Every other surface is cream or white, and one navy card per page carries the day's briefing.
+- **One accent, one highlight.** Blue marks the primary action, the selected state and each Module's icon. Sunshine yellow marks what is happening now: the next prayer, the current time, the add button. Every other surface is blue-white or white, and one navy card per page carries the day's briefing.
 - **Air over density.** Spacing steps are large, and a card never fills edge to edge.
 - **Direction-neutral.** Every component lays out with start/end, never left/right, and works unchanged in Arabic.
 
@@ -17,26 +17,26 @@ Light/dark follows the device setting. Every token has a value in both themes.
 
 | Token          | Light     | Dark      | Use                                         |
 | -------------- | --------- | --------- | ------------------------------------------- |
-| `bg`           | `#f4eee4` | `#0e1621` | Screen background                           |
-| `surface`      | `#ffffff` | `#16212e` | Cards, the top bar, inputs, sheets          |
-| `surfaceAlt`   | `#faf6ef` | `#1d2a39` | Secondary buttons, segmented track, badges  |
-| `border`       | `#e6dccb` | `#2c3a4b` | Card and input borders, dividers            |
-| `text`         | `#14202e` | `#efe8dc` | Body and headings                           |
-| `textMuted`    | `#5c6470` | `#a3acb8` | Captions, labels, placeholders, dates       |
-| `accent`       | `#0f6b5c` | `#4cc2a9` | Primary button, selection, Module icons     |
-| `onAccent`     | `#ffffff` | `#0e1621` | Text and icons on `accent`                  |
-| `accentSoft`   | `#fbe9d3` | `#3b2a16` | Selected rows, info banner, accent badge    |
-| `onAccentSoft` | `#7c3d0c` | `#f8d9b0` | Text and icons on `accentSoft`              |
-| `signal`       | `#a14a06` | `#f0a24b` | "Due today" and other calls for attention   |
+| `bg`           | `#f6f9fc` | `#0a1326` | Screen background                           |
+| `surface`      | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets          |
+| `surfaceAlt`   | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges  |
+| `border`       | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers            |
+| `text`         | `#14213d` | `#eaf1fb` | Body and headings                           |
+| `textMuted`    | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates       |
+| `accent`       | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons     |
+| `onAccent`     | `#ffffff` | `#0a1326` | Text and icons on `accent`                  |
+| `accentSoft`   | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge    |
+| `onAccentSoft` | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`              |
+| `signal`       | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention   |
 | `danger`       | `#b42318` | `#f87171` | Destructive buttons, errors, falling values |
 | `success`      | `#3f6212` | `#a3e635` | Done, rising values                         |
 | `warn`         | `#854d0e` | `#facc15` | Warnings                                    |
-| `highlight`    | `#ec9a3f` | `#f0a24b` | The add button; "now" values on `inverse`   |
-| `onHighlight`  | `#13233a` | `#0e1621` | Text and icons on `highlight`               |
-| `inverse`      | `#13233a` | `#22344b` | The page's navy feature card                |
-| `onInverse`    | `#f4eee4` | `#efe8dc` | Text and icons on `inverse`                 |
+| `highlight`    | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`   |
+| `onHighlight`  | `#14213d` | `#0a1326` | Text and icons on `highlight`               |
+| `inverse`      | `#14213d` | `#1b315a` | The page's navy feature card                |
+| `onInverse`    | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                 |
 
-`highlight` is a fill and a colour on `inverse` only: on cream it falls below 4.5:1, so orange text on the light surfaces is `signal`. The add button's plus is `onHighlight` (navy), since white on orange is 2.3:1.
+`highlight` is a fill and a colour on `inverse` only: on the light surfaces it falls below 4.5:1 (1.7:1 on `bg`), so amber text there is `signal`. The add button's plus is `onHighlight` (navy), since white on sunshine yellow is 1.8:1.
 
 **Contrast.** A unit test asserts WCAG AA (4.5:1) in both themes for:
 
@@ -115,7 +115,7 @@ All components read the tokens through `useTheme`.
   - A disabled Module's Destination hides.
   - One list of Destinations feeds the tab bar, the links and the Add chooser.
 - **Add:**
-  - The orange `highlight` button.
+  - The sunshine-yellow `highlight` button.
   - On Home it opens a "Create" chooser: a Sheet below 768 px and an anchored Menu from 768 px. A row whose feature is not built is disabled, with a "Coming soon" badge.
   - On a feature tab Add creates that tab's own thing, and a tab shows no Add until its feature exists.
   - Below 768 px Add floats at the bottom end above the tab bar, and Arrange shrinks to an icon.
@@ -171,16 +171,18 @@ All components read the tokens through `useTheme`.
 
 The app is called **Morrow**. The Arabic transliteration **مورو** appears only in the wordmark. The launcher label and web title are "Morrow" in both languages.
 
-- **The mark:** a sun half-risen over the horizon, in a soft square.
-  - A 48-unit square with a 12-unit radius in `inverse`.
-  - A half-disc sun in `highlight`, and a horizon bar in `onInverse`.
-  - A shorter second bar below at 60 % opacity.
-  - Sources: [light](docs/design/morrow-mark-light.svg) and [dark](docs/design/morrow-mark-dark.svg).
+- **The mark:** the Module grid, a dashboard of three tiles and a sun in a soft square.
+  - A 48-unit square with a 12-unit radius in `#1857a8`.
+  - Three 12-unit tiles with a 3.5-unit radius in `#e6f0fc`, at 11 and 25 units across and down: the top-start tile full, the other two at 62 % opacity.
+  - A sun in the fourth cell, a circle of radius 6.5 centred at 31, 31 in `#f5b731`.
+  - The mark keeps these colours in both themes; they live in `tokens.ts` as `mark`, beside the palettes.
+  - Sources: [light](docs/design/morrow-mark-light.svg) and [dark](docs/design/morrow-mark-dark.svg), the same mark.
+  - The PNGs below still show the old Dawn sun mark until #139 re-renders them.
   - The app icon, the Android adaptive icon's foreground, the light and dark splash images and the favicon are PNGs rendered from these sources into `apps/app/assets/images/`, which `apps/app/app.json` points at. Re-render them when the mark changes:
     - The 1024 px app icon is the light mark without its corner radius, because the OS masks the corners itself.
     - The adaptive foreground is the light mark's sun and bars without its square, at 1.5 × on the 108-unit canvas. The 32-unit-wide glyph then spans 48 units, well inside the 66-unit safe zone the launcher's mask never crops.
     - The splash images are the light and dark marks, shown 120 px wide.
-    - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use `inverse`, `highlight` and `onInverse`; the adaptive background is light `inverse`; and the splash backgrounds are `bg` in each scheme.
+    - Both the SVG sources and `app.json` copy token colours, so change them with the tokens and re-render: the SVGs use the `mark` colours; the adaptive background and the splash backgrounds (`bg` in each scheme) in `app.json` still hold the Dawn values until #139.
     - The favicon is the light mark at 64 px.
-- **The wordmark:** the mark, then "Morrow" in IBM Plex Sans 600 at 0.62 × the mark's size, with 0.2 letter spacing.
+- **The wordmark:** the mark, then "Morrow" in IBM Plex Sans 600 at 0.62 × the mark's size, with 0.2 letter spacing. It heads the top bar and the sign-in and sign-up forms.
   - In Arabic the name reads "مورو" in IBM Plex Sans Arabic, with "Morrow" as a `caption` line under it.

@@ -29,7 +29,7 @@ export function Screen({
       testID={testID}
       style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top }}
     >
-      {/* Dark icons on the light theme's cream, light ones on the dark theme's navy. */}
+      {/* Dark icons on the light theme's pale background, light ones on the dark theme's navy. */}
       <StatusBar
         barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'}
       />
