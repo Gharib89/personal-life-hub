@@ -68,8 +68,11 @@ cmd_checkout() { # [ref]
     say "source: $(cat "$STATE/src") ($(git -C "$(cat "$STATE/src")" rev-parse --abbrev-ref HEAD))"
     return
   fi
-  local slug=${ref//\//-} wt="$MAIN/.claude/worktrees/run-${ref//\//-}"
-  git -C "$MAIN" fetch -q origin "$ref"
+  # A bare number is a pull request: GitHub serves its head at pull/<n>/head.
+  local remote=$ref slug=${ref//\//-}
+  [[ $ref =~ ^[0-9]+$ ]] && remote=pull/$ref/head slug=pr-$ref
+  local wt="$MAIN/.claude/worktrees/run-$slug"
+  git -C "$MAIN" fetch -q origin "$remote"
   # FETCH_HEAD is per worktree: resolve it in the main checkout, pass the sha.
   local sha; sha=$(git -C "$MAIN" rev-parse FETCH_HEAD)
   if [ -d "$wt" ]; then
@@ -80,7 +83,7 @@ cmd_checkout() { # [ref]
   fi
   (cd "$wt" && pnpm install --frozen-lockfile --reporter=silent)
   echo "$wt" > "$STATE/src"
-  say "source: $wt (origin/$ref @ $(git -C "$wt" rev-parse --short HEAD), worktree run-$slug)"
+  say "source: $wt (origin $remote @ $(git -C "$wt" rev-parse --short HEAD), worktree run-$slug)"
 }
 
 cmd_stack() { # [--migrate]
@@ -95,10 +98,13 @@ cmd_stack() { # [--migrate]
 }
 
 cmd_backend() { # [--fixed-clock ISO]
-  local s; s=$(src); stop_pid backend
+  local s env=(); s=$(src)
+  if [ "${1:-}" = --fixed-clock ]; then
+    [ -n "${2:-}" ] || die "--fixed-clock needs an ISO instant, e.g. 2026-12-03T07:00:00.000Z"
+    env=(HUB_CLOCK_FIXED_AT="$2")
+  fi
+  stop_pid backend
   listening 8787 && die "port 8787 is taken by a process this driver did not start: $(ss -ltnpH 'sport = :8787')"
-  local env=()
-  [ "${1:-}" = --fixed-clock ] && env=(HUB_CLOCK_FIXED_AT="$2")
   bg backend "$s/apps/backend" env "${env[@]}" node src/main.ts
   # /v1 answers 401 without a token: that means up.
   wait_http http://127.0.0.1:8787/v1/account 30 '^(2|3|401)'
@@ -122,7 +128,7 @@ cmd_web_shot() { # [out.png]
 }
 
 cmd_android() { # [avd]
-  local s; s=$(src) avd=${1:-hub}
+  local s avd; s=$(src); avd=${1:-hub}
   if ! adb devices | grep -qE '\s(device)$'; then
     say "no device attached; booting AVD $avd"
     bg emulator "$s" "$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-snapshot-save

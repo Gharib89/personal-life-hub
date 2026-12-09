@@ -17,6 +17,7 @@ Node 22.18 or later, pnpm, Docker, and for Android the SDK with `ANDROID_HOME` s
 D=.claude/skills/run-personal-life-hub
 $D/driver.sh up                    # this checkout: pnpm install, stack, backend, Metro
 $D/driver.sh up feat/saved-locations-52   # a branch: fetched into .claude/worktrees/run-<branch>
+$D/driver.sh up 154                # a pull request by number: its head, in .claude/worktrees/run-pr-154
 $D/driver.sh stack --migrate       # the branch adds migrations: apply them to the local database
 $D/driver.sh web-shot out.png      # sign up + sign in on http://localhost:8081, screenshot
 $D/driver.sh android               # boot AVD hub if no device, adb reverse, build, install, open
@@ -26,7 +27,7 @@ $D/driver.sh down                  # stop the backend and Metro (Docker and the 
 
 - **From main**: `up main` gives a clean worktree at `origin/main`. Plain `up` runs whatever the checkout you call it from holds, local edits included.
 - Every later command (`backend`, `metro`, `android`, `web-shot`) runs from the source `up` or `checkout <ref>` chose, recorded in `$XDG_RUNTIME_DIR/morrow-run/src`. Logs and pid files sit beside it (`backend.log`, `metro.log`).
-- Fixed Clock: `$D/driver.sh backend --fixed-clock 2026-12-03T07:00:00.000Z` restarts the backend with `/test/clock` routes.
+- A fixed Clock: `$D/driver.sh backend --fixed-clock 2026-12-03T07:00:00.000Z` restarts the backend with `/test/clock` routes.
 
 ### Android under T3
 
