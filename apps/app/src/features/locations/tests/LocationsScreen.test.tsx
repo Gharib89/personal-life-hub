@@ -141,7 +141,7 @@ describe('LocationsScreen', () => {
   it('saves a place found by name with its country, coordinates and time zone, queued as an insert', async () => {
     const fetchMock = openMeteo();
     await typeInto('place-query', 'Sheikh Zayed');
-    await press('search');
+    await press('search-place');
     await vi.waitFor(() => expect(byTestId('result-0')).not.toBeNull());
     expect(byTestId('result-0')?.textContent).toContain('Giza, Egypt');
     expect(String(fetchMock.mock.calls[0]![0])).toContain('language=en');
@@ -194,7 +194,7 @@ describe('LocationsScreen', () => {
       vi.fn(async () => new Response('{}', { status: 200 })),
     );
     await typeInto('place-query', 'Atlantis');
-    await press('search');
+    await press('search-place');
     await vi.waitFor(() =>
       expect(byTestId('locations-notice')?.textContent).toContain(
         'No places found for "Atlantis"',
@@ -206,7 +206,7 @@ describe('LocationsScreen', () => {
       'fetch',
       vi.fn(async () => new Response('{}', { status: 503 })),
     );
-    await press('search');
+    await press('search-place');
     await vi.waitFor(() =>
       expect(byTestId('locations-notice')?.textContent).toContain(
         "Couldn't search",

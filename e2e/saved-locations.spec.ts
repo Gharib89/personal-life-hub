@@ -46,7 +46,7 @@ test('a new account adds a Saved Location by search, which becomes the Default L
   await page.getByTestId('set-location-weather-button').click();
 
   await page.getByLabel('Search for a place').fill('Sheikh Zayed');
-  await page.getByTestId('search').click();
+  await page.getByTestId('search-place').click();
   await page.getByTestId('result-0').click();
   await page.getByLabel('Name').fill('Work');
   await page.getByTestId('save-location').click();
