@@ -66,8 +66,9 @@ export function Field({
           accessibilityLabel={label}
           placeholderTextColor={colors.textMuted}
           {...input}
-          // After the spread, so a caller's props cannot untie an error, and only with one, so they stay the
-          // caller's otherwise. The web ties it to the input; a native screen reader reads it as the input's hint.
+          // After the spread, so a caller's props cannot untie an error, and only when there is one, so without an
+          // error the caller's own values stand. The web ties it to the input; a native screen reader reads it as
+          // the input's hint.
           {...(error
             ? {
                 'aria-invalid': true,

@@ -281,6 +281,14 @@ describe('field error', () => {
     expect(input.getAttribute('aria-invalid')).toBeNull();
     expect(root.querySelector('[role="alert"]')).toBeNull();
   });
+
+  it("keeps the caller's own description without an error", async () => {
+    const root = await render(
+      <Field label="Email" aria-describedby="email-help" />,
+    );
+    const input = root.querySelector('input') as HTMLInputElement;
+    expect(input.getAttribute('aria-describedby')).toBe('email-help');
+  });
 });
 
 describe('SaveStatus', () => {
