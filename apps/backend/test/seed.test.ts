@@ -39,6 +39,7 @@ afterEach(async () => {
   await pool.query('delete from task_lists');
   await pool.query('delete from calendars');
   await pool.query('delete from preferences');
+  await pool.query('delete from saved_locations');
   await pool.query('delete from users');
 });
 
@@ -53,6 +54,10 @@ async function personaSnapshot() {
     preferences: await rows('select * from preferences where id = $1', [id]),
     calendars: await rows('select * from calendars where user_id = $1', [id]),
     taskLists: await rows('select * from task_lists where user_id = $1', [id]),
+    savedLocations: await rows(
+      'select * from saved_locations where user_id = $1 order by name',
+      [id],
+    ),
     tasks: await rows('select * from tasks where user_id = $1', [id]),
     subtasks: await rows('select * from subtasks where user_id = $1', [id]),
   };
@@ -121,6 +126,35 @@ describe('seed', () => {
     expect(prefs.name).toBe('Home');
   });
 
+  it('adds Home in Nasr City and Work in Sheikh Zayed, with Home as the Default Location', async () => {
+    await seed(pool, clock);
+
+    const s = await personaSnapshot();
+    expect(
+      s.savedLocations.map(({ name, place, country_code, time_zone }) => ({
+        name,
+        place,
+        country_code,
+        time_zone,
+      })),
+    ).toEqual([
+      {
+        name: 'Home',
+        place: 'Nasr City',
+        country_code: 'EG',
+        time_zone: 'Africa/Cairo',
+      },
+      {
+        name: 'Work',
+        place: 'Sheikh Zayed',
+        country_code: 'EG',
+        time_zone: 'Africa/Cairo',
+      },
+    ]);
+    const home = s.savedLocations.find((l) => l.name === 'Home');
+    expect(s.preferences[0].default_location_id).toBe(home.id);
+  });
+
   it('changes nothing when run again, even on a later Clock', async () => {
     await seed(pool, clock);
     const first = await personaSnapshot();
@@ -172,6 +206,11 @@ describe('resetSeed', () => {
        values ($1, $2, 'Added in the demo', 'local', 1, $3)`,
       [randomUUID(), PERSONA.id, START],
     );
+    await pool.query(
+      `insert into saved_locations (id, user_id, name, place, latitude, longitude, time_zone, created_at, updated_at)
+       values ($1, $2, 'Added in the demo', 'Giza', 30, 31.2, 'Africa/Cairo', $3, $3)`,
+      [randomUUID(), PERSONA.id, START],
+    );
     const other = randomUUID();
     await provisionAccount(pool, clock, other, 'UTC', 'en');
     const otherBefore = await rows(
@@ -198,6 +237,7 @@ describe('resetSeed', () => {
     const s = await personaSnapshot();
     expect(s.calendars).toHaveLength(1);
     expect(s.calendars[0].name).not.toBe('Added in the demo');
+    expect(s.savedLocations.map((l) => l.name)).toEqual(['Home', 'Work']);
     expect(s.users[0].created_at.toISOString()).toBe(
       '2026-12-04T07:00:00.000Z',
     );

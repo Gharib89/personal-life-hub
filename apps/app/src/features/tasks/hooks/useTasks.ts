@@ -36,7 +36,9 @@ export function useTasks() {
     subtasksFor: (taskId: string) =>
       subtasks.filter((s) => s.task_id === taskId),
     views,
-    defaultListId: (preferred ?? lists[0])?.id,
+    // None until the Preferences have arrived: falling back to the first Task List before then would file a
+    // quick-added Task in a list that is not the Default.
+    defaultListId: prefs ? (preferred ?? lists[0])?.id : undefined,
     createTaskList: (name: string, position: number) =>
       repo.createTaskList(db, name, position),
     renameTaskList: (id: string, name: string) =>

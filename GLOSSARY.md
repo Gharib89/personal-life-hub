@@ -12,6 +12,10 @@ _Avoid_: Platform, service, Morrow (in domain language)
 The one person a hub account belongs to. There is no sharing, delegation or family account.
 _Avoid_: Customer, member
 
+**Onboarding**:
+The one screen a new **User** is offered once, on the device they signed up on, right after sign-up: set a **Saved Location** or skip. Skipping changes nothing else; a Module that needs a place shows its set-a-location card until one exists.
+_Avoid_: Welcome flow, setup wizard, tutorial
+
 **Guest**:
 A person using the hub's mobile app on one device without signing up. Their data lives on that device only; they cannot connect an account or use AI features. Signing up carries everything they kept into the new account. A **Guest** has no **Export**, and has **Erase** in place of **Account Deletion**.
 _Avoid_: Anonymous user, local-only user
@@ -149,7 +153,7 @@ One of the app's top-level screens the navigation leads to: Home, Calendar, Task
 _Avoid_: Tab, page (for the screen)
 
 **Saved Location**:
-A named place the User keeps once and every Module that needs a place reads. Exactly one is the **Default Location**. No Module follows the device's live position; when allowed, it only fills in a new Saved Location.
+A named place the User keeps once and every Module that needs a place reads, found by place-name search (name, country, coordinates, time zone). Exactly one is the **Default Location**: the first one the User keeps, until they choose another. No Module follows the device's live position; when allowed, it only fills in a new Saved Location.
 _Avoid_: City, place, address
 
 ## Weather
