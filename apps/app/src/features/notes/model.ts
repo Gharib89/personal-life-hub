@@ -211,50 +211,10 @@ export function filterNotes(
   return notes;
 }
 
-/**
- * The Tags typed in the editor's Tags field: comma-separated, trimmed, empty ones dropped, and a name
- * repeated in another case kept once in its first spelling, as the backend keeps it.
- */
+/** The Tags typed in the editor's Tags field: comma-separated, trimmed, empty ones dropped. */
 export function parseTagInput(text: string): string[] {
-  const kept = new Map<string, string>();
-  for (const raw of text.split(',')) {
-    const name = raw.trim();
-    if (name !== '' && !kept.has(name.toLowerCase()))
-      kept.set(name.toLowerCase(), name);
-  }
-  return [...kept.values()];
-}
-
-// The backend's limits on a Note (validNoteTitle, validBody, validTags), held here too so the editor
-// refuses a draft before writing it: a change the backend rejects loses every field saved with it.
-const DRAFT_LIMITS = {
-  'notes.titleTooLong': 500,
-  'notes.bodyTooLong': 100_000,
-  'notes.tooManyTags': 20,
-  'notes.tagTooLong': 50,
-} as const;
-
-export type DraftProblem = keyof typeof DRAFT_LIMITS;
-
-/** The limit a draft problem names, for its message. */
-export const draftLimit = (problem: DraftProblem): number =>
-  DRAFT_LIMITS[problem];
-
-const length = (text: string) => [...text].length;
-
-/** The first limit the draft breaks, or null when the backend will take it. */
-export function draftProblem(draft: {
-  title: string;
-  body: string;
-  tags: string[];
-}): DraftProblem | null {
-  if (length(draft.title.trim()) > DRAFT_LIMITS['notes.titleTooLong'])
-    return 'notes.titleTooLong';
-  if (length(draft.body) > DRAFT_LIMITS['notes.bodyTooLong'])
-    return 'notes.bodyTooLong';
-  if (draft.tags.length > DRAFT_LIMITS['notes.tooManyTags'])
-    return 'notes.tooManyTags';
-  if (draft.tags.some((t) => length(t) > DRAFT_LIMITS['notes.tagTooLong']))
-    return 'notes.tagTooLong';
-  return null;
+  return text
+    .split(',')
+    .map((t) => t.trim())
+    .filter((t) => t !== '');
 }

@@ -237,21 +237,6 @@ describe('NotesScreen', () => {
     expect(byTestId('note-pinned-Koshari')).not.toBeNull();
   });
 
-  it('keeps the editor open with an error, saving nothing, when a Tag is longer than the backend takes', async () => {
-    await press('note-new');
-    await eventually(() => expect(byTestId('note-title')).not.toBeNull());
-
-    await typeInto('note-title', 'Koshari');
-    await typeInto('note-tags', `cooking, ${'x'.repeat(51)}`);
-    await press('note-save');
-
-    await eventually(() =>
-      expect(byTestId('note-error')?.textContent).toMatch(/50/),
-    );
-    expect(byTestId('note-title')).not.toBeNull();
-    expect(await notesOf()).toEqual([]);
-  });
-
   it('turns the current line into a checklist item with the checklist button', async () => {
     await press('note-new');
     await eventually(() => expect(byTestId('note-body')).not.toBeNull());
