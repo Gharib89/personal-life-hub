@@ -7,7 +7,8 @@ import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
 
-export type Option = { value: string; label: string };
+/** `short`, when given, is what the closed field shows, where the full label would not fit. */
+export type Option = { value: string; label: string; short?: string };
 
 /**
  * Picks one of `options`. The list opens below the field; the selected option carries a check. With `search`,
@@ -68,7 +69,9 @@ export function Select({
         paddingVertical: space.sm,
       }}
     >
-      <Text>{current?.label ?? value}</Text>
+      <Text numberOfLines={1} style={{ flexShrink: 1 }}>
+        {current?.short ?? current?.label ?? value}
+      </Text>
       <Icon name="chevronDown" tone="textMuted" />
     </Pressable>
   );

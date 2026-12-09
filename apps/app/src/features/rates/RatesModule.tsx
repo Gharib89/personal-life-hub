@@ -53,8 +53,17 @@ export function RatesModule() {
     value === null
       ? t('rates.notListed')
       : t('rates.value', { value: number(value), base });
+  // Each currency is named as Preferences names the base currency (DESIGN: "US dollar (USD)"), so a search
+  // finds it by name or code; the closed field keeps the code, which fits beside the amount.
   const options = (codes: string[]) =>
-    codes.map((code) => ({ value: code, label: code }));
+    codes.map((code) => {
+      const name = format.currency(code);
+      return {
+        value: code,
+        label: name === code ? code : t('rates.currencyOption', { name, code }),
+        short: code,
+      };
+    });
 
   const shown = list.rows.map((r) => r.code);
   const others = currencies.filter((c) => c !== base);

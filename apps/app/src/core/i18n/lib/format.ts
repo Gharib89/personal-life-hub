@@ -22,6 +22,8 @@ export type Format = {
   number(n: number, options?: Intl.NumberFormatOptions): string;
   /** 0 is Sunday, as `first_day_of_week` counts. */
   weekday(day: number): string;
+  /** A currency's name, such as US dollar, from its ISO 4217 code; the code itself where the runtime has no name. */
+  currency(code: string): string;
 };
 
 // Arabic pins Arabic-Indic digits: CLDR's default numbering for plain `ar` has moved to Latin digits, and the
@@ -115,5 +117,25 @@ export function localeFormat(settings: LocaleSettings): Format {
     number: (n, options) => new Intl.NumberFormat(tag.plain, options).format(n),
     // 1 January 2023 was a Sunday.
     weekday: (day) => weekday.format(Date.UTC(2023, 0, 1 + day)),
+    currency: (code) => currencyName(tag.plain, code),
   };
+}
+
+// The name as a formatted amount of one writes it, which ICU puts in the singular and in sentence case
+// ("US dollar", as DESIGN's Base currency reads), where Intl.DisplayNames writes title case and Hermes lacks it.
+function currencyName(locale: string, code: string): string {
+  try {
+    return (
+      new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: code,
+        currencyDisplay: 'name',
+        maximumFractionDigits: 0,
+      })
+        .formatToParts(1)
+        .find((p) => p.type === 'currency')?.value ?? code
+    );
+  } catch {
+    return code;
+  }
 }

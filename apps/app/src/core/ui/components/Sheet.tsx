@@ -74,6 +74,7 @@ export function Sheet({
           <Button
             testID="sheet-close"
             kind="secondary"
+            block
             title={closeLabel}
             onPress={onClose}
           />

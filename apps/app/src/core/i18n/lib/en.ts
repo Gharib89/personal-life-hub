@@ -96,6 +96,7 @@ export const en = {
   'rates.converter': 'Converter',
   'rates.amount': 'Amount',
   'rates.currency': 'Currency',
+  'rates.currencyOption': '{name} ({code})',
   'rates.into': 'Into',
   'rates.search': 'Search currencies',
   'rates.close': 'Close',

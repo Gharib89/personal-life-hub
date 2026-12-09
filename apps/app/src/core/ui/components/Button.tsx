@@ -26,6 +26,7 @@ export function Button({
   kind = 'primary',
   icon,
   iconOnly,
+  block,
   disabled,
   testID,
 }: {
@@ -36,6 +37,8 @@ export function Button({
   icon?: IconName;
   /** Shows only `icon`, for a header's settings or bell button (DESIGN.md, Top bar). */
   iconOnly?: boolean;
+  /** Spans the width of its container, as a sheet's closing button does (DESIGN: mw-btn--block). */
+  block?: boolean;
   disabled?: boolean;
   testID?: string;
 }) {
@@ -56,7 +59,7 @@ export function Button({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          alignSelf: 'flex-start',
+          alignSelf: block ? 'stretch' : 'flex-start',
           gap: space.xs,
           backgroundColor: fill ? colors[fill] : 'transparent',
           borderRadius: radius.md,

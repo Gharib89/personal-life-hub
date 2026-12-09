@@ -232,6 +232,24 @@ describe('RatesModule', () => {
     expect(byTestId('rates-currency-option-USD')).toBeNull();
   });
 
+  it('names each currency in the picker, as Preferences does, and finds it by name too', async () => {
+    await seedTwoDays();
+    await eventually(() => expect(byTestId('rates-currency')).not.toBeNull());
+    // The field keeps the code, so it fits beside the amount; the list names each currency.
+    expect(byTestId('rates-currency')?.textContent).toBe('USD');
+    await press('rates-currency');
+    expect(byTestId('rates-currency-option-EGP')?.textContent).toBe(
+      'Egyptian pound (EGP)',
+    );
+
+    await typeInto('rates-currency-search', 'pound');
+    await eventually(() =>
+      expect(byTestId('rates-currency-option-USD')).toBeNull(),
+    );
+    expect(byTestId('rates-currency-option-EGP')).not.toBeNull();
+    expect(byTestId('rates-currency-option-GBP')).not.toBeNull();
+  });
+
   it('lists the short history of a Watchlist currency from the stored days', async () => {
     await seedTwoDays();
     await eventually(() =>
