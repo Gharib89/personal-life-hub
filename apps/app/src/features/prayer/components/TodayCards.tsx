@@ -59,8 +59,9 @@ export function NextPrayerCard({
 }
 
 /**
- * The day's six times in order, Sunrise included: a time that has passed, and Sunrise, muted; the next prayer
- * in medium weight on the soft accent band, with a Next badge beside its name. Tomorrow's Fajr, after Isha, is not on today's list, so none is next.
+ * The six times of the next prayer's day in order, Sunrise included: today's, or tomorrow's after Isha, so the
+ * list always holds the next prayer. A time that has passed, and Sunrise, muted; the next prayer in medium weight
+ * on the soft accent band, with a Next badge beside its name.
  */
 export function TodayRows({
   next,
@@ -76,8 +77,8 @@ export function TodayRows({
   return (
     <View testID="prayer-today-rows">
       {DAY_TIMES.map((p) => {
-        const at = next.today.times[p];
-        const isNext = !next.tomorrow && p === next.prayer;
+        const at = next.day.times[p];
+        const isNext = p === next.prayer;
         const muted = p === 'sunrise' || at <= now;
         const tone = isNext ? 'onAccentSoft' : muted ? 'textMuted' : 'text';
         return (

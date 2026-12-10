@@ -108,7 +108,11 @@ export default function PrayerTimesScreen() {
               {view === 'today' ? (
                 <>
                   <NextPrayerCard next={next} now={now} zone={zone} compact />
-                  <Card>
+                  {/* Under the Today tab, the card names the day only when it lists tomorrow's, after Isha. */}
+                  <Card
+                    testID="prayer-rows-card"
+                    title={next.tomorrow ? t('prayer.tomorrow') : undefined}
+                  >
                     <TodayRows next={next} now={now} zone={zone} />
                   </Card>
                 </>
@@ -143,9 +147,16 @@ export default function PrayerTimesScreen() {
                   zone={zone}
                   compact={false}
                 />
-                <Card title={t('prayer.today')}>
-                  <Text variant="caption" tone="textMuted">
-                    {format.day(today)}
+                <Card
+                  testID="prayer-rows-card"
+                  title={t(next.tomorrow ? 'prayer.tomorrow' : 'prayer.today')}
+                >
+                  <Text
+                    testID="prayer-rows-day"
+                    variant="caption"
+                    tone="textMuted"
+                  >
+                    {format.day(next.day.date)}
                   </Text>
                   <TodayRows next={next} now={now} zone={zone} />
                 </Card>

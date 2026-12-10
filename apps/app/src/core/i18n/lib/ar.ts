@@ -130,6 +130,7 @@ export const ar: Record<TranslationKey, string> = {
   'prayer.next': 'الصلاة التالية',
   'prayer.nextBadge': 'التالية',
   'prayer.today': 'اليوم',
+  'prayer.tomorrow': 'غدًا',
   'prayer.month': 'الشهر',
   'prayer.date': 'التاريخ',
   'prayer.hijri': 'الهجري',

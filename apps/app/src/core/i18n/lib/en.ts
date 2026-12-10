@@ -136,6 +136,7 @@ export const en = {
   'prayer.next': 'Next prayer',
   'prayer.nextBadge': 'Next',
   'prayer.today': 'Today',
+  'prayer.tomorrow': 'Tomorrow',
   'prayer.month': 'Month',
   'prayer.date': 'Date',
   'prayer.hijri': 'Hijri',

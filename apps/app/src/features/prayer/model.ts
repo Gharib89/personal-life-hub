@@ -211,6 +211,8 @@ export type NextPrayer = {
   tomorrow: boolean;
   /** Today on the Default Location's clock. */
   today: PrayerDay;
+  /** The day the next prayer falls on: today, or tomorrow after Isha. */
+  day: PrayerDay;
 };
 
 /** The next of the five prayers after `now`, on the Default Location's clock. */
@@ -226,9 +228,21 @@ export function nextPrayer(
   );
   const prayer = PRAYERS.find((p) => today.times[p] > now);
   if (prayer)
-    return { prayer, at: today.times[prayer], tomorrow: false, today };
+    return {
+      prayer,
+      at: today.times[prayer],
+      tomorrow: false,
+      today,
+      day: today,
+    };
   const tomorrow = prayerDay(place, nextDay(today.date), hijriAdjustment);
-  return { prayer: 'fajr', at: tomorrow.times.fajr, tomorrow: true, today };
+  return {
+    prayer: 'fajr',
+    at: tomorrow.times.fajr,
+    tomorrow: true,
+    today,
+    day: tomorrow,
+  };
 }
 
 /** Whole hours and minutes from `now` until `at`, rounded up to the minute, as a countdown shows them. */

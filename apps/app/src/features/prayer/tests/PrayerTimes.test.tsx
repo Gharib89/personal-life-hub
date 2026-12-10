@@ -294,6 +294,18 @@ describe('the Prayer Times screen on a wide window', () => {
     ).toHaveLength(1);
   });
 
+  it("after Isha lists tomorrow's six times, none passed, with Fajr as Next", async () => {
+    await page({ at: '2026-12-10T20:10:00Z' });
+    expect(textOf('prayer-rows-card')).toMatch(/^Tomorrow/);
+    expect(textOf('prayer-rows-day')).toBe('Friday, December 11, 2026');
+    expect(
+      ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'].map((p) =>
+        byTestId(`prayer-row-${p}`)?.textContent?.replace(/[^A-Za-z]/g, ''),
+      ),
+    ).toEqual(['FajrNext', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha']);
+    expect(textOf('prayer-row-fajr')).toContain(textOf('prayer-next-time'));
+  });
+
   it('shows the high-latitude line only when the rule changed a time', async () => {
     await page({ place: OSLO, at: '2026-06-10T19:10:00Z' });
     expect(textOf('prayer-rule')).toBe(

@@ -300,6 +300,8 @@ describe('the next prayer', () => {
     const now = new Date('2026-12-10T20:10:00Z'); // 22:10 in Cairo
     const next = nextPrayer(CAIRO, now, 0);
     expect(next).toMatchObject({ prayer: 'fajr', tomorrow: true });
+    expect(next.today.date).toBe('2026-12-10');
+    expect(next.day.date).toBe('2026-12-11');
     expect(wall(next.at, 'Africa/Cairo')).toBe('05:08');
     expect(countdown(now, next.at)).toEqual({ hours: 6, minutes: 58 });
   });
