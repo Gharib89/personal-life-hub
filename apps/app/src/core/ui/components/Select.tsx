@@ -1,15 +1,62 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import type { Role } from 'react-native';
+import type { PressableProps, Role } from 'react-native';
 import { useFocusRing } from '../lib/focus';
 import { fontFamily, useTheme } from '../lib/theme';
 import { Labelled } from './Field';
 import { Icon } from './Icon';
+import type { IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
 
 /** `short`, when given, is what the closed field shows, where the full label would not fit. */
 export type Option = { value: string; label: string; short?: string };
+
+/**
+ * The closed field a Select and the Date picker share: an input-like box with an optional muted icon, `text` and
+ * a chevron-down, its border `accent` while open. The caller gives its role and accessible name.
+ */
+export function PickerField({
+  open,
+  icon,
+  text,
+  ...pressable
+}: {
+  open: boolean;
+  icon?: IconName;
+  text: string;
+  // The focus ring owns onFocus and onBlur.
+} & Omit<PressableProps, 'style' | 'children' | 'onFocus' | 'onBlur'>) {
+  const { colors, space, radius, control } = useTheme();
+  const { handlers, ring } = useFocusRing();
+  return (
+    <Pressable
+      {...pressable}
+      {...handlers}
+      style={{
+        backgroundColor: colors.surface,
+        borderWidth: control.hairline,
+        borderRadius: radius.md,
+        borderColor: open ? colors.accent : colors.border,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.sm,
+        paddingHorizontal: space.md,
+        minHeight: control.height,
+        minWidth: control.height,
+        ...ring,
+      }}
+    >
+      {icon ? <Icon name={icon} tone="textMuted" /> : null}
+      {/* marginEnd, not flexGrow, sets the chevron at the end: a grown box would align Latin text such as "EUR"
+          to the left in Arabic. */}
+      <Text numberOfLines={1} style={{ flexShrink: 1, marginEnd: 'auto' }}>
+        {text}
+      </Text>
+      <Icon name="chevronDown" tone="textMuted" />
+    </Pressable>
+  );
+}
 
 /**
  * Picks one of `options`. The list opens below the field; the selected option carries a check. With `search`,
@@ -21,6 +68,7 @@ export type Option = { value: string; label: string; short?: string };
 export function Select({
   label,
   hideLabel,
+  icon,
   search,
   value,
   options,
@@ -29,6 +77,8 @@ export function Select({
 }: {
   label: string;
   hideLabel?: boolean;
+  /** A muted icon before the value in the closed field, such as a clock for a time. */
+  icon?: IconName;
   search?: { label: string; close: string };
   value: string;
   options: Option[];
@@ -38,7 +88,7 @@ export function Select({
   const { colors, space, radius, typeScale, control } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
-  const { handlers, ring } = useFocusRing();
+  const listId = useId();
   const current = options.find((o) => o.value === value);
   const needle = query.trim().toLowerCase();
   const shown = needle
@@ -56,31 +106,18 @@ export function Select({
     setOpen(!open);
   };
   const field = (
-    <Pressable
+    <PickerField
       testID={testID}
       role="combobox"
       aria-expanded={open}
+      // An open combobox names the list it controls.
+      aria-controls={open ? listId : undefined}
       aria-label={label}
       onPress={toggle}
-      {...handlers}
-      style={{
-        ...frame,
-        borderColor: open ? colors.accent : colors.border,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: space.sm,
-        paddingHorizontal: space.md,
-        minHeight: control.height,
-        minWidth: control.height,
-        ...ring,
-      }}
-    >
-      <Text numberOfLines={1} style={{ flexShrink: 1 }}>
-        {current?.short ?? current?.label ?? value}
-      </Text>
-      <Icon name="chevronDown" tone="textMuted" />
-    </Pressable>
+      open={open}
+      icon={icon}
+      text={current?.short ?? current?.label ?? value}
+    />
   );
   const rows = shown.map((o) => (
     <SelectOption
@@ -137,6 +174,8 @@ export function Select({
       </View>
       <ScrollView
         role={listbox}
+        nativeID={listId}
+        aria-label={label}
         style={{ maxHeight: control.selectListMaxHeight }}
         contentContainerStyle={{ padding: listPadding }}
         keyboardShouldPersistTaps="handled"
@@ -145,17 +184,20 @@ export function Select({
       </ScrollView>
     </Sheet>
   ) : open ? (
-    <View
+    <ScrollView
       role={listbox}
+      nativeID={listId}
+      aria-label={label}
       style={{
         ...frame,
         borderColor: colors.border,
-        overflow: 'hidden',
-        padding: listPadding,
+        maxHeight: control.selectListMaxHeight,
       }}
+      contentContainerStyle={{ padding: listPadding }}
+      keyboardShouldPersistTaps="handled"
     >
       {rows}
-    </View>
+    </ScrollView>
   ) : null;
 
   return hideLabel ? (

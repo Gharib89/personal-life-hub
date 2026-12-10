@@ -5,9 +5,13 @@ import type { PreferencesRecord } from '../../sync';
  * only reads these columns, since every feature that shows text, a date or a number needs them.
  */
 export const localeQuery =
-  'SELECT language, time_zone, hijri_display, hijri_adjustment FROM preferences LIMIT 1';
+  'SELECT language, time_zone, hijri_display, hijri_adjustment, first_day_of_week FROM preferences LIMIT 1';
 
 export type LocaleRow = Pick<
   PreferencesRecord,
-  'language' | 'time_zone' | 'hijri_display' | 'hijri_adjustment'
+  | 'language'
+  | 'time_zone'
+  | 'hijri_display'
+  | 'hijri_adjustment'
+  | 'first_day_of_week'
 >;

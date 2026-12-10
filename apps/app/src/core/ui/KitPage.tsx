@@ -10,6 +10,7 @@ import {
   Card,
   Checkbox,
   Chip,
+  DatePicker,
   Dialog,
   EmptyState,
   ErrorState,
@@ -20,6 +21,7 @@ import {
   ListRow,
   LoadingState,
   Menu,
+  QuickAdd,
   Row,
   SaveStatus,
   Screen,
@@ -31,6 +33,7 @@ import {
   Switch,
   TabBar,
   Text,
+  TimePicker,
   Toast,
   TopBar,
   Wordmark,
@@ -118,6 +121,10 @@ export default function KitPage() {
   const [chips, setChips] = useState(['Work']);
   const [section, setSection] = useState<string | null>(null);
   const [hijri, setHijri] = useState(true);
+  const [due, setDue] = useState<string | null>('2026-12-09');
+  const [dueTime, setDueTime] = useState<string | null>('07:00');
+  const [items, setItems] = useState<string[]>([]);
+  const addItem = (item: string) => setItems((all) => [...all, item]);
   const toast = useToast();
   // The save error pattern: each change fails to save, showing a Toast and Not saved; Try again succeeds.
   const [save, setSave] = useState<'idle' | 'saved' | 'failed'>('idle');
@@ -382,6 +389,39 @@ export default function KitPage() {
               />
             ))}
           </Row>
+        </Section>
+
+        <Section title="Date and time">
+          <Row>
+            <DatePicker
+              label="Due date"
+              value={due}
+              onChange={setDue}
+              testID="kit-date"
+            />
+            <TimePicker
+              label="Due time"
+              value={dueTime}
+              onChange={setDueTime}
+              testID="kit-time"
+            />
+          </Row>
+        </Section>
+
+        <Section title="Text box">
+          <Field
+            label="Notes"
+            placeholder="Add notes"
+            multiline
+            testID="kit-notes"
+          />
+        </Section>
+
+        <Section title="Quick add">
+          <QuickAdd label="Add a Task" onAdd={addItem} testID="kit-quick-add" />
+          {items.map((item, i) => (
+            <Text key={i}>{item}</Text>
+          ))}
         </Section>
 
         <Section title="SettingsLayout, FormSection and SettingsRow">

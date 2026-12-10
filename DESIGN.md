@@ -102,7 +102,7 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 - **Size:** body size + 3 (18 px).
 - **Colour:** an icon takes the colour of its text. Module icons use `accent`.
 - **Direction:** directional icons (chevrons and arrows) mirror in Arabic.
-- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `pinned` → `bookmark`, `locate` → `navigation`, `more` → `more-horizontal`, `repeat`). Screens use the semantic names, never the glyphs.
+- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `pinned` → `bookmark`, `locate` → `navigation`, `more` → `more-horizontal`, `repeat`, `clock`). Screens use the semantic names, never the glyphs.
 
 ## Components
 
@@ -159,12 +159,25 @@ All components read the tokens through `useTheme`.
   - Pressed is 0.8 opacity, and hover on web is 0.92.
   - Busy: while the promise its action returns runs, or while the caller marks it busy, the platform spinner in the label's colour takes the icon's place, a screen reader hears it as busy, and further presses do nothing.
 - **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`.
+- **Text box:** a multi-line text input for longer text, such as a Task's notes: the Text input with `multiline`, in its look with the label above it, with sentence capitals and autocorrect on. It starts 88 px tall (`control.textAreaMinHeight`), about three lines, grows with its text up to 220 px (`control.textAreaMaxHeight`) and scrolls past that, and shrinks again as text is deleted. On the web the browser sizes it to its text (CSS `field-sizing`); a browser without that keeps it 88 px and scrolls. A Field error shows under it as under a Text input.
+- **Quick add:** a one-line field that adds an item when Enter is pressed, such as "Add a Task" above a list. One `surface` box with a 1 px `border`, `radius.md` and the control height, holding the input (its placeholder, such as "Add a Task", is also its accessible name) and a primary "Add" Button with a `plus` icon flush on its end edge, square on its start side and over the box's border. Enter or Add adds the trimmed text, then the field clears and keeps focus for the next item; blank text adds nothing.
 - **Field error:** under the input, an alert icon and the error in `caption` `danger`, and the input's border turns `danger`. The error is announced as it appears, the input is marked invalid, and the error is the input's description to a screen reader (its hint on Android and iOS).
 - **Select:**
   - Looks like an input, with a trailing chevron-down.
   - The open state gets an `accent` border and an option list below it, padded by the focus outline's width and gap so a focused option's outline shows.
   - The selected option is on `accentSoft` with a check and `radius.sm` corners.
+  - An optional leading icon in `textMuted`, as a Text input's.
+  - A long list scrolls inside `control.selectListMaxHeight`.
   - On mobile the list may open as a sheet instead.
+- **Date picker:** picks a calendar day, drawn by the kit on every platform rather than the platform's own picker (ADR 0019).
+  - Closed, it looks like a Select with a leading `calendar` icon, showing the day short ("Wed 9 Dec") or "No date".
+  - It opens a Sheet titled with the field's label. A header row has the month and year in `heading` between ghost icon buttons for the previous and next month (each named for that month, the arrows mirroring in Arabic).
+  - Below it a seven-column grid: the weekday heads in `caption` 500 `textMuted` (two letters in English, one in Arabic), starting on the User's first day of week Preference, then whole weeks, the days of the months before and after in `textMuted`. Each day is 44 px tall with its number in a 40 px circle (`control.dayCircle`): today has a 2 px `accent` ring (`control.todayRing`) and `accent` text, the chosen day an `accent` fill with `onAccent` text, both 600.
+  - Under the grid, Chips for Today, Tomorrow and No date; then Cancel (secondary) and Done (primary) in place of the Sheet's close button. The choice is a draft until Done.
+  - Arabic lays it out right to left with Arabic-Indic digits.
+  - Keyboard: one day is in the tab order (the chosen day, else today, else the 1st). The arrows move a day (left and right swapped in Arabic) or a week, Home and End to the week's start and end, Page Up and Page Down a month, a move past the shown month shows that month, and Enter or Space chooses the focused day.
+  - Screen reader: the grid is named by its month, which is announced as it changes; each day is named by its full date, the chosen day is selected and today is the current date.
+- **Time picker:** a Select with a leading `clock` icon listing "No time" and every half hour of the day in 24-hour time ("07:00", in Arabic-Indic digits in Arabic). A stored time between the half hours, set elsewhere, gets its own row in order.
 - **Switch:** 44 × 26, with an `accent` track when on and `border` when off. The thumb mirrors in Arabic.
 - **Checkbox:** 20 px, `radius.sm`, `accent` fill with an `onAccent` check when on, and a `textMuted` outline when off.
 - **Segmented tabs:**
@@ -185,6 +198,7 @@ All components read the tokens through `useTheme`.
   - A 45 % black scrim, and a `surface` panel at most 560 px wide.
   - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.
   - It rises from the bottom on every platform.
+  - It ends in a secondary close button, unless its content ends in its own actions (as the Date picker's Cancel and Done), which close it instead.
 - **Dialog:** a decision the User has to answer, such as a confirmation.
   - A 45 % black scrim and, centred on it with `space.md` clear of the screen's edges, a `surface` panel at most 560 px wide, with a 1 px `border`, `radius.lg` and card elevation.
   - The title in `title`, then the body, with `space.lg` padding and `space.md` gaps, then its ActionBar.

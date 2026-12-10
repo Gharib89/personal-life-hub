@@ -13,6 +13,7 @@ const GLYPHS = {
   check: 'check',
   chevron: 'chevron-right',
   chevronDown: 'chevron-down',
+  clock: 'clock',
   close: 'x',
   cloud: 'cloud',
   grid: 'grid',

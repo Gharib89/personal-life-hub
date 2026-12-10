@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { FIXED_AT } from './playwright.config';
 
 // The kit page (/kit, development builds only) shows every core/ui component in its variants and states. Its
 // screenshots are the visual baseline: a change to one is made on purpose, and the PR that makes it says why.
@@ -11,6 +12,8 @@ const WIDTHS = { phone: 390, desktop: 1280 } as const;
 // The page scrolls inside react-native-web's ScrollView, not the document, so a full-page screenshot would hold
 // only the viewport: the viewport grows to the kit's height instead.
 async function openKit(page: Page, width: number) {
+  // The date picker rings today, so the page's clock stands still for its screenshots.
+  await page.clock.setFixedTime(new Date(FIXED_AT));
   await page.setViewportSize({ width, height: 800 });
   await page.goto('/kit');
   await expect(page.getByTestId('kit')).toBeVisible({ timeout: 30_000 });
@@ -63,6 +66,10 @@ const FOCUSABLE = {
   'toast-action': (page: Page) =>
     page.getByRole('alert').getByRole('button', { name: 'Try again' }).first(),
   chip: (page: Page) => page.getByTestId('kit-chip-Work'),
+  date: (page: Page) => page.getByTestId('kit-date'),
+  time: (page: Page) => page.getByTestId('kit-time'),
+  notes: (page: Page) => page.getByTestId('kit-notes'),
+  'quick-add': (page: Page) => page.getByTestId('kit-quick-add'),
   'settings-list': (page: Page) =>
     page
       .getByRole('navigation', { name: 'Preferences' })
@@ -97,6 +104,14 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page).toHaveScreenshot(`kit-dialog-${scheme}-${name}.png`);
         await closeOverlay(page);
         await expect(page.getByTestId('kit-open-dialog')).toBeFocused();
+        await openOverlay(page, 'kit-date');
+        await expect(page).toHaveScreenshot(`kit-date-${scheme}-${name}.png`);
+        await closeOverlay(page);
+        // The time list opens in place, under its field.
+        await page.getByTestId('kit-time').click();
+        await expect(page.getByRole('listbox')).toBeVisible();
+        await expect(page).toHaveScreenshot(`kit-time-${scheme}-${name}.png`);
+        await page.getByTestId('kit-time').click();
         // The save error pattern: the switch's save fails, so a Toast floats at the top and Not saved stays.
         await page.getByTestId('kit-autosave').click();
         await expect(
@@ -131,6 +146,25 @@ for (const scheme of ['light', 'dark'] as const) {
           }
         });
 
+      // The growth is the browser's (CSS field-sizing), so only a real browser shows it, at either width alike.
+      if (name === 'desktop')
+        test('grows the text box with its text, and shrinks it back', async ({
+          page,
+        }) => {
+          await openKit(page, width);
+          const notes = page.getByTestId('kit-notes');
+          const height = async () => (await notes.boundingBox())?.height ?? 0;
+          await notes.fill('');
+          const least = await height();
+          await notes.fill('one\ntwo\nthree\nfour\nfive\nsix');
+          const grown = await height();
+          expect(grown).toBeGreaterThan(least);
+          await notes.fill(Array(30).fill('line').join('\n'));
+          expect(await height()).toBe(220);
+          await notes.fill('');
+          expect(await height()).toBe(least);
+        });
+
       test('has no accessibility violations', async ({ page }) => {
         // Four axe passes over the full-height page run past the default 30 s timeout.
         test.slow();
@@ -143,6 +177,13 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await violations(page)).toEqual([]);
         await closeOverlay(page);
         await openOverlay(page, 'kit-open-dialog');
+        expect(await violations(page)).toEqual([]);
+        await closeOverlay(page);
+        await openOverlay(page, 'kit-date');
+        expect(await violations(page)).toEqual([]);
+        await closeOverlay(page);
+        await page.getByTestId('kit-time').click();
+        await expect(page.getByRole('listbox')).toBeVisible();
         expect(await violations(page)).toEqual([]);
       });
     });

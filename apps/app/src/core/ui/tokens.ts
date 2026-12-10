@@ -171,6 +171,12 @@ export const control = {
   menuMinWidth: 220,
   /** How tall a searchable Select's list grows in its sheet before it scrolls. */
   selectListMaxHeight: 280,
+  /** A multi-line text box's least and greatest height: about three lines, and about eight before it scrolls. */
+  textAreaMinHeight: 88,
+  textAreaMaxHeight: 220,
+  /** A DatePicker day's circle inside its 44 px target, and the ring that marks today. */
+  dayCircle: 40,
+  todayRing: 2,
   /** The floating Add button's diameter. */
   fab: 56,
   toastMaxWidth: 560,

@@ -55,3 +55,6 @@ export {
 } from './components/Settings';
 export type { SettingsSection } from './components/Settings';
 export { Chip } from './components/Chip';
+export { DatePicker } from './components/DatePicker';
+export { TimePicker } from './components/TimePicker';
+export { QuickAdd } from './components/QuickAdd';

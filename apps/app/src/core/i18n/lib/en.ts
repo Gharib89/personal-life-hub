@@ -267,6 +267,14 @@ export const en = {
   'feedback.saved': 'Saved',
   'feedback.notSaved': 'Not saved',
   'feedback.tryAgain': 'Try again',
+  // core/ui's DatePicker, TimePicker and QuickAdd.
+  'picker.today': 'Today',
+  'picker.tomorrow': 'Tomorrow',
+  'picker.noDate': 'No date',
+  'picker.noTime': 'No time',
+  'picker.cancel': 'Cancel',
+  'picker.done': 'Done',
+  'quickAdd.add': 'Add',
 } as const;
 
 export type TranslationKey = keyof typeof en;

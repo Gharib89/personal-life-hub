@@ -7,6 +7,7 @@ const cairo: LocaleSettings = {
   timeZone: 'Africa/Cairo',
   hijri: false,
   hijriAdjustment: 0,
+  firstDay: 6,
 };
 // Noon in Cairo on Monday 7 December 2026, which Umm al-Qura counts as 27 Jumada II 1448.
 const noon = new Date('2026-12-07T10:00:00Z');
@@ -111,6 +112,27 @@ describe('the chosen language', () => {
   it('names weekdays from 0, Sunday, in the language', () => {
     expect(localeFormat(cairo).weekday(6)).toBe('Saturday');
     expect(arabic.weekday(0)).toBe('الأحد');
+  });
+
+  it('writes what a date picker shows: a short day, a month, short weekdays and a clock time', () => {
+    const english = localeFormat(cairo);
+    expect(english.dayShort('2026-12-09')).toBe('Wed 9 Dec');
+    expect(english.monthYear('2026-12-09')).toBe('December 2026');
+    expect(english.weekdayShort(6)).toBe('Sa');
+    expect(english.clock('07:00')).toBe('07:00');
+    expect(arabic.dayShort('2026-12-09')).toBe('الأربعاء ٩ ديسمبر');
+    expect(arabic.monthYear('2026-12-09')).toBe('ديسمبر ٢٠٢٦');
+    expect(arabic.weekdayShort(6)).toBe('س');
+    expect(arabic.clock('14:30')).toBe('١٤:٣٠');
+  });
+
+  it("gives the User's day for an instant, in their zone", () => {
+    // 22:30 UTC on 7 December is already 8 December in Cairo.
+    const late = new Date('2026-12-07T22:30:00Z');
+    expect(localeFormat(cairo).isoDay(late)).toBe('2026-12-08');
+    expect(localeFormat({ ...cairo, timeZone: 'UTC' }).isoDay(late)).toBe(
+      '2026-12-07',
+    );
   });
 
   it('names a currency in the language, and gives back a code it does not know', () => {
