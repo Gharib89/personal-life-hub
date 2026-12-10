@@ -135,7 +135,9 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 test.describe('sign-in errors, light, phone', () => {
-  test.use({ colorScheme: 'light' });
+  // Reduced motion, so the Toast shows without its fade: Animated reads Date.now, which the fixed clock stops,
+  // so the fade never leaves opacity 0 and the picture would show no Toast.
+  test.use({ colorScheme: 'light', reducedMotion: 'reduce' });
 
   test('an empty form shows field errors, and a wrong password a Toast', async ({
     page,
