@@ -172,7 +172,7 @@ export function MonthTable({
                 {cell(
                   1,
                   format.clockAt(d.times[p], zone),
-                  p === 'sunrise',
+                  false,
                   isToday ? 'medium' : undefined,
                 )}
               </View>
@@ -204,7 +204,7 @@ export function MonthList({
     return (
       <Text
         key={p}
-        tone={isToday ? 'onAccentSoft' : p === 'sunrise' ? 'textMuted' : 'text'}
+        tone={isToday ? 'onAccentSoft' : 'text'}
         accessibilityLabel={t('prayer.timeLabel', {
           prayer: t(`prayer.${p}`),
           time: text,
