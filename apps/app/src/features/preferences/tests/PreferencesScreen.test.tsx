@@ -131,6 +131,11 @@ beforeEach(async () => {
   await db.execute(
     "INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, version) VALUES ('p1', 'Ann', 'UTC', 1, 1)",
   );
+  // Mount again on the fresh row: the first mount's reactive query can still deliver the DELETE's empty result
+  // and the INSERT's row after the wait below has passed on the last test's row, and that remounts Settings
+  // (keyed by the row's id) and closes whatever section the test opened.
+  await screen.unmount();
+  screen = await mount();
   // From 1024 px the first section, Profile, shows beside the list.
   await eventually(() => expect(input('display-name')?.value).toBe('Ann'));
 });
