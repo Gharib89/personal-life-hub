@@ -135,7 +135,7 @@ The User's own settings that hold across every Module and device: language, time
 _Avoid_: Profile settings, user settings
 
 **Module settings**:
-Settings that belong to one Module only, such as the prayer calculation method.
+Settings that belong to one Module only.
 
 **Module**:
 One self-contained capability of the hub (Calendar, Tasks, Notes, Weather, Prayer Times and so on). A Module is **enabled** or **disabled** once for the whole account, and its settings are shared by every device.
@@ -165,12 +165,8 @@ _Avoid_: Weather alert, severe weather warning
 ## Prayer Times
 
 **Calculation Method**:
-The named convention of sun angles and offsets from which prayer times follow, such as Umm al-Qura or Muslim World League. It is a **Module setting** of Prayer Times, defaulted from the **Default Location**'s country.
-_Avoid_: Prayer authority, calculation (alone)
-
-**Juristic School**:
-The convention, Shafi'i or Hanafi, that sets the time of Asr. Shown beside the **Calculation Method** wherever prayer times are.
-_Avoid_: Madhab, Asr method
+The named convention of sun angles and offsets from which prayer times follow. The hub uses Umm al-Qura for every User, with the standard Asr, and shows its name beside the **Default Location** wherever prayer times are; it is not a setting, and there is no Juristic School to choose (ADR 0021).
+_Avoid_: Prayer authority, calculation (alone), madhab, Asr method
 
 **Hijri Adjustment**:
 A shift of minus two to plus two days the User applies to every hijri date the hub shows, to match local announcement.

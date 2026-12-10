@@ -12,4 +12,4 @@ The pages show what a screen looks like; they hold no design values. `DESIGN.md`
 | Dashboard         | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-dashboard>   | 2026-12-09 | Gharib89 |
 | Tasks             | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-tasks>       | 2026-12-09 | Gharib89 |
 | Preferences       | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-preferences> | 2026-12-09 | Gharib89 |
-| Prayer Times      | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-prayer>      | 2026-12-10 | Gharib89 |
+| Prayer Times      | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-prayer-uaq>  | pending    | Gharib89 |
