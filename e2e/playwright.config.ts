@@ -14,9 +14,11 @@ export const SUPABASE_KEY = 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 // The local stack's secret key, which the backend needs to keep Attachment images in the
 // local Storage: read from the running stack, never written here, so the secret scan stays on.
 // The specs import this file, so each worker loads it again: the key read once goes into the
-// environment the workers inherit, and they skip the read.
+// environment the workers inherit, and they skip the read. `--list` starts no server, so it
+// reads no key: the turn rung lists the specs with the stack down, in a cloud session too.
 function localSecretKey(): string {
   if (process.env.SUPABASE_SECRET_KEY) return process.env.SUPABASE_SECRET_KEY;
+  if (process.argv.includes('--list')) return '';
   const status = execFileSync(
     'pnpm',
     ['exec', 'supabase', 'status', '-o', 'env'],
