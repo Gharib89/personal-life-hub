@@ -15,7 +15,7 @@ export type I18n = {
   language: Language;
   /** The day the User's week starts on, 0 Sunday to 6 Saturday. */
   firstDay: number;
-  /** The User's Hijri Adjustment in whole days, which the prayer hook reads to decide Ramadan as hijri dates do. */
+  /** The User's Hijri Adjustment in whole days, read wherever a hijri date is shown or decided. */
   hijriAdjustment: number;
   /** The string for `key` in the language, each `{name}` in it replaced by `values[name]`. */
   t: (key: TranslationKey, values?: Record<string, string>) => string;

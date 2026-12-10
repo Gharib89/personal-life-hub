@@ -231,7 +231,7 @@ export function MonthList({
           <Text
             key={p}
             variant="caption"
-            weight="bold"
+            weight="medium"
             tone="textMuted"
             style={{ flex: 1, textAlign: 'center' }}
           >

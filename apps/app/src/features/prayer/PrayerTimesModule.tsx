@@ -61,7 +61,7 @@ export function PrayerTimesModule() {
           );
         })}
       </View>
-      <Basis location={location} day={next.today} />
+      <Basis location={location} day={next.day} />
     </View>
   );
 }

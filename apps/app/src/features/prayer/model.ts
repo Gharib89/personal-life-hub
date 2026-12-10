@@ -187,6 +187,12 @@ const nextDay = (date: string): string => {
   return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 };
 
+/** The month `delta` months from `month`, both YYYY-MM. */
+export const addMonths = (month: string, delta: number): string => {
+  const [y, m] = month.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
+};
+
 /** Every day of `month`, YYYY-MM, on the Default Location's clock. */
 export function prayerMonth(
   place: PrayerPlace,

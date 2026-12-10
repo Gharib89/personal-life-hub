@@ -220,6 +220,14 @@ describe('the Prayer Times Module', () => {
     expect(byTestId('prayer-rule')).toBeNull();
   });
 
+  it("after Isha names the rule of tomorrow's Fajr, not today's", async () => {
+    // In Oslo the rule moves only Fajr on Nov 12, and Fajr and Isha on Nov 13.
+    await showModule({ place: OSLO, at: '2026-11-12T21:00:00Z' });
+    expect(textOf('prayer-rule')).toBe(
+      'Fajr and Isha by the seventh-of-the-night rule',
+    );
+  });
+
   it('counts down in the head to the next prayer, and to tomorrow Fajr after Isha', async () => {
     await showModule();
     await eventually(() =>
@@ -314,6 +322,14 @@ describe('the Prayer Times screen on a wide window', () => {
 
     await page();
     expect(byTestId('prayer-rule')).toBeNull();
+  });
+
+  it("after Isha names the rule of tomorrow's listed times, not today's", async () => {
+    // In Oslo the rule moves only Fajr on Nov 12, and Fajr and Isha on Nov 13.
+    await page({ place: OSLO, at: '2026-11-12T21:00:00Z' });
+    expect(textOf('prayer-rule')).toBe(
+      'Fajr and Isha by the seventh-of-the-night rule',
+    );
   });
 
   it('shows the month: every day with its hijri date, any month by the arrows, and Today back', async () => {

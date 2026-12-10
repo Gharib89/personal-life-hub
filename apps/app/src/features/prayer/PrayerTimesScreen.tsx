@@ -17,12 +17,7 @@ import { Basis } from './components/Basis';
 import { MonthList, MonthNav, MonthTable } from './components/Month';
 import { NextPrayerCard, TodayRows } from './components/TodayCards';
 import { usePrayerTimes } from './hooks/usePrayerTimes';
-
-/** The month `delta` months from `month`, both YYYY-MM. */
-const addMonths = (month: string, delta: number): string => {
-  const [y, m] = month.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
-};
+import { addMonths } from './model';
 
 type PhoneView = 'today' | 'month';
 
@@ -54,6 +49,16 @@ export default function PrayerTimesScreen() {
       onToday={() => setChosen(undefined)}
     />
   );
+  // The six times of the day the next prayer falls on, under that day's date.
+  const rowsCard = (title?: string) =>
+    next ? (
+      <Card testID="prayer-rows-card" title={title}>
+        <Text testID="prayer-rows-day" variant="caption" tone="textMuted">
+          {format.day(next.day.date)}
+        </Text>
+        <TodayRows next={next} now={now} zone={zone} />
+      </Card>
+    ) : null;
 
   return (
     <Screen>
@@ -81,7 +86,7 @@ export default function PrayerTimesScreen() {
           </View>
         </View>
         {ready && location && next ? (
-          <Basis location={location} day={next.today} />
+          <Basis location={location} day={next.day} />
         ) : null}
       </View>
       {!ready ? (
@@ -108,20 +113,8 @@ export default function PrayerTimesScreen() {
               {view === 'today' ? (
                 <>
                   <NextPrayerCard next={next} now={now} zone={zone} compact />
-                  {/* Under the Today tab, the card is titled only when it lists tomorrow's, after Isha; the date always shows. */}
-                  <Card
-                    testID="prayer-rows-card"
-                    title={next.tomorrow ? t('prayer.tomorrow') : undefined}
-                  >
-                    <Text
-                      testID="prayer-rows-day"
-                      variant="caption"
-                      tone="textMuted"
-                    >
-                      {format.day(next.day.date)}
-                    </Text>
-                    <TodayRows next={next} now={now} zone={zone} />
-                  </Card>
+                  {/* Under the Today tab, the card is titled only when it lists tomorrow's, after Isha. */}
+                  {rowsCard(next.tomorrow ? t('prayer.tomorrow') : undefined)}
                 </>
               ) : (
                 <>
@@ -154,19 +147,9 @@ export default function PrayerTimesScreen() {
                   zone={zone}
                   compact={false}
                 />
-                <Card
-                  testID="prayer-rows-card"
-                  title={t(next.tomorrow ? 'prayer.tomorrow' : 'prayer.today')}
-                >
-                  <Text
-                    testID="prayer-rows-day"
-                    variant="caption"
-                    tone="textMuted"
-                  >
-                    {format.day(next.day.date)}
-                  </Text>
-                  <TodayRows next={next} now={now} zone={zone} />
-                </Card>
+                {rowsCard(
+                  t(next.tomorrow ? 'prayer.tomorrow' : 'prayer.today'),
+                )}
               </View>
               <View style={{ flex: 1 }}>
                 <Card>
