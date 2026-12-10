@@ -1,3 +1,5 @@
+import { View } from 'react-native';
+
 import { useI18n, useMinuteClock } from '../../core/i18n';
 import { Badge, EmptyState, Row, Screen, Text } from '../../core/ui';
 
@@ -9,7 +11,10 @@ export function CalendarScreen() {
     <Screen>
       <Row>
         <Text variant="title">{t('module.calendar')}</Text>
-        <Badge label={t('dashboard.placeholder')} />
+        {/* Badge sets alignSelf flex-start, so a plain View lets the Row centre it on the title's line. */}
+        <View>
+          <Badge label={t('dashboard.placeholder')} />
+        </View>
       </Row>
       <Text variant="caption" tone="textMuted" testID="date">
         {format.date(now)}

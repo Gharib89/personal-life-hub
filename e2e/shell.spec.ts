@@ -160,4 +160,22 @@ test.describe('sign-in errors, light, phone', () => {
     await expect(page).toHaveScreenshot('sign-in-error-light-phone.png');
     expect(await violations(page)).toEqual([]);
   });
+
+  test('while it sends, the button is busy and the form is locked', async ({
+    page,
+  }) => {
+    await openSignIn(page, AUTH.phone);
+    // The sign-in request never answers, so the form stays in its busy state for the picture.
+    await page.route('**/auth/v1/token**', () => {});
+    await page.locator('input[type=email]').fill('laila.hassan@example.com');
+    await page.locator('input[type=password]').fill('nile-sunset-48');
+    await page.getByTestId('auth-submit').click();
+    await expect(page.getByTestId('auth-submit')).toHaveAttribute(
+      'aria-busy',
+      'true',
+    );
+    await expect(page.getByText('Signing in…')).toBeVisible();
+    await expect(page).toHaveScreenshot('sign-in-busy-light-phone.png');
+    expect(await violations(page)).toEqual([]);
+  });
 });

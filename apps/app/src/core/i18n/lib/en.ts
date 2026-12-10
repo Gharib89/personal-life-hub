@@ -18,7 +18,8 @@ export const en = {
     'the email or the password is wrong. Check both and try again.',
   'auth.toSignIn': 'Have an account? Sign in',
   'auth.toSignUp': 'New here? Create an account',
-  // A failure's {reason} is the system's own text, shown as it came.
+  // A failure's {reason} is the system's own text, shown as it came, except a wrong email or password, which
+  // reads auth.wrongCredentials.
   'auth.signInFailed': "Couldn't sign in: {reason}",
   'auth.signUpFailed': "Couldn't create the account: {reason}",
   'preferences.title': 'Preferences',

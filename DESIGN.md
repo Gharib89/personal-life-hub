@@ -137,7 +137,8 @@ All components read the tokens through `useTheme`.
 - **Sign-in and sign-up:** a form-width card (as a Card) centred on `bg`: the wordmark, the title ("Sign in" or "Create account") over a `textMuted` lead line, Email and Password, a full-width primary button reading the title, then a ghost link to the other form at the start.
   - An empty field shows its field error and sends nothing; a rejected request shows a Toast.
   - While it sends, the button is busy and reads "Signing in…" or "Creating account…", and the fields and the link are locked.
-  - There is no guest path until Guest mode designs one.
+  - There is no guest path until the **Guest** path is designed.
+- **Placeholder Destination:** a Destination whose feature is not built yet (today the Calendar) shows its title with a "Coming soon" badge on the title's centre line, today's date in `caption` `textMuted`, and an empty state naming what will show there.
 - **Preferences header:** a back arrow (a ghost icon button that mirrors in Arabic) and the title. There is no top bar: Preferences opens over the whole shell, and Back returns to the tab it came from.
 - **Greeting header:**
   - The date in `textMuted`, gregorian · hijri.
