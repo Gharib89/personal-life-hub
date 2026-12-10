@@ -3,6 +3,7 @@ import { ActivityIndicator, View } from 'react-native';
 import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 import { Icon } from './Icon';
+import type { IconName } from './Icon';
 import { Text } from './Text';
 
 // Each state is centred: an icon, a heading and an optional muted line (DESIGN.md, Empty, loading and error).
@@ -37,13 +38,16 @@ function Centred({
   );
 }
 
+/** `icon` replaces the inbox where the state says something other than "nothing here yet", such as a clock for data still to arrive. */
 export function EmptyState({
   title,
   body,
+  icon = 'inbox',
   testID,
 }: {
   title: string;
   body?: string;
+  icon?: IconName;
   testID?: string;
 }) {
   const { typeScale } = useTheme();
@@ -53,23 +57,27 @@ export function EmptyState({
       title={title}
       body={body}
       icon={
-        <Icon name="inbox" size={typeScale.display.fontSize} tone="textMuted" />
+        <Icon name={icon} size={typeScale.display.fontSize} tone="textMuted" />
       }
     />
   );
 }
 
+/** `title`, when given, is a heading over `label`, for a state that names what it waits for. */
 export function LoadingState({
   label,
+  title,
   testID,
 }: {
   label: string;
+  title?: string;
   testID?: string;
 }) {
   const { colors } = useTheme();
   return (
     <Centred
       testID={testID}
+      title={title}
       body={label}
       // A progress bar needs a name; the label it shows is that name.
       icon={<ActivityIndicator aria-label={label} color={colors.accent} />}

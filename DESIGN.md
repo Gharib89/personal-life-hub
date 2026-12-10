@@ -176,6 +176,7 @@ All components read the tokens through `useTheme`.
   - An optional leading icon in `textMuted`, as a Text input's.
   - A long list scrolls inside `control.selectListMaxHeight`.
   - On mobile the list may open as a sheet instead.
+  - With search, for a long list such as currencies, the list starts with a Text input with a leading `search` icon; it opens under the field from 768 px and in a Sheet below.
 - **Date picker:** picks a calendar day, drawn by the kit on every platform rather than the platform's own picker (ADR 0019).
   - Closed, it looks like a Select with a leading `calendar` icon, showing the day short ("Wed 9 Dec") or "No date".
   - It opens a Sheet titled with the field's label. A header row has the month and year in `heading` between ghost icon buttons for the previous and next month (each named for that month, the arrows mirroring in Arabic).

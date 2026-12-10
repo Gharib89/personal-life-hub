@@ -32,7 +32,7 @@ import {
   Text,
 } from '../index';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
-import { mark, palettes } from '../tokens';
+import { control, mark, palettes, radius } from '../tokens';
 import { rnWebColour } from './rn-web';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -288,6 +288,50 @@ describe('controls', () => {
     expect(options()).toEqual(['EUR', 'EGP', 'GBP', 'USD']);
   });
 
+  it('Select with a search opens under its field from 768 px and in a sheet below, its search the kit’s Text input', async () => {
+    const width = document.documentElement.clientWidth;
+    const setWidth = (value: number) =>
+      act(async () => {
+        Object.defineProperty(document.documentElement, 'clientWidth', {
+          configurable: true,
+          value,
+        });
+        window.dispatchEvent(new Event('resize'));
+      });
+    const select = (
+      <Select
+        testID="cur"
+        label="Currency"
+        search={{ label: 'Search currencies', close: 'Close' }}
+        value="EUR"
+        options={[{ value: 'EUR', label: 'EUR' }]}
+        onChange={() => {}}
+      />
+    );
+    try {
+      await setWidth(390);
+      let root = await render(select);
+      await click(byTestId(root, 'cur'));
+      expect(byTestId(document.body, 'sheet-close')).not.toBeNull();
+      await unmount?.();
+
+      await setWidth(768);
+      root = await render(select);
+      await click(byTestId(root, 'cur'));
+      expect(byTestId(document.body, 'sheet-close')).toBeNull();
+      expect(document.body.querySelector('[role="listbox"]')).not.toBeNull();
+      // The Text input's box: the control height, a hairline border and the medium radius.
+      const box = byTestId(document.body, 'cur-search').parentElement!;
+      expect(box.style.minHeight).toBe(`${control.height}px`);
+      expect(box.style.borderTopWidth).toBe(`${control.hairline}px`);
+      expect(box.style.borderTopLeftRadius).toBe(`${radius.md}px`);
+      // Its label stays visible over the field.
+      expect(root.textContent).toContain('Currency');
+    } finally {
+      await setWidth(width);
+    }
+  });
+
   it('Select with a hidden label shows no caption but keeps the label as its name', async () => {
     const root = await render(
       <Select
@@ -345,6 +389,20 @@ describe('controls', () => {
     expect(document.body.textContent).toContain('Pick one');
     await click(byTestId(document.body, 'sheet-close'));
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('ends in a secondary Close at its own width on the end edge, never a full-width block', async () => {
+    await render(
+      <Sheet
+        visible
+        title="Add to today"
+        onClose={() => {}}
+        closeLabel="Close"
+      />,
+    );
+    expect(byTestId(document.body, 'sheet-close').style.alignSelf).toBe(
+      'flex-end',
+    );
   });
 });
 

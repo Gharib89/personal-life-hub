@@ -1,9 +1,16 @@
-import { useId, useState } from 'react';
-import { Pressable, ScrollView, TextInput, View } from 'react-native';
-import type { PressableProps, Role } from 'react-native';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import type { HostInstance, PressableProps, Role } from 'react-native';
 import { useFocusRing } from '../lib/focus';
-import { fontFamily, useTheme } from '../lib/theme';
-import { Labelled } from './Field';
+import { useDirProps } from '../lib/direction';
+import { useTheme } from '../lib/theme';
+import { Field, Labelled } from './Field';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Sheet } from './Sheet';
@@ -11,6 +18,8 @@ import { Text } from './Text';
 
 /** `short`, when given, is what the closed field shows, where the full label would not fit. */
 export type Option = { value: string; label: string; short?: string };
+
+type Box = { x: number; y: number; width: number; height: number };
 
 /**
  * The closed field a Select and the Date picker share: an input-like box with an optional muted icon, `text` and
@@ -20,11 +29,14 @@ export function PickerField({
   open,
   icon,
   text,
+  muted,
   ...pressable
 }: {
   open: boolean;
   icon?: IconName;
   text: string;
+  /** Shows `text` in `textMuted`, for a placeholder while nothing is chosen. */
+  muted?: boolean;
   // The focus ring owns onFocus and onBlur.
 } & Omit<PressableProps, 'style' | 'children' | 'onFocus' | 'onBlur'>) {
   const { colors, space, radius, control } = useTheme();
@@ -50,7 +62,11 @@ export function PickerField({
       {icon ? <Icon name={icon} tone="textMuted" /> : null}
       {/* marginEnd, not flexGrow, sets the chevron at the end: a grown box would align Latin text such as "EUR"
           to the left in Arabic. */}
-      <Text numberOfLines={1} style={{ flexShrink: 1, marginEnd: 'auto' }}>
+      <Text
+        numberOfLines={1}
+        tone={muted ? 'textMuted' : 'text'}
+        style={{ flexShrink: 1, marginEnd: 'auto' }}
+      >
         {text}
       </Text>
       <Icon name="chevronDown" tone="textMuted" />
@@ -60,16 +76,18 @@ export function PickerField({
 
 /**
  * Picks one of `options`. The list opens below the field; the selected option carries a check. With `search`,
- * for long lists such as currencies, the options open instead in a sheet that starts with a search field and
- * narrows to the options whose label contains its text; the sheet rises above the keyboard, where a list
- * inside a Module's frame would be cut off or covered. `hideLabel` drops the caption where the context
- * already says what the field is; the label stays its accessible name and the sheet's title.
+ * for long lists such as currencies, the list starts with a search field, the kit's Text input with a search
+ * icon, and narrows to the options whose label contains its text. From 768 px that list opens under the
+ * field over the screen, so a Module's frame never cuts it off; below 768 px it opens in a sheet, which
+ * rises above the keyboard. `hideLabel` drops the caption where the context already says what the field is;
+ * the label stays its accessible name and the sheet's title.
  */
 export function Select({
   label,
   hideLabel,
   icon,
   search,
+  placeholder,
   value,
   options,
   onChange,
@@ -80,15 +98,30 @@ export function Select({
   /** A muted icon before the value in the closed field, such as a clock for a time. */
   icon?: IconName;
   search?: { label: string; close: string };
+  /** What the closed field shows, muted, while `value` is none of `options`. */
+  placeholder?: string;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
   testID?: string;
 }) {
-  const { colors, space, radius, typeScale, control } = useTheme();
+  const { colors, space, radius, control, elevation, grid } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const listId = useId();
+  const wide = useWindowDimensions().width >= grid.breakpoints.two;
+  const fieldRef = useRef<HostInstance>(null);
+  const dirProps = useDirProps();
+  // Null until the field is measured, so the anchored list never draws at a stale or zeroed position.
+  const [box, setBox] = useState<Box | null>(null);
+  const anchoredList = open && !!search && wide;
+  useEffect(() => {
+    if (!anchoredList) return;
+    fieldRef.current?.measureInWindow((x, y, width, height) =>
+      setBox({ x, y, width, height }),
+    );
+    return () => setBox(null);
+  }, [anchoredList]);
   const current = options.find((o) => o.value === value);
   const needle = query.trim().toLowerCase();
   const shown = needle
@@ -116,7 +149,8 @@ export function Select({
       onPress={toggle}
       open={open}
       icon={icon}
-      text={current?.short ?? current?.label ?? value}
+      text={current?.short ?? current?.label ?? placeholder ?? value}
+      muted={!current && placeholder !== undefined}
     />
   );
   const rows = shown.map((o) => (
@@ -135,55 +169,80 @@ export function Select({
   // passes it through to the DOM.
   const listbox = 'listbox' as Role;
 
-  const list = search ? (
+  // The search field is the kit's Text input; its placeholder is its accessible name.
+  const searchField = search ? (
+    <Field
+      testID={testID ? `${testID}-search` : undefined}
+      label={search.label}
+      hideLabel
+      icon="search"
+      placeholder={search.label}
+      autoCorrect={false}
+      value={query}
+      onChangeText={setQuery}
+    />
+  ) : null;
+  const searchList = (
+    <ScrollView
+      role={listbox}
+      nativeID={listId}
+      aria-label={label}
+      style={{ maxHeight: control.selectListMaxHeight }}
+      contentContainerStyle={{ padding: listPadding }}
+      keyboardShouldPersistTaps="handled"
+    >
+      {rows}
+    </ScrollView>
+  );
+
+  const list = !search ? null : wide ? (
+    <Modal
+      visible={open}
+      transparent
+      aria-label={label}
+      onRequestClose={() => setOpen(false)}
+    >
+      <View style={{ flex: 1 }}>
+        <Pressable
+          role="button"
+          aria-label={search.close}
+          onPress={() => setOpen(false)}
+          style={{ flex: 1 }}
+        />
+        {box ? (
+          // Under the field at its width, padded like the plain list so a focused option's outline shows.
+          <View
+            {...dirProps}
+            style={{
+              position: 'absolute',
+              top: box.y + box.height + space.xs,
+              left: box.x,
+              width: box.width,
+              ...frame,
+              borderColor: colors.border,
+              boxShadow: elevation.card,
+              padding: listPadding,
+              gap: listPadding,
+            }}
+          >
+            {searchField}
+            {searchList}
+          </View>
+        ) : null}
+      </View>
+    </Modal>
+  ) : (
     <Sheet
       visible={open}
       title={label}
       closeLabel={search.close}
       onClose={() => setOpen(false)}
     >
-      <View
-        style={{
-          ...frame,
-          borderColor: colors.border,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          paddingHorizontal: space.md,
-        }}
-      >
-        <Icon name="search" tone="textMuted" />
-        <TextInput
-          testID={testID ? `${testID}-search` : undefined}
-          accessibilityLabel={search.label}
-          placeholder={search.label}
-          placeholderTextColor={colors.textMuted}
-          autoCapitalize="none"
-          autoCorrect={false}
-          value={query}
-          onChangeText={setQuery}
-          style={{
-            flex: 1,
-            fontFamily: fontFamily('regular', query),
-            fontSize: typeScale.body.fontSize,
-            color: colors.text,
-            paddingVertical: space.sm,
-            textAlign: 'auto',
-          }}
-        />
-      </View>
-      <ScrollView
-        role={listbox}
-        nativeID={listId}
-        aria-label={label}
-        style={{ maxHeight: control.selectListMaxHeight }}
-        contentContainerStyle={{ padding: listPadding }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {rows}
-      </ScrollView>
+      {searchField}
+      {searchList}
     </Sheet>
-  ) : open ? (
+  );
+  const plainList = search ? null : open ? (
     <ScrollView
       role={listbox}
       nativeID={listId}
@@ -202,15 +261,21 @@ export function Select({
     </ScrollView>
   ) : null;
 
+  // The field's own box, measured to anchor the searchable list under it.
+  const anchored = (
+    <View ref={fieldRef} collapsable={false}>
+      {field}
+    </View>
+  );
   return hideLabel ? (
     <View style={{ gap: space.xs }}>
-      {field}
-      {list}
+      {anchored}
+      {list ?? plainList}
     </View>
   ) : (
     <Labelled label={label}>
-      {field}
-      {list}
+      {anchored}
+      {list ?? plainList}
     </Labelled>
   );
 }
