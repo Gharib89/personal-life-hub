@@ -22,7 +22,9 @@ export default function RootLayout() {
                       <Stack.Screen name="sign-in" />
                       <Stack.Screen name="sign-up" />
                     </Stack.Protected>
-                    <Stack.Protected guard={signedIn}>
+                    {/* Named, since the default falls back to the first accessible screen, which in development is
+                        the kit page. */}
+                    <Stack.Protected guard={signedIn} redirectTo="/sign-in">
                       <Stack.Screen name="(shell)" />
                       <Stack.Screen name="preferences" />
                       <Stack.Screen name="locations" />
