@@ -102,7 +102,6 @@ run deps  scripts/check.sh deps        # every lane: a fresh worktree has no dep
 # supabase_migrations table is not Supabase's (the cloud setup's container),
 # where nothing applies migrations and the backend tests build their own.
 if [ "$lane" = full ] && [ "$(jq -r '.deps' <<<"$gates")" = pass ]; then
-  # shellcheck disable=SC2016 # JavaScript, not shell
   if pending=$(cd apps/backend && node -e '
     const { readdirSync } = require("node:fs");
     const pg = require("pg");
