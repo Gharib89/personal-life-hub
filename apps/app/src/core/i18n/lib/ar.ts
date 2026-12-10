@@ -36,8 +36,9 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.aiFailed': 'تعذّر تغيير المساعدة بالذكاء الاصطناعي: {reason}',
   'shell.brand': 'مورو',
   'shell.search': 'ابحث في الأحداث والمهام والملاحظات',
-  'shell.emptyTitle': 'لا شيء هنا بعد',
-  'shell.emptyBody': 'هذه الشاشة قادمة قريبًا.',
+  'shell.calendarEmptyTitle': 'التقويم في الطريق',
+  'shell.calendarEmptyBody':
+    'ستظهر أحداثك هنا. حتى ذلك الحين، تعرض الرئيسية ما ينتظرك اليوم.',
   'dashboard.title': 'الرئيسية',
   'dashboard.morning': 'صباح الخير',
   'dashboard.afternoon': 'مساء الخير',

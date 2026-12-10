@@ -35,8 +35,9 @@ export const en = {
   'preferences.aiFailed': "Couldn't change AI assistance: {reason}",
   'shell.brand': 'Morrow',
   'shell.search': 'Search Events, Tasks and Notes',
-  'shell.emptyTitle': 'Nothing here yet',
-  'shell.emptyBody': 'This screen is on its way.',
+  'shell.calendarEmptyTitle': 'Calendar is on its way',
+  'shell.calendarEmptyBody':
+    'Your Events will show here. Until then, Home shows what is next today.',
   'dashboard.title': 'Home',
   'dashboard.morning': 'Good morning',
   'dashboard.afternoon': 'Good afternoon',
