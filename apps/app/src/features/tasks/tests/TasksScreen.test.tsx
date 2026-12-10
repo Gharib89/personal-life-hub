@@ -299,6 +299,32 @@ describe('TasksScreen', () => {
     );
   });
 
+  it('removes a Subtask from the editor with its Remove button', async () => {
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l1', 'Plan', '2026-12-07', 1)",
+    );
+    await db.execute(
+      "INSERT INTO subtasks (id, task_id, title, position, completed, version) VALUES ('s1', 'a', 'Draft', 0, 0, 1), ('s2', 'a', 'Send', 1, 0, 1)",
+    );
+    await eventually(() => expect(byTestId('task-row-Plan')).not.toBeNull());
+    await press('task-row-Plan');
+    await eventually(() =>
+      expect(byTestId('subtask-remove-Draft')).not.toBeNull(),
+    );
+    expect(byTestId('subtask-remove-Draft')?.getAttribute('aria-label')).toBe(
+      'Remove Draft',
+    );
+
+    await press('subtask-remove-Draft');
+    await eventually(() =>
+      expect(byTestId('subtask-checkbox-Draft')).toBeNull(),
+    );
+    expect(await db.getAll('SELECT title FROM subtasks')).toEqual([
+      { title: 'Send' },
+    ]);
+    expect(byTestId('subtask-checkbox-Send')).not.toBeNull();
+  });
+
   const openPlan = async () => {
     await db.execute(
       "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l1', 'Plan', '2026-12-07', 1)",

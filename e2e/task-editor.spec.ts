@@ -21,7 +21,8 @@ test.beforeEach(({}, info) => {
 const onScreen = (page: Page, id: string) =>
   page.locator(`[data-testid="${id}"]:not([data-testid="module-tasks"] *)`);
 
-// A fresh account with one Task open in the editor: notes, a time and three Subtasks, the first ticked.
+// A fresh account with one Task open in the editor: notes, a time and three Subtasks, the first ticked. Returns
+// the account's sign-in, for a second device.
 async function openEditor(
   page: Page,
   request: APIRequestContext,
@@ -34,21 +35,7 @@ async function openEditor(
     data: { email, password },
   });
   expect(signUp.ok()).toBe(true);
-
-  await page.setViewportSize({ width, height: 1000 });
-  await page.clock.setFixedTime(new Date(FIXED_AT));
-  await page.goto('/sign-in');
-  // By type, not by label, so the Arabic form works too.
-  await page.locator('input[type=email]').fill(email);
-  await page.locator('input[type=password]').fill(password);
-  await page.getByTestId('auth-submit').click();
-  await expect(page.getByTestId('module-calendar')).toBeVisible({
-    timeout: 30_000,
-  });
-  await openDestination(page, 'tasks');
-  await expect(page.getByTestId('task-list-chip-Tasks')).toBeVisible({
-    timeout: 30_000,
-  });
+  await openTasks(page, email, password, width);
 
   await page.getByTestId('task-quick-add').fill(TITLE);
   await page.getByTestId('task-quick-add-submit').click();
@@ -72,6 +59,30 @@ async function openEditor(
     page.getByTestId('subtask-checkbox-Find the card number'),
   ).toHaveAttribute('aria-checked', 'true');
   await page.evaluate(() => document.fonts.ready);
+  return { email, password };
+}
+
+// Signs in at `width` and opens the Tasks screen.
+async function openTasks(
+  page: Page,
+  email: string,
+  password: string,
+  width: number,
+) {
+  await page.setViewportSize({ width, height: 1000 });
+  await page.clock.setFixedTime(new Date(FIXED_AT));
+  await page.goto('/sign-in');
+  // By type, not by label, so the Arabic form works too.
+  await page.locator('input[type=email]').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await page.getByTestId('auth-submit').click();
+  await expect(page.getByTestId('module-calendar')).toBeVisible({
+    timeout: 30_000,
+  });
+  await openDestination(page, 'tasks');
+  await expect(page.getByTestId('task-list-chip-Tasks')).toBeVisible({
+    timeout: 30_000,
+  });
 }
 
 // `region` is off, as in shell.spec.ts: the shell's top bar and tab bar sit outside a landmark.
@@ -163,5 +174,36 @@ test.describe('task editor date picker, light, phone', () => {
     await page.getByTestId('task-editor-due-date-done').click();
     // FIXED_AT is Thursday 3 December 2026, so Tomorrow is the 4th.
     await expect(page.getByTestId('task-editor-due-date')).toContainText('4');
+  });
+});
+
+// One browser profile is one device of the web platform: a Subtask removed on one is gone on the other once the
+// removal has synced through the backend.
+test.describe('task editor subtask removal, light, desktop', () => {
+  test.use({ colorScheme: 'light', reducedMotion: 'reduce' });
+
+  test('removes a Subtask, and another device no longer has it', async ({
+    page,
+    request,
+    browser,
+  }) => {
+    test.slow();
+    const { email, password } = await openEditor(page, request, SIZES.desktop);
+    const removed = 'Ask about the annual fee';
+    await page.getByRole('button', { name: `Remove ${removed}` }).click();
+    await expect(page.getByTestId(`subtask-checkbox-${removed}`)).toHaveCount(
+      0,
+    );
+
+    const other = await (await browser.newContext()).newPage();
+    await openTasks(other, email, password, SIZES.desktop);
+    await onScreen(other, `task-row-${TITLE}`).click();
+    await expect(
+      other.getByTestId('subtask-checkbox-Confirm the delivery address'),
+    ).toBeVisible({ timeout: 30_000 });
+    await expect(other.getByTestId(`subtask-checkbox-${removed}`)).toHaveCount(
+      0,
+      { timeout: 30_000 },
+    );
   });
 });
