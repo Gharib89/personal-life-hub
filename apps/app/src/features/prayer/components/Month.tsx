@@ -11,6 +11,7 @@ export function MonthNav({
   onNext,
   onToday,
   centered,
+  atFirst,
 }: {
   days: PrayerDay[];
   onPrevious: () => void;
@@ -18,6 +19,8 @@ export function MonthNav({
   onToday: () => void;
   /** A phone centres the month between the arrows and leaves Today to the tabs. */
   centered?: boolean;
+  /** The earliest month shown, this one: the arrow back is disabled, as the days gone by are of no use. */
+  atFirst?: boolean;
 }) {
   const { t, format } = useI18n();
   const { space } = useTheme();
@@ -45,6 +48,7 @@ export function MonthNav({
       iconOnly
       title={t('prayer.previousMonth')}
       onPress={onPrevious}
+      disabled={atFirst}
       testID="prayer-month-previous"
     />
   );

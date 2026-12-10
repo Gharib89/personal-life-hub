@@ -38,6 +38,9 @@ const byTestId = (id: string) =>
   screen?.container.querySelector<HTMLElement>(`[data-testid="${id}"]`) ?? null;
 const text = () => screen?.container.textContent ?? '';
 const textOf = (id: string) => byTestId(id)?.textContent;
+// A disabled control, as the web build marks it for assistive technology.
+const isDisabled = (id: string) =>
+  byTestId(id)?.getAttribute('aria-disabled') === 'true';
 const press = (id: string) =>
   act(async () => {
     byTestId(id)?.click();
@@ -304,7 +307,7 @@ describe('the Prayer Times screen on a wide window', () => {
     expect(byTestId('prayer-rule')).toBeNull();
   });
 
-  it('shows the month from today on with its hijri dates, any whole month by the arrows, and Today back', async () => {
+  it('shows the month from today on with its hijri dates, later months by the arrows but none before this one, and Today back', async () => {
     await page();
     expect(textOf('prayer-month-title')).toBe('December 2026');
     expect(textOf('prayer-month-hijri')).toBe('Jumada II – Rajab 1448');
@@ -322,12 +325,13 @@ describe('the Prayer Times screen on a wide window', () => {
     await press('prayer-month-next');
     expect(textOf('prayer-month-title')).toBe('January 2027');
     expect(byTestId('prayer-day-2027-01-31')).not.toBeNull();
+    expect(isDisabled('prayer-month-previous')).toBe(false);
     await press('prayer-month-previous');
+    expect(textOf('prayer-month-title')).toBe('December 2026');
+    // No month before this one: the past is of no use, so the arrow back stops here.
+    expect(isDisabled('prayer-month-previous')).toBe(true);
     await press('prayer-month-previous');
-    expect(textOf('prayer-month-title')).toBe('November 2026');
-    expect(
-      screen?.container.querySelectorAll('[data-testid^="prayer-day-"]'),
-    ).toHaveLength(30);
+    expect(textOf('prayer-month-title')).toBe('December 2026');
 
     await press('prayer-month-today');
     expect(textOf('prayer-month-title')).toBe('December 2026');

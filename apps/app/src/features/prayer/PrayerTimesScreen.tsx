@@ -55,6 +55,7 @@ export default function PrayerTimesScreen() {
     <MonthNav
       days={days}
       centered={phone}
+      atFirst={!!today && !!shown && shown <= today.slice(0, 7)}
       onPrevious={() => shown && setChosen(addMonths(shown, -1))}
       onNext={() => shown && setChosen(addMonths(shown, 1))}
       onToday={() => setChosen(undefined)}
