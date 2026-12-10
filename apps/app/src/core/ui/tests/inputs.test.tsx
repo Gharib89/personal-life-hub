@@ -431,6 +431,14 @@ describe('Field with multiline', () => {
   });
 });
 
+describe('Field with hideLabel', () => {
+  it('draws no label, which stays the input accessible name, for a row that shows its own', async () => {
+    await render(<Field label="Display name" hideLabel testID="f" />);
+    expect(byTestId('f').getAttribute('aria-label')).toBe('Display name');
+    expect(texts('*')).not.toContain('Display name');
+  });
+});
+
 describe('QuickAdd', () => {
   const setup = async () => {
     const onAdd = vi.fn();

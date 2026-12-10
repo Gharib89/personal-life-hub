@@ -12,17 +12,22 @@ import { Text } from './Text';
 /** A caption label over a form control; Field and Select share it so their labels match. */
 export function Labelled({
   label,
+  hidden,
   children,
 }: {
   label: string;
+  /** Draws no label, for a row that shows its own; the control keeps it as its accessible name. */
+  hidden?: boolean;
   children: ReactNode;
 }) {
   const { space } = useTheme();
   return (
     <View style={{ gap: space.xs }}>
-      <Text variant="caption" weight="medium" tone="textMuted">
-        {label}
-      </Text>
+      {hidden ? null : (
+        <Text variant="caption" weight="medium" tone="textMuted">
+          {label}
+        </Text>
+      )}
       {children}
     </View>
   );
@@ -31,15 +36,18 @@ export function Labelled({
 /**
  * A labelled text input. Its look is the kit's, so it takes no `style`. With `multiline` it is the Text box
  * (DESIGN.md): about three lines tall, growing with its text to `control.textAreaMaxHeight` and scrolling past that,
- * with sentence capitals and autocorrect on.
+ * with sentence capitals and autocorrect on. `hideLabel` drops the caption in a row that shows its own label (a
+ * SettingsRow); the label stays the input's accessible name.
  */
 export function Field({
   label,
+  hideLabel,
   icon,
   error,
   ...input
 }: {
   label: string;
+  hideLabel?: boolean;
   icon?: IconName;
   /** Shown under the input, announced, and tied to the input as its description. */
   error?: string;
@@ -49,7 +57,7 @@ export function Field({
   const errorId = useId();
   useAnnounce(error);
   return (
-    <Labelled label={label}>
+    <Labelled label={label} hidden={hideLabel}>
       <View
         style={{
           flexDirection: 'row',

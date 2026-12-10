@@ -25,6 +25,13 @@ export default defineConfig({
           new URL('./test-support/expo.ts', import.meta.url),
         ),
       },
+      // expo-constants reads the native manifest: a stand-in carries the app version.
+      {
+        find: 'expo-constants',
+        replacement: fileURLToPath(
+          new URL('./test-support/expo-constants.ts', import.meta.url),
+        ),
+      },
       // expo-location's native module cannot load on Node: a stand-in a test grants or withdraws permission on.
       {
         find: 'expo-location',

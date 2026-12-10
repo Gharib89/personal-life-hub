@@ -89,7 +89,7 @@ describe('I18nProvider', () => {
     await vi.waitFor(() =>
       expect(byTestId('title')?.textContent).toBe('Preferences'),
     );
-    expect(byTestId('version')?.textContent).toBe('version 12');
+    expect(byTestId('version')?.textContent).toBe('Version 12');
     expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
       'ltr',
     );

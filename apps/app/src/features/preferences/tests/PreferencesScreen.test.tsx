@@ -1,16 +1,17 @@
 // @vitest-environment happy-dom
 import { act } from 'react';
-import { Alert, I18nManager, Platform } from 'react-native';
+import { Alert, Dimensions, I18nManager, Platform } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
+import { ToastProvider } from '../../../core/ui';
 import PreferencesScreen from '../PreferencesScreen';
 import { render } from '../../../../test-support/render';
 
 const reloadAppAsync = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('expo', () => ({ reloadAppAsync }));
-// expo-router cannot load on Node; the screen only goes back, or to Home when there is nowhere to go back to.
+// expo-router cannot load on Node; the screen only goes back, to Home when there is nowhere to go back to, or on.
 const router = vi.hoisted(() => ({
   canGoBack: vi.fn(() => true),
   back: vi.fn(),
@@ -35,63 +36,104 @@ function Probe() {
 
 const byTestId = (id: string) =>
   screen.container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const nameInput = () =>
-  screen.container.querySelector<HTMLInputElement>('input') as HTMLInputElement;
-const zoneInput = () =>
-  screen.container.querySelector<HTMLInputElement>(
-    'input[aria-label="Time zone"]',
-  ) as HTMLInputElement;
-
-const typeName = (value: string) => typeInto(nameInput(), value);
+// The Sheet is a react-native-web Modal, which renders outside the screen's container.
+const inDocument = (id: string) =>
+  document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
+// The Toast is the screen's one alert; its action is the button inside it.
+const toast = () =>
+  screen.container.querySelector<HTMLElement>('[role="alert"]');
+const toastAction = () =>
+  toast()?.querySelector<HTMLElement>('[role="button"]') ?? null;
+const input = (id: string) => byTestId(id) as HTMLInputElement;
+const button = (name: string) =>
+  [...screen.container.querySelectorAll<HTMLElement>('[role="button"]')].find(
+    (el) => el.textContent === name || el.getAttribute('aria-label') === name,
+  ) ?? null;
+const press = (el: HTMLElement | null) =>
+  act(async () => {
+    el?.click();
+  });
+// A section in the list; on a phone its row's text runs on into the section's summary.
+const openSection = (label: string) =>
+  press(
+    [
+      ...byTestId('settings-list')!.querySelectorAll<HTMLElement>(
+        '[role="button"]',
+      ),
+    ].find((el) => el.textContent?.startsWith(label)) ?? null,
+  );
+const choose = async (select: string, value: string) => {
+  await press(byTestId(select));
+  await press(byTestId(`${select}-option-${value}`));
+};
+const optionLabels = (select: string) =>
+  [
+    ...screen.container.querySelectorAll<HTMLElement>(
+      `[data-testid^="${select}-option-"]`,
+    ),
+  ].map((el) => el.textContent);
+// A row's Save status: Saved, or Not saved with its Try again.
+const status = (row: string) =>
+  byTestId(row)?.querySelector<HTMLElement>('[role="status"]')?.textContent ??
+  null;
+const column = async <T,>(name: string) =>
+  (await db.get<Record<string, T>>(`SELECT ${name} FROM preferences`))[name];
 
 // Types into a react-native-web TextInput the way the browser does, so React's onChange sees it.
-async function typeInto(input: HTMLInputElement, value: string) {
+async function typeInto(el: HTMLInputElement, value: string) {
   const setValue = Object.getOwnPropertyDescriptor(
     HTMLInputElement.prototype,
     'value',
   )?.set;
   await act(async () => {
-    setValue?.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setValue?.call(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 }
+// Leaving a text field is what saves it. React hears a blur as the focusout it bubbles.
+const leave = (el: HTMLInputElement) =>
+  act(async () => {
+    el.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  });
 
 const mount = () =>
   render(
     <SyncProvider>
       <I18nProvider>
-        <Probe />
-        <PreferencesScreen />
+        <ToastProvider>
+          <Probe />
+          <PreferencesScreen />
+        </ToastProvider>
       </I18nProvider>
     </SyncProvider>,
   );
 
-const pressSave = () =>
-  act(async () => {
-    byTestId('save')?.click();
-  });
+const atWidth = (width: number) =>
+  vi
+    .spyOn(Dimensions, 'get')
+    .mockReturnValue({ width, height: 900, scale: 1, fontScale: 1 });
 
 beforeEach(async () => {
   // Noon in Cairo on Monday 7 December 2026, which Umm al-Qura counts as 27 Jumada II 1448. Only Date is
   // fixed, so the database's own timers still run.
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-12-07T10:00:00Z'));
+  atWidth(1280);
   screen = await mount();
   await db.execute('DELETE FROM preferences');
+  await db.execute('DELETE FROM task_lists');
   await db.execute(
     "INSERT INTO preferences (id, display_name, time_zone, first_day_of_week, version) VALUES ('p1', 'Ann', 'UTC', 1, 1)",
   );
-  await eventually(() => expect(nameInput()?.value).toBe('Ann'));
-  // The fresh row has AI unset: wait until the switch stops showing the last test's row.
-  await eventually(() =>
-    expect(byTestId('ai-switch')?.getAttribute('aria-checked')).toBe('false'),
-  );
+  // From 1024 px the first section, Profile, shows beside the list.
+  await eventually(() => expect(input('display-name')?.value).toBe('Ann'));
 });
 
 afterEach(async () => {
   vi.restoreAllMocks();
   router.back.mockClear();
   router.replace.mockClear();
+  router.push.mockClear();
   vi.useRealTimers();
   await screen.unmount();
 });
@@ -111,31 +153,6 @@ function failWrites(error: Error) {
     .mockImplementation((sql: string, params?: unknown[]) =>
       sql.startsWith('UPDATE') ? Promise.reject(error) : execute(sql, params),
     );
-}
-
-// The Sheet is a react-native-web Modal, which renders outside the screen's container.
-const inDocument = (id: string) =>
-  document.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-const press = (el: HTMLElement | null) =>
-  act(async () => {
-    el?.click();
-  });
-const aiEnabled = async () =>
-  (
-    await db.get<{ ai_enabled: number | null }>(
-      'SELECT ai_enabled FROM preferences',
-    )
-  ).ai_enabled;
-const aiSwitch = () => byTestId('ai-switch');
-
-// happy-dom runs no CSS animation, so the Modal's closing slide never ends: end it the way the browser would.
-async function disclosureClosed() {
-  for (let el = inDocument('ai-disclosure'); el; el = el.parentElement)
-    await act(async () => {
-      // React listens at the root, so the event bubbles; the Modal acts only on its own element's.
-      el?.dispatchEvent(new Event('animationend', { bubbles: true }));
-    });
-  return inDocument('ai-disclosure') === null;
 }
 
 describe('PreferencesScreen header', () => {
@@ -161,9 +178,235 @@ describe('PreferencesScreen header', () => {
   });
 });
 
-describe('PreferencesScreen AI switch', () => {
-  it('shows AI off for a row that has never set it', () => {
-    expect(aiSwitch()?.getAttribute('aria-checked')).toBe('false');
+describe('PreferencesScreen sections', () => {
+  const SECTIONS = [
+    'Profile',
+    'Language and region',
+    'Units and money',
+    'Tasks',
+    'AI assistance',
+    'Account',
+    'About',
+  ];
+
+  it('on desktop lists the seven sections beside the chosen one, Profile first', async () => {
+    const list = byTestId('settings-list');
+    expect(
+      [...list!.querySelectorAll('[role="button"]')].map(
+        (el) => el.textContent,
+      ),
+    ).toEqual(SECTIONS);
+    expect(button('Profile')?.getAttribute('aria-current')).toBe('page');
+    expect(screen.container.textContent).toContain(
+      'Changes save as you make them.',
+    );
+
+    await openSection('Units and money');
+    expect(byTestId('unit')).not.toBeNull();
+    expect(byTestId('display-name')).toBeNull();
+  });
+
+  it('on a phone lists the sections with a summary of each, and opens one alone with its own Back to the list', async () => {
+    await screen.unmount();
+    atWidth(390);
+    screen = await mount();
+    await eventually(() =>
+      expect(byTestId('settings-list')?.textContent).toContain(
+        'English · UTC · Hijri dates off',
+      ),
+    );
+    const list = byTestId('settings-list')!.textContent;
+    expect(list).toContain('ProfileAnn');
+    expect(list).toContain('AI assistanceOff');
+    expect(list).toContain('AboutVersion 1.0.0 · ');
+
+    await openSection('Language and region');
+    expect(byTestId('settings-list')).toBeNull();
+    expect(byTestId('language')).not.toBeNull();
+
+    // Back from a section returns to the list, not out of Preferences.
+    await press(byTestId('back'));
+    expect(byTestId('settings-list')).not.toBeNull();
+    expect(router.back).not.toHaveBeenCalled();
+  });
+});
+
+describe('PreferencesScreen saves each change as it is made', () => {
+  it('saves a chosen value at once and shows Saved beside it', async () => {
+    await openSection('Language and region');
+    await choose('first-day', '6');
+
+    await eventually(async () =>
+      expect(await column('first_day_of_week')).toBe(6),
+    );
+    await eventually(() => expect(status('row-first-day')).toBe('Saved'));
+    expect(byTestId('save')).toBeNull();
+  });
+
+  it('saves a text field when the User leaves it', async () => {
+    await typeInto(input('display-name'), 'Alice');
+    expect(await column('display_name')).toBe('Ann');
+
+    await leave(input('display-name'));
+    await eventually(async () =>
+      expect(await column('display_name')).toBe('Alice'),
+    );
+    await eventually(() => expect(status('row-display-name')).toBe('Saved'));
+  });
+
+  it('shows a failed save in a Toast and as Not saved beside the value, until Try again saves it', async () => {
+    const write = failWrites(new Error('disk full'));
+    await typeInto(input('display-name'), 'Alice');
+    await leave(input('display-name'));
+
+    await eventually(() =>
+      expect(toast()?.textContent).toContain(
+        "Couldn't save the change: disk full",
+      ),
+    );
+    expect(toast()?.textContent).toContain('Try again');
+    expect(status('row-display-name')).toBe('Not savedTry again');
+    // The value stays as the User left it, for the retry.
+    expect(input('display-name').value).toBe('Alice');
+
+    write.mockRestore();
+    const retry = [
+      ...byTestId('row-display-name')!.querySelectorAll<HTMLElement>(
+        '[role="button"]',
+      ),
+    ].find((el) => el.textContent === 'Try again');
+    await press(retry!);
+
+    await eventually(async () =>
+      expect(await column('display_name')).toBe('Alice'),
+    );
+    await eventually(() => expect(status('row-display-name')).toBe('Saved'));
+  });
+
+  it('retries the failed change from the Toast too', async () => {
+    const write = failWrites(new Error('disk full'));
+    await openSection('Units and money');
+    await choose('unit', 'fahrenheit');
+    await eventually(() => expect(toastAction()).not.toBeNull());
+
+    write.mockRestore();
+    await press(toastAction());
+    await eventually(async () =>
+      expect(await column('temperature_unit')).toBe('fahrenheit'),
+    );
+    await eventually(() => expect(status('row-unit')).toBe('Saved'));
+  });
+});
+
+describe('PreferencesScreen Hijri Adjustment', () => {
+  beforeEach(async () => {
+    await changeRow('UPDATE preferences SET hijri_display = 1');
+    await openSection('Language and region');
+    await eventually(() => expect(byTestId('hijri-adjustment')).not.toBeNull());
+  });
+
+  it('offers exactly -1 day, None and +1 day, and saves the choice', async () => {
+    await press(byTestId('hijri-adjustment'));
+    expect(optionLabels('hijri-adjustment')).toEqual([
+      '-1 day',
+      'None',
+      '+1 day',
+    ]);
+    await press(byTestId('hijri-adjustment-option-1'));
+    await eventually(async () =>
+      expect(await column('hijri_adjustment')).toBe(1),
+    );
+  });
+
+  it('keeps a two-day shift an earlier version saved as its own option until it is changed', async () => {
+    await changeRow('UPDATE preferences SET hijri_adjustment = -2');
+    await eventually(() =>
+      expect(byTestId('hijri-adjustment')?.textContent).toContain('-2 days'),
+    );
+    await press(byTestId('hijri-adjustment'));
+    expect(optionLabels('hijri-adjustment')).toEqual([
+      '-2 days',
+      '-1 day',
+      'None',
+      '+1 day',
+    ]);
+  });
+
+  it('shows today gregorian then hijri, shifted by the Hijri Adjustment, under the switch', async () => {
+    await changeRow(
+      "UPDATE preferences SET time_zone = 'Africa/Cairo', hijri_adjustment = 1",
+    );
+    await eventually(() =>
+      expect(byTestId('row-hijri')?.textContent).toContain(
+        'Dates read gregorian, then hijri: Monday, December 7, 2026 · Jumada II 28, 1448 AH.',
+      ),
+    );
+  });
+
+  it('hides the Hijri Adjustment while hijri dates are off', async () => {
+    await press(byTestId('hijri'));
+    await eventually(() => expect(byTestId('hijri-adjustment')).toBeNull());
+    await eventually(async () => expect(await column('hijri_display')).toBe(0));
+  });
+});
+
+describe('PreferencesScreen Account', () => {
+  beforeEach(() => openSection('Account'));
+
+  it('shows Connected Accounts, Privacy View, Export and Account Deletion as Coming soon, with nothing to press', () => {
+    for (const row of [
+      'row-connected-accounts',
+      'row-privacy-view',
+      'row-export',
+      'row-delete-account',
+    ]) {
+      expect(byTestId(row)?.textContent).toContain('Coming soon');
+      expect(byTestId(row)?.querySelector('[role="button"]')).toBeNull();
+    }
+  });
+
+  it('keeps Sign out', () => {
+    expect(byTestId('sign-out')?.textContent).toBe('Sign out');
+  });
+});
+
+describe('PreferencesScreen About', () => {
+  it('shows the app version and the sync status', async () => {
+    await openSection('About');
+    expect(byTestId('row-version')?.textContent).toContain('1.0.0');
+    expect(byTestId('row-sync')?.textContent).toMatch(
+      /Sync(connected|connecting|offline|uploading)/,
+    );
+  });
+});
+
+describe('PreferencesScreen AI assistance', () => {
+  const aiSwitch = () => byTestId('ai-switch');
+  const aiEnabled = () => column<number | null>('ai_enabled');
+  // happy-dom runs no CSS animation, so the Modal's closing slide never ends: end it the way the browser would.
+  async function disclosureClosed() {
+    for (let el = inDocument('ai-disclosure'); el; el = el.parentElement)
+      await act(async () => {
+        // React listens at the root, so the event bubbles; the Modal acts only on its own element's.
+        el?.dispatchEvent(new Event('animationend', { bubbles: true }));
+      });
+    return inDocument('ai-disclosure') === null;
+  }
+
+  beforeEach(async () => {
+    await openSection('AI assistance');
+    await eventually(() =>
+      expect(aiSwitch()?.getAttribute('aria-checked')).toBe('false'),
+    );
+  });
+
+  it('shows AI off for a row that has never set it, and what turning it on does', () => {
+    expect(byTestId('row-ai')?.textContent).toContain(
+      'Off. Every Module still works without it.',
+    );
+    expect(screen.container.textContent).toContain(
+      'Nothing leaves your account until you agree.',
+    );
   });
 
   it('shows the disclosure before turning AI on, and saves nothing until it is accepted', async () => {
@@ -181,6 +424,7 @@ describe('PreferencesScreen AI switch', () => {
       expect(aiSwitch()?.getAttribute('aria-checked')).toBe('true'),
     );
     expect(await disclosureClosed()).toBe(true);
+    await eventually(() => expect(status('row-ai')).toBe('Saved'));
   });
 
   it('leaves AI off when the disclosure is closed', async () => {
@@ -193,7 +437,7 @@ describe('PreferencesScreen AI switch', () => {
   });
 
   it('turns AI off at once, with no disclosure', async () => {
-    await db.execute('UPDATE preferences SET ai_enabled = 1');
+    await changeRow('UPDATE preferences SET ai_enabled = 1');
     await eventually(() =>
       expect(aiSwitch()?.getAttribute('aria-checked')).toBe('true'),
     );
@@ -204,51 +448,21 @@ describe('PreferencesScreen AI switch', () => {
     await eventually(async () => expect(await aiEnabled()).toBe(0));
   });
 
-  it('shows a failed switch save', async () => {
+  it('shows a failed switch save as Not saved, with the Toast', async () => {
     failWrites(new Error('disk full'));
     await press(aiSwitch());
     await press(inDocument('ai-turn-on'));
 
-    await eventually(() =>
-      expect(byTestId('ai-error')?.textContent).toBe(
-        "Couldn't change AI assistance: disk full",
-      ),
+    await eventually(() => expect(status('row-ai')).toBe('Not savedTry again'));
+    expect(toast()?.textContent).toContain(
+      "Couldn't save the change: disk full",
     );
-  });
-});
-
-describe('PreferencesScreen save', () => {
-  it('shows a failed save and keeps the draft for a retry', async () => {
-    failWrites(new Error('disk full'));
-    await typeName('Alice');
-    await pressSave();
-
-    await eventually(() =>
-      expect(byTestId('save-error')?.textContent).toBe(
-        "Couldn't save: disk full",
-      ),
-    );
-    expect(nameInput().value).toBe('Alice');
-  });
-
-  it('clears the message when a later save succeeds', async () => {
-    const write = failWrites(new Error('disk full'));
-    await typeName('Alice');
-    await pressSave();
-    await eventually(() => expect(byTestId('save-error')).not.toBeNull());
-
-    write.mockRestore();
-    await pressSave();
-
-    await eventually(() => expect(byTestId('save-error')).toBeNull());
-    await eventually(() =>
-      expect(byTestId('version')?.textContent).toBe('version 2'),
-    );
-    expect(nameInput().value).toBe('Alice');
   });
 });
 
 describe('PreferencesScreen Default Task List', () => {
+  beforeEach(() => openSection('Tasks'));
+
   it('lists the Task Lists and saves the chosen one', async () => {
     await changeRow(
       "INSERT INTO task_lists (id, name, position, version) VALUES ('l1', 'Inbox', 0, 1), ('l2', 'Work', 1, 1)",
@@ -256,23 +470,19 @@ describe('PreferencesScreen Default Task List', () => {
     await eventually(() =>
       expect(byTestId('default-task-list')).not.toBeNull(),
     );
-    await act(async () => byTestId('default-task-list')?.click());
-    await eventually(() =>
-      expect(byTestId('default-task-list-option-l2')).not.toBeNull(),
-    );
-    await act(async () => byTestId('default-task-list-option-l2')?.click());
-    await pressSave();
+    await choose('default-task-list', 'l2');
 
     await eventually(async () =>
-      expect(
-        (
-          await db.get<{ default_task_list_id: string | null }>(
-            'SELECT default_task_list_id FROM preferences',
-          )
-        ).default_task_list_id,
-      ).toBe('l2'),
+      expect(await column('default_task_list_id')).toBe('l2'),
     );
-    await changeRow('DELETE FROM task_lists');
+  });
+
+  it('with no Task List yet says so, and opens Tasks to make one', async () => {
+    expect(byTestId('no-task-lists')?.textContent).toContain(
+      'No Task Lists yet',
+    );
+    await press(button('Open Tasks'));
+    expect(router.push).toHaveBeenCalledWith('/tasks');
   });
 });
 
@@ -281,128 +491,51 @@ describe('PreferencesScreen language and dates', () => {
     await changeRow(
       "UPDATE preferences SET time_zone = 'Africa/Cairo', updated_at = '2026-12-01T08:00:00.000Z'",
     );
-    await eventually(() => expect(zoneInput().value).toBe('Africa/Cairo'));
-    // I18nProvider reads the row through its own query, which can land after the form's.
+    await openSection('Language and region');
     await eventually(() =>
-      expect(today()).toBe('Today: Monday, December 7, 2026, 12:00 PM'),
+      expect(input('time-zone').value).toBe('Africa/Cairo'),
     );
   });
-
-  const today = () => byTestId('today')?.textContent;
 
   it('shows every string in Arabic, with Arabic digits, when the language Preference is Arabic', async () => {
     await changeRow("UPDATE preferences SET language = 'ar'");
     await eventually(() =>
       expect(screen.container.textContent).toContain('التفضيلات'),
     );
-    expect(today()).toBe('اليوم: الاثنين، ٧ ديسمبر ٢٠٢٦، ١٢:٠٠ م');
-    expect(byTestId('version')?.textContent).toBe('الإصدار ١');
     // Text inputs hold the User's own values, which stay as typed; everything the screen writes is Arabic.
     expect(screen.container.textContent).not.toMatch(/[A-Za-z0-9]/);
   });
 
-  it('switches the web to Arabic on Save, right to left, with no reload', async () => {
-    await act(async () => byTestId('language')?.click());
-    await act(async () => byTestId('language-option-ar')?.click());
-    await pressSave();
+  it('switches the web to Arabic as it is chosen, right to left, with no reload', async () => {
+    await choose('language', 'ar');
+    await eventually(async () => expect(await column('language')).toBe('ar'));
     await eventually(() =>
-      expect(byTestId('version')?.textContent).toBe('الإصدار ٢'),
-    );
-    expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
-      'rtl',
-    );
-  });
-
-  it('shows the hijri date beside the gregorian one when hijri display is on, shifted by the Hijri Adjustment', async () => {
-    await changeRow(
-      'UPDATE preferences SET hijri_display = 1, hijri_adjustment = 1',
-    );
-    await eventually(() =>
-      expect(today()).toBe(
-        'Today: Monday, December 7, 2026 · Jumada II 28, 1448 AH, 12:00 PM',
+      expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
+        'rtl',
       ),
     );
+    expect(reloadAppAsync).not.toHaveBeenCalled();
   });
 
-  it('BR-01: re-renders times for a new time zone without changing any stored instant', async () => {
-    await typeInto(zoneInput(), 'Asia/Dubai');
-    await pressSave();
+  it('BR-01: re-renders dates for a new time zone without changing any stored instant', async () => {
+    await changeRow('UPDATE preferences SET hijri_display = 1');
+    await typeInto(input('time-zone'), 'Pacific/Kiritimati');
+    await leave(input('time-zone'));
+    // Noon in Cairo is already Tuesday at UTC+14.
     await eventually(() =>
-      expect(today()).toBe('Today: Monday, December 7, 2026, 2:00 PM'),
+      expect(byTestId('row-hijri')?.textContent).toContain(
+        'Tuesday, December 8, 2026',
+      ),
     );
     const [row] = await db.getAll<{ time_zone: string; updated_at: string }>(
       'SELECT time_zone, updated_at FROM preferences',
     );
     expect(row).toEqual({
-      time_zone: 'Asia/Dubai',
+      time_zone: 'Pacific/Kiritimati',
       updated_at: '2026-12-01T08:00:00.000Z',
     });
   });
-});
 
-describe('PreferencesScreen language switch on mobile', () => {
-  const os = Platform.OS;
-  beforeEach(async () => {
-    // A device that started left to right, remounted so the provider reads the platform afresh.
-    Platform.OS = 'android';
-    await screen.unmount();
-    screen = await mount();
-    await eventually(() => expect(nameInput()?.value).toBe('Ann'));
-    // Presses the dialog's last button, Reload.
-    vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) =>
-      buttons?.at(-1)?.onPress?.(),
-    );
-    // An empty upload queue. Without it the language switch's wait for uploads would never end here, since only
-    // Date is faked and its deadline never passes; core/i18n's own test covers that wait.
-    vi.spyOn(db, 'getUploadQueueStats').mockResolvedValue({
-      count: 0,
-    } as Awaited<ReturnType<typeof db.getUploadQueueStats>>);
-  });
-  afterEach(() => {
-    Platform.OS = os;
-    reloadAppAsync.mockClear();
-  });
-
-  const chooseArabic = async () => {
-    await act(async () => byTestId('language')?.click());
-    await act(async () => byTestId('language-option-ar')?.click());
-  };
-
-  it('offers Arabic, saved on another device, until this device has reloaded into it', async () => {
-    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
-    await changeRow("UPDATE preferences SET language = 'ar'");
-    await eventually(() => expect(forceRTL).toHaveBeenCalledWith(true));
-    // The screen stays in the language it started in, and the picker says so rather than the saved one.
-    expect(byTestId('language')?.textContent).toContain('English');
-
-    await chooseArabic();
-    await pressSave();
-    await eventually(() => expect(reloadAppAsync).toHaveBeenCalledOnce());
-  });
-
-  it('keeps English on this device over Arabic saved on another, from the next start', async () => {
-    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
-    await changeRow("UPDATE preferences SET language = 'ar'");
-    await eventually(() => expect(forceRTL).toHaveBeenLastCalledWith(true));
-
-    await act(async () => byTestId('language')?.click());
-    await act(async () => byTestId('language-option-en')?.click());
-    await pressSave();
-    await eventually(() => expect(forceRTL).toHaveBeenLastCalledWith(false));
-    expect(reloadAppAsync).not.toHaveBeenCalled();
-  });
-
-  it('does not reload when the save fails, and keeps the choice for a retry', async () => {
-    failWrites(new Error('disk full'));
-    await chooseArabic();
-    await pressSave();
-    await eventually(() => expect(byTestId('save-error')).not.toBeNull());
-    expect(reloadAppAsync).not.toHaveBeenCalled();
-    expect(byTestId('language')?.textContent).toContain('العربية');
-  });
-});
-
-describe('PreferencesScreen Default Location', () => {
   it('shows the Default Location and opens the Saved Locations from it', async () => {
     await eventually(() =>
       expect(byTestId('saved-locations')?.textContent).toContain(
@@ -420,7 +553,63 @@ describe('PreferencesScreen Default Location', () => {
         'Default Location: Home',
       ),
     );
-    await act(async () => byTestId('saved-locations')?.click());
+    await press(byTestId('saved-locations'));
     expect(router.push).toHaveBeenCalledWith('/locations');
+  });
+});
+
+describe('PreferencesScreen language switch on mobile', () => {
+  const os = Platform.OS;
+  beforeEach(async () => {
+    // A device that started left to right, remounted so the provider reads the platform afresh.
+    Platform.OS = 'android';
+    await screen.unmount();
+    screen = await mount();
+    await eventually(() => expect(input('display-name')?.value).toBe('Ann'));
+    await openSection('Language and region');
+    // Presses the dialog's last button, Reload.
+    vi.spyOn(Alert, 'alert').mockImplementation((_title, _body, buttons) =>
+      buttons?.at(-1)?.onPress?.(),
+    );
+    // An empty upload queue. Without it the language switch's wait for uploads would never end here, since only
+    // Date is faked and its deadline never passes; core/i18n's own test covers that wait.
+    vi.spyOn(db, 'getUploadQueueStats').mockResolvedValue({
+      count: 0,
+    } as Awaited<ReturnType<typeof db.getUploadQueueStats>>);
+  });
+  afterEach(() => {
+    Platform.OS = os;
+    reloadAppAsync.mockClear();
+  });
+
+  it('offers Arabic, saved on another device, until this device has reloaded into it', async () => {
+    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await eventually(() => expect(forceRTL).toHaveBeenCalledWith(true));
+    // The screen stays in the language it started in, and the picker says so rather than the saved one.
+    expect(byTestId('language')?.textContent).toContain('English');
+
+    await choose('language', 'ar');
+    await eventually(() => expect(reloadAppAsync).toHaveBeenCalledOnce());
+  });
+
+  it('keeps English on this device over Arabic saved on another, from the next start', async () => {
+    const forceRTL = vi.spyOn(I18nManager, 'forceRTL');
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await eventually(() => expect(forceRTL).toHaveBeenLastCalledWith(true));
+
+    await choose('language', 'en');
+    await eventually(() => expect(forceRTL).toHaveBeenLastCalledWith(false));
+    expect(reloadAppAsync).not.toHaveBeenCalled();
+  });
+
+  it('does not reload when the save fails, and keeps the choice for a retry', async () => {
+    failWrites(new Error('disk full'));
+    await choose('language', 'ar');
+    await eventually(() =>
+      expect(status('row-language')).toBe('Not savedTry again'),
+    );
+    expect(reloadAppAsync).not.toHaveBeenCalled();
+    expect(byTestId('language')?.textContent).toContain('العربية');
   });
 });

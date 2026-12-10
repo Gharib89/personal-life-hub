@@ -232,6 +232,38 @@ describe('SettingsLayout', () => {
     expect(byText(root, 'region page')).toBeTruthy();
     expect(byTestId(root, 'settings-list')).toBeNull();
   });
+
+  function WithHeader() {
+    const [active, setActive] = useState<string | null>(null);
+    return (
+      <SettingsLayout
+        title="Preferences"
+        header={<Text>Preferences header</Text>}
+        sections={SECTIONS}
+        active={active}
+        onSelect={setActive}
+        renderPage={(key) => <Text>{`${key} page`}</Text>}
+      />
+    );
+  }
+
+  it('on desktop heads the list with its header, beside the page', async () => {
+    atWidth(1280);
+    const root = await render(<WithHeader />);
+    const list = byTestId(root, 'settings-list');
+    expect(byText(list.parentElement!, 'Preferences header')).toBeTruthy();
+    expect(byText(root, 'profile page')).toBeTruthy();
+  });
+
+  it('on a phone heads the list with its header, and drops it for a section page, which has its own', async () => {
+    atWidth(390);
+    const root = await render(<WithHeader />);
+    expect(byText(root, 'Preferences header')).toBeTruthy();
+
+    await click(button(root, 'Profile'));
+    expect(byText(root, 'profile page')).toBeTruthy();
+    expect(byText(root, 'Preferences header')).toBeUndefined();
+  });
 });
 
 describe('SettingsRow and FormSection', () => {
@@ -273,6 +305,64 @@ describe('SettingsRow and FormSection', () => {
     expect(
       root.querySelectorAll('[data-testid="form-section-divider"]'),
     ).toHaveLength(1);
+  });
+
+  it('shows a status, such as Saved, under the label and caption', async () => {
+    const root = await render(
+      <SettingsRow
+        label="First day of week"
+        caption="Weeks start on it."
+        status={<Text>Saved</Text>}
+        testID="row"
+      >
+        <Text>Saturday</Text>
+      </SettingsRow>,
+    );
+    const row = byTestId(root, 'row');
+    const label = byText(row, 'First day of week');
+    const status = byText(row, 'Saved');
+    // The label column holds both; the control stays outside it.
+    expect(label.parentElement).toBe(status.parentElement);
+    expect(byText(row, 'Saturday').parentElement).not.toBe(label.parentElement);
+  });
+
+  const atWidth = (width: number) =>
+    vi
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
+  const wideRow = () =>
+    render(
+      <SettingsRow label="Language" wide testID="row">
+        <Text>English</Text>
+      </SettingsRow>,
+    );
+
+  it('below 768 px stacks a wide control under its label, full width', async () => {
+    atWidth(390);
+    const row = byTestId(await wideRow(), 'row');
+    expect(row.style.flexDirection).toBe('column');
+    expect(row.style.alignItems).toBe('stretch');
+  });
+
+  it('from 768 px keeps a wide control beside its label', async () => {
+    atWidth(834);
+    const row = byTestId(await wideRow(), 'row');
+    expect(row.style.flexDirection).toBe('row');
+  });
+
+  it('keeps a switch beside its label on a phone', async () => {
+    atWidth(390);
+    const root = await render(
+      <SettingsRow label="Show hijri dates" testID="row">
+        <Switch
+          label="Show hijri dates"
+          hideLabel
+          value
+          onValueChange={() => {}}
+        />
+      </SettingsRow>,
+    );
+    expect(byTestId(root, 'row').style.flexDirection).toBe('row');
   });
 });
 

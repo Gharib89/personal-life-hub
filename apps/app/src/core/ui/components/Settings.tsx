@@ -38,10 +38,12 @@ const card = ({
  * Settings split into sections (DESIGN.md, SettingsLayout). From the grid's four-column width, a 280 px list of the
  * sections sits beside the chosen section's page, the first section's while none is chosen. Below it the list shows
  * alone until a section is chosen, then that section's page shows alone; the screen's own back leads to the list
- * again by setting `active` to null.
+ * again by setting `active` to null. A `header`, such as the screen's back button and title, heads the list: in the
+ * list's column beside the page, or above the list alone; a page shown alone draws its own.
  */
 export function SettingsLayout({
   title,
+  header,
   sections,
   active,
   onSelect,
@@ -49,6 +51,7 @@ export function SettingsLayout({
 }: {
   /** The list's accessible name. */
   title: string;
+  header?: ReactNode;
   sections: SettingsSection[];
   active: string | null;
   onSelect: (key: string) => void;
@@ -62,23 +65,26 @@ export function SettingsLayout({
   if (!wide) {
     if (shown) return <>{renderPage(shown)}</>;
     return (
-      <View
-        testID="settings-list"
-        role="navigation"
-        aria-label={title}
-        style={card(theme)}
-      >
-        {sections.map((section, i) => (
-          <ListRow
-            key={section.key}
-            title={section.label}
-            subtitle={section.subtitle}
-            leading={<Icon name={section.icon} tone="textMuted" />}
-            chevron
-            divider={i < sections.length - 1}
-            onPress={() => onSelect(section.key)}
-          />
-        ))}
+      <View style={{ gap: space.lg }}>
+        {header}
+        <View
+          testID="settings-list"
+          role="navigation"
+          aria-label={title}
+          style={card(theme)}
+        >
+          {sections.map((section, i) => (
+            <ListRow
+              key={section.key}
+              title={section.label}
+              subtitle={section.subtitle}
+              leading={<Icon name={section.icon} tone="textMuted" />}
+              chevron
+              divider={i < sections.length - 1}
+              onPress={() => onSelect(section.key)}
+            />
+          ))}
+        </View>
       </View>
     );
   }
@@ -86,23 +92,26 @@ export function SettingsLayout({
     <View
       style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space.lg }}
     >
-      <View
-        testID="settings-list"
-        role="navigation"
-        aria-label={title}
-        style={{
-          width: control.settings.listWidth,
-          gap: control.settings.listGap,
-        }}
-      >
-        {sections.map((section) => (
-          <SectionLink
-            key={section.key}
-            section={section}
-            current={section.key === shown}
-            onPress={() => onSelect(section.key)}
-          />
-        ))}
+      <View style={{ width: control.settings.listWidth, gap: space.sm }}>
+        {header}
+        <View
+          testID="settings-list"
+          role="navigation"
+          aria-label={title}
+          style={{
+            width: control.settings.listWidth,
+            gap: control.settings.listGap,
+          }}
+        >
+          {sections.map((section) => (
+            <SectionLink
+              key={section.key}
+              section={section}
+              current={section.key === shown}
+              onPress={() => onSelect(section.key)}
+            />
+          ))}
+        </View>
       </View>
       <View style={{ flex: 1, maxWidth: control.settings.pageMaxWidth }}>
         {shown ? renderPage(shown) : null}
@@ -156,45 +165,52 @@ function SectionLink({
 /**
  * One setting (DESIGN.md, SettingsRow): its label and an optional muted caption, then its control at the end. A
  * control that shows a value to change (a Select) passes `wide` and takes up to 280 px; a Switch or a plain value
- * keeps its own width. A control inside writes no label of its own (a Switch's `hideLabel`).
+ * keeps its own width; below the grid's two-column width a `wide` control stacks under the label at full width. A
+ * control inside writes no label of its own (a Switch's `hideLabel`). A `status`, such as a SaveStatus, shows under
+ * the label and caption.
  */
 export function SettingsRow({
   label,
   caption,
+  status,
   wide,
   children,
   testID,
 }: {
   label: string;
   caption?: string;
+  status?: ReactNode;
   wide?: boolean;
   children: ReactNode;
   testID?: string;
 }) {
-  const { space, control } = useTheme();
+  const { space, control, grid } = useTheme();
+  const narrow = useWindowDimensions().width < grid.breakpoints.two;
+  const stacked = !!wide && narrow;
   return (
     <View
       testID={testID}
       style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
+        flexDirection: stacked ? 'column' : 'row',
+        alignItems: stacked ? 'stretch' : 'center',
+        gap: stacked ? space.sm : space.md,
         paddingVertical: space.sm,
         // A row without a control stays as tall as one with a 44 px control.
         minHeight: control.height + 2 * space.sm,
       }}
     >
-      <View style={{ flex: 1, minWidth: 0 }}>
+      <View style={stacked ? undefined : { flex: 1, minWidth: 0 }}>
         <Text>{label}</Text>
         {caption ? (
           <Text variant="caption" tone="textMuted">
             {caption}
           </Text>
         ) : null}
+        {status}
       </View>
       <View
         style={
-          wide
+          wide && !stacked
             ? {
                 flexGrow: 0,
                 flexShrink: 1,
