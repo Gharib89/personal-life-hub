@@ -507,7 +507,7 @@ export async function applyChange(
           if (own.rowCount === 0) return reject(column.reason);
         }
 
-        // A delete takes the version it would have given the row, recorded for a re-send's answer.
+        // A create starts at version 1 and an edit takes the next; so does a delete, recorded for a re-send's answer.
         const version = creating ? 1 : row!.version + 1;
         if (creating) {
           const fields: Record<string, unknown> = {
