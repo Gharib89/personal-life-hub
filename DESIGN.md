@@ -206,6 +206,9 @@ All components read the tokens through `useTheme`.
   - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.
   - It rises from the bottom on every platform.
   - It ends in a secondary close button, unless its content ends in its own actions (as the Date picker's Cancel and Done), which close it instead.
+- **Editor panel:** a form that edits one item, such as the Task editor: its title and an icon-only Close in a head row, the fields scrolling under it, and an ActionBar with Cancel and the primary Save at its foot.
+  - As a full-height sheet: the Sheet's scrim, width and top corners, rising from `space.lg` below the top of the screen (and its safe area) to the bottom, with no grab handle. Only Close, Cancel, Save, Escape on the web or the system back closes it; the scrim does not, so a stray tap never drops a draft.
+  - As a side panel: from 1024 px on a screen with a list beside it, the panel sits in the screen at the Sheet's width and full height, with a 1 px `border` hairline on its start edge and no scrim, so the list stays usable.
 - **Dialog:** a decision the User has to answer, such as a confirmation.
   - A 45 % black scrim and, centred on it with `space.md` clear of the screen's edges, a `surface` panel at most 560 px wide, with a 1 px `border`, `radius.lg` and card elevation.
   - The title in `title`, then the body, with `space.lg` padding and `space.md` gaps, then its ActionBar.

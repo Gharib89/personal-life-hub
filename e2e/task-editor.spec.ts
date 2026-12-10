@@ -107,18 +107,43 @@ for (const scheme of ['light', 'dark'] as const) {
 }
 
 // The web follows the browser's locale, so an Arabic browser shows the editor right to left.
-test.describe('task editor, arabic, light, phone', () => {
-  test.use({ locale: 'ar', colorScheme: 'light', reducedMotion: 'reduce' });
+for (const [name, width] of Object.entries(SIZES)) {
+  test.describe(`task editor, arabic, light, ${name}`, () => {
+    test.use({ locale: 'ar', colorScheme: 'light', reducedMotion: 'reduce' });
 
-  test('matches its screenshot and has no accessibility violations', async ({
+    test('matches its screenshot and has no accessibility violations', async ({
+      page,
+      request,
+    }) => {
+      test.slow();
+      await openEditor(page, request, width);
+      await expect(page.locator('[dir=rtl]').first()).toBeAttached();
+      await expect(page).toHaveScreenshot(`task-editor-ar-light-${name}.png`);
+      expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+// The desktop artboard shows the time picker open over the side panel.
+test.describe('task editor time picker, light, desktop', () => {
+  test.use({ colorScheme: 'light', reducedMotion: 'reduce' });
+
+  test('opens the kit time picker, and an option sets the due time', async ({
     page,
     request,
   }) => {
     test.slow();
-    await openEditor(page, request, SIZES.phone);
-    await expect(page.locator('[dir=rtl]').first()).toBeAttached();
-    await expect(page).toHaveScreenshot('task-editor-ar-light-phone.png');
+    await openEditor(page, request, SIZES.desktop);
+    await page.getByTestId('task-editor-due-time').click();
+    await expect(
+      page.getByTestId('task-editor-due-time-option-15:00'),
+    ).toBeVisible();
+    await expect(page).toHaveScreenshot('task-editor-time-light-desktop.png');
     expect(await violations(page)).toEqual([]);
+    await page.getByTestId('task-editor-due-time-option-15:00').click();
+    await expect(page.getByTestId('task-editor-due-time')).toContainText(
+      '15:00',
+    );
   });
 });
 

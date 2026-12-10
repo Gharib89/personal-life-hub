@@ -9,6 +9,7 @@ import {
   Checkbox,
   DatePicker,
   Field,
+  Labelled,
   SaveStatus,
   SegmentedTabs,
   Select,
@@ -236,10 +237,7 @@ export function TaskEditor({
             />
           ) : null}
         </TwoColumns>
-        <View style={{ gap: space.xs }}>
-          <Text variant="caption" weight="medium" tone="textMuted">
-            {t('tasks.priority')}
-          </Text>
+        <Labelled label={t('tasks.priority')}>
           <SegmentedTabs
             fill
             testID="task-editor-priority"
@@ -251,7 +249,7 @@ export function TaskEditor({
             }))}
             onChange={(v) => setPriority(v as Priority)}
           />
-        </View>
+        </Labelled>
         {dated ? (
           <TwoColumns>
             <Select
@@ -327,7 +325,7 @@ export function TaskEditor({
           </View>
         ) : null}
       </ScrollView>
-      <ActionBarWithInset docked={docked}>
+      <SafeAreaFoot docked={docked}>
         <ActionBar
           fill={phone}
           primary={
@@ -351,7 +349,7 @@ export function TaskEditor({
             onPress={onClose}
           />
         </ActionBar>
-      </ActionBarWithInset>
+      </SafeAreaFoot>
     </>
   );
 
@@ -420,7 +418,7 @@ function SubtaskRow({
 }
 
 /** Keeps the foot of a sheet clear of the gesture bar; a docked panel sits inside the screen and needs none. */
-function ActionBarWithInset({
+function SafeAreaFoot({
   docked,
   children,
 }: {

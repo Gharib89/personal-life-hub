@@ -25,7 +25,7 @@ export type { IconName } from './components/Icon';
 export { Screen } from './components/Screen';
 export { Button } from './components/Button';
 export type { ButtonKind } from './components/Button';
-export { Field } from './components/Field';
+export { Field, Labelled } from './components/Field';
 export { Row } from './components/Row';
 export { Card } from './components/Card';
 export { ListRow } from './components/ListRow';
