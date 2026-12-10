@@ -13,6 +13,8 @@ export const translations: Record<Language, Record<TranslationKey, string>> = {
 
 export type I18n = {
   language: Language;
+  /** The day the User's week starts on, 0 Sunday to 6 Saturday. */
+  firstDay: number;
   /** The string for `key` in the language, each `{name}` in it replaced by `values[name]`. */
   t: (key: TranslationKey, values?: Record<string, string>) => string;
   format: Format;
@@ -22,6 +24,7 @@ export function makeI18n(settings: LocaleSettings): I18n {
   const strings = translations[settings.language];
   return {
     language: settings.language,
+    firstDay: settings.firstDay,
     t: (key, values) =>
       strings[key].replace(
         /\{(\w+)\}/g,
@@ -31,6 +34,9 @@ export function makeI18n(settings: LocaleSettings): I18n {
   };
 }
 
+/** Monday, the week start a new account gets, until the Preference has synced. */
+export const DEFAULT_FIRST_DAY = 1;
+
 // Outside the provider, as in a component's own test, the device's language and zone.
 export const I18nContext = createContext<I18n>(
   makeI18n({
@@ -38,6 +44,7 @@ export const I18nContext = createContext<I18n>(
     timeZone: deviceTimeZone(),
     hijri: false,
     hijriAdjustment: 0,
+    firstDay: DEFAULT_FIRST_DAY,
   }),
 );
 

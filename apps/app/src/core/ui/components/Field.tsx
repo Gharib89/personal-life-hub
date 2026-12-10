@@ -99,19 +99,25 @@ export function Field({
           }}
         />
       </View>
-      {error ? (
-        <View
-          nativeID={errorId}
-          role="alert"
-          aria-live="assertive"
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
-        >
-          <Icon name="alert" tone="danger" />
-          <Text variant="caption" tone="danger">
-            {error}
-          </Text>
-        </View>
-      ) : null}
+      <FieldError error={error} id={errorId} />
     </Labelled>
   );
+}
+
+/** The error under a text control: an alert the screen reader hears, tied to the control by `id`. Nothing without one. */
+export function FieldError({ error, id }: { error?: string; id: string }) {
+  const { space } = useTheme();
+  return error ? (
+    <View
+      nativeID={id}
+      role="alert"
+      aria-live="assertive"
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
+    >
+      <Icon name="alert" tone="danger" />
+      <Text variant="caption" tone="danger">
+        {error}
+      </Text>
+    </View>
+  ) : null;
 }

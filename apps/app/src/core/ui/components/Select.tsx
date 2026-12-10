@@ -5,6 +5,7 @@ import { useFocusRing } from '../lib/focus';
 import { fontFamily, useTheme } from '../lib/theme';
 import { Labelled } from './Field';
 import { Icon } from './Icon';
+import type { IconName } from './Icon';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
 
@@ -21,6 +22,7 @@ export type Option = { value: string; label: string; short?: string };
 export function Select({
   label,
   hideLabel,
+  icon,
   search,
   value,
   options,
@@ -29,6 +31,8 @@ export function Select({
 }: {
   label: string;
   hideLabel?: boolean;
+  /** A muted icon before the value in the closed field, such as a clock for a time. */
+  icon?: IconName;
   search?: { label: string; close: string };
   value: string;
   options: Option[];
@@ -76,7 +80,8 @@ export function Select({
         ...ring,
       }}
     >
-      <Text numberOfLines={1} style={{ flexShrink: 1 }}>
+      {icon ? <Icon name={icon} tone="textMuted" /> : null}
+      <Text numberOfLines={1} style={{ flexShrink: 1, flexGrow: 1 }}>
         {current?.short ?? current?.label ?? value}
       </Text>
       <Icon name="chevronDown" tone="textMuted" />
@@ -145,17 +150,18 @@ export function Select({
       </ScrollView>
     </Sheet>
   ) : open ? (
-    <View
+    <ScrollView
       role={listbox}
       style={{
         ...frame,
         borderColor: colors.border,
-        overflow: 'hidden',
-        padding: listPadding,
+        maxHeight: control.selectListMaxHeight,
       }}
+      contentContainerStyle={{ padding: listPadding }}
+      keyboardShouldPersistTaps="handled"
     >
       {rows}
-    </View>
+    </ScrollView>
   ) : null;
 
   return hideLabel ? (

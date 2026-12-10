@@ -9,6 +9,8 @@ export type LocaleSettings = {
   hijri: boolean;
   /** Whole days, -2 to +2 (GLOSSARY: Hijri Adjustment). */
   hijriAdjustment: number;
+  /** The day a week starts on, 0 Sunday to 6 Saturday, as `first_day_of_week` counts. */
+  firstDay: number;
 };
 
 export type Format = {
@@ -22,6 +24,16 @@ export type Format = {
   number(n: number, options?: Intl.NumberFormatOptions): string;
   /** 0 is Sunday, as `first_day_of_week` counts. */
   weekday(day: number): string;
+  /** A weekday's name short enough for a calendar's column head: two letters in English, one in Arabic. */
+  weekdayShort(day: number): string;
+  /** A calendar day given as YYYY-MM-DD, short, such as Wed 9 Dec. */
+  dayShort(isoDate: string): string;
+  /** The month and year of a calendar day given as YYYY-MM-DD, such as December 2026. */
+  monthYear(isoDate: string): string;
+  /** A time of day given as 24-hour HH:MM, in the language's digits. */
+  clock(hhmm: string): string;
+  /** The User's calendar day `instant` falls on, in their zone, as YYYY-MM-DD. */
+  isoDay(instant: Date): string;
   /** A currency's name, such as US dollar, from its ISO 4217 code; the code itself where the runtime has no name. */
   currency(code: string): string;
 };
@@ -105,6 +117,31 @@ export function localeFormat(settings: LocaleSettings): Format {
     weekday: 'long',
     timeZone: 'UTC',
   });
+  // Arabic's narrow names are its one-letter calendar heads; English's narrow ones repeat letters (S, S), so
+  // English takes the short name's first two.
+  const weekdayHead = new Intl.DateTimeFormat(tag.plain, {
+    weekday: settings.language === 'ar' ? 'narrow' : 'short',
+    timeZone: 'UTC',
+  });
+  const shortDay = new Intl.DateTimeFormat(tag.plain, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  const month = new Intl.DateTimeFormat(tag.plain, {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  const twoDigits = new Intl.NumberFormat(tag.plain, {
+    minimumIntegerDigits: 2,
+    useGrouping: false,
+  });
+  const utcNoon = (isoDate: string) => {
+    const [year, mon, day] = isoDate.split('-').map(Number);
+    return Date.UTC(year, mon - 1, day, 12);
+  };
   return {
     date: (instant) =>
       settings.hijri
@@ -117,6 +154,24 @@ export function localeFormat(settings: LocaleSettings): Format {
     number: (n, options) => new Intl.NumberFormat(tag.plain, options).format(n),
     // 1 January 2023 was a Sunday.
     weekday: (day) => weekday.format(Date.UTC(2023, 0, 1 + day)),
+    weekdayShort: (day) => {
+      const name = weekdayHead.format(Date.UTC(2023, 0, 1 + day));
+      return settings.language === 'ar' ? name : name.slice(0, 2);
+    },
+    // Weekday, day, month in that order in both languages, without the comma either locale puts after the weekday.
+    dayShort: (isoDate) => {
+      const parts = shortDay.formatToParts(utcNoon(isoDate));
+      const part = (type: string) =>
+        parts.find((p) => p.type === type)?.value ?? '';
+      return `${part('weekday')} ${part('day')} ${part('month')}`;
+    },
+    monthYear: (isoDate) => month.format(utcNoon(isoDate)),
+    clock: (hhmm) =>
+      hhmm
+        .split(':')
+        .map((n) => twoDigits.format(Number(n)))
+        .join(':'),
+    isoDay: (instant) => localDay(timeZone, instant),
     currency: (code) => currencyName(tag.plain, code),
   };
 }

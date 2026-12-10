@@ -37,6 +37,7 @@ export function Button({
   accessibilityLabel,
   align,
   block,
+  flushEnd,
   disabled,
   busy,
   expanded,
@@ -56,6 +57,11 @@ export function Button({
   align?: keyof typeof ALIGN;
   /** Fills its parent's width. */
   block?: boolean;
+  /**
+   * Sits flush over a bordered box's end edge, as QuickAdd's does: square on its start side, rounded on its end,
+   * and over the box's border on the top, bottom and end, so the box stays one control tall.
+   */
+  flushEnd?: boolean;
   disabled?: boolean;
   /** Shows it is busy and ignores presses, for an action whose progress the caller tracks. */
   busy?: boolean;
@@ -104,6 +110,14 @@ export function Button({
           gap: space.xs,
           backgroundColor: fill ? colors[fill] : 'transparent',
           borderRadius: radius.md,
+          ...(flushEnd
+            ? {
+                borderTopStartRadius: 0,
+                borderBottomStartRadius: 0,
+                marginVertical: -control.hairline,
+                marginEnd: -control.hairline,
+              }
+            : null),
           borderWidth: outlined ? control.hairline : 0,
           borderColor: colors.border,
           paddingVertical: space.sm,

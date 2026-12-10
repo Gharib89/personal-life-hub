@@ -260,4 +260,11 @@ export const ar: Record<TranslationKey, string> = {
   'feedback.saved': 'تم الحفظ',
   'feedback.notSaved': 'لم يُحفظ',
   'feedback.tryAgain': 'حاول مرة أخرى',
+  'picker.today': 'اليوم',
+  'picker.tomorrow': 'غدًا',
+  'picker.noDate': 'بلا تاريخ',
+  'picker.noTime': 'بلا وقت',
+  'picker.cancel': 'إلغاء',
+  'picker.done': 'تم',
+  'quickAdd.add': 'إضافة',
 };

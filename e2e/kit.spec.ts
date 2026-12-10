@@ -63,6 +63,10 @@ const FOCUSABLE = {
   'toast-action': (page: Page) =>
     page.getByRole('alert').getByRole('button', { name: 'Try again' }).first(),
   chip: (page: Page) => page.getByTestId('kit-chip-Work'),
+  date: (page: Page) => page.getByTestId('kit-date'),
+  time: (page: Page) => page.getByTestId('kit-time'),
+  notes: (page: Page) => page.getByTestId('kit-notes'),
+  'quick-add': (page: Page) => page.getByTestId('kit-quick-add'),
   'settings-list': (page: Page) =>
     page
       .getByRole('navigation', { name: 'Preferences' })
@@ -97,6 +101,14 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page).toHaveScreenshot(`kit-dialog-${scheme}-${name}.png`);
         await closeOverlay(page);
         await expect(page.getByTestId('kit-open-dialog')).toBeFocused();
+        await openOverlay(page, 'kit-date');
+        await expect(page).toHaveScreenshot(`kit-date-${scheme}-${name}.png`);
+        await closeOverlay(page);
+        // The time list opens in place, under its field.
+        await page.getByTestId('kit-time').click();
+        await expect(page.getByRole('listbox')).toBeVisible();
+        await expect(page).toHaveScreenshot(`kit-time-${scheme}-${name}.png`);
+        await page.getByTestId('kit-time').click();
         // The save error pattern: the switch's save fails, so a Toast floats at the top and Not saved stays.
         await page.getByTestId('kit-autosave').click();
         await expect(
@@ -131,6 +143,25 @@ for (const scheme of ['light', 'dark'] as const) {
           }
         });
 
+      // The growth is the browser's (CSS field-sizing), so only a real browser shows it, at either width alike.
+      if (name === 'desktop')
+        test('grows the text box with its text, and shrinks it back', async ({
+          page,
+        }) => {
+          await openKit(page, width);
+          const notes = page.getByTestId('kit-notes');
+          const height = async () => (await notes.boundingBox())?.height ?? 0;
+          await notes.fill('');
+          const least = await height();
+          await notes.fill('one\ntwo\nthree\nfour\nfive\nsix');
+          const grown = await height();
+          expect(grown).toBeGreaterThan(least);
+          await notes.fill(Array(30).fill('line').join('\n'));
+          expect(await height()).toBe(220);
+          await notes.fill('');
+          expect(await height()).toBe(least);
+        });
+
       test('has no accessibility violations', async ({ page }) => {
         // Four axe passes over the full-height page run past the default 30 s timeout.
         test.slow();
@@ -143,6 +174,13 @@ for (const scheme of ['light', 'dark'] as const) {
         expect(await violations(page)).toEqual([]);
         await closeOverlay(page);
         await openOverlay(page, 'kit-open-dialog');
+        expect(await violations(page)).toEqual([]);
+        await closeOverlay(page);
+        await openOverlay(page, 'kit-date');
+        expect(await violations(page)).toEqual([]);
+        await closeOverlay(page);
+        await page.getByTestId('kit-time').click();
+        await expect(page.getByRole('listbox')).toBeVisible();
         expect(await violations(page)).toEqual([]);
       });
     });

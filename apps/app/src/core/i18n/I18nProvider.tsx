@@ -3,11 +3,11 @@ import type { ReactNode } from 'react';
 import { Platform, View } from 'react-native';
 import type { ViewProps } from 'react-native';
 import { useLocaleRow } from './hooks/useLocaleRow';
-import { I18nContext, makeI18n } from './lib/context';
+import { DEFAULT_FIRST_DAY, I18nContext, makeI18n } from './lib/context';
 import { applyDirection, deviceLanguage, deviceTimeZone } from './lib/device';
 
 /**
- * Gives `useI18n` the User's language, time zone and hijri display from their Preferences, or the device's
+ * Gives `useI18n` the User's language, time zone, hijri display and first day of week from their Preferences, or the device's
  * before the first sync. Its own entry point, mounted by the root layout inside the sync provider.
  */
 export function I18nProvider({ children }: { children: ReactNode }) {
@@ -27,9 +27,10 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const timeZone = row?.time_zone || deviceTimeZone();
   const hijri = row?.hijri_display === 1;
   const hijriAdjustment = row?.hijri_adjustment ?? 0;
+  const firstDay = row?.first_day_of_week ?? DEFAULT_FIRST_DAY;
   const value = useMemo(
-    () => makeI18n({ language, timeZone, hijri, hijriAdjustment }),
-    [language, timeZone, hijri, hijriAdjustment],
+    () => makeI18n({ language, timeZone, hijri, hijriAdjustment, firstDay }),
+    [language, timeZone, hijri, hijriAdjustment, firstDay],
   );
 
   const provided = (

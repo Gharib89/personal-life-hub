@@ -5,18 +5,23 @@ import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 import { Text } from './Text';
 
-/** A panel that rises from the bottom over a scrim. Pressing the scrim or the close button calls `onClose`. */
+/**
+ * A panel that rises from the bottom over a scrim. Pressing the scrim or the close button calls `onClose`.
+ * `footer` takes the close button's place, for a sheet whose own actions (such as Cancel and Done) close it.
+ */
 export function Sheet({
   visible,
   title,
   onClose,
   closeLabel = 'Close',
+  footer,
   children,
 }: {
   visible: boolean;
   title: string;
   onClose: () => void;
   closeLabel?: string;
+  footer?: ReactNode;
   children?: ReactNode;
 }) {
   const { colors, scrim, space, radius, control } = useTheme();
@@ -73,14 +78,16 @@ export function Sheet({
           />
           <Text variant="title">{title}</Text>
           {children}
-          <Button
-            testID="sheet-close"
-            align="start"
-            kind="secondary"
-            block
-            title={closeLabel}
-            onPress={onClose}
-          />
+          {footer ?? (
+            <Button
+              testID="sheet-close"
+              align="start"
+              kind="secondary"
+              block
+              title={closeLabel}
+              onPress={onClose}
+            />
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
