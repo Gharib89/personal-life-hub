@@ -6,7 +6,8 @@ import { usePrayerTimes } from './hooks/usePrayerTimes';
 import { PRAYERS } from './model';
 
 /**
- * The Prayer Times Module's body on the Layout: today's five prayers in a row, name above time, the next one
+ * The Prayer Times Module's body on the Layout: the five prayers of the next prayer's day (today, or tomorrow
+ * after Isha) in a row, name above time, the next one
  * emphasised, then what the times are computed from (BR-13). The times are on the Default Location's clock,
  * never the User's zone. The set-a-location card for a User with no Saved Location is the Layout's.
  */
@@ -25,8 +26,8 @@ export function PrayerTimesModule() {
       <View style={{ flexDirection: 'row', gap: space.xs }}>
         {PRAYERS.map((p) => {
           const isNext = p === next.prayer;
-          // After Isha the next prayer is tomorrow's Fajr, so its cell shows that time.
-          const at = isNext ? next.at : next.today.times[p];
+          // The day the next prayer falls on: after Isha, tomorrow's five, as the basis line below describes.
+          const at = next.day.times[p];
           return (
             <View
               key={p}

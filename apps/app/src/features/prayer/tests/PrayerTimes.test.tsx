@@ -226,6 +226,12 @@ describe('the Prayer Times Module', () => {
     expect(textOf('prayer-rule')).toBe(
       'Fajr and Isha by the seventh-of-the-night rule',
     );
+    // The line describes tomorrow, so every cell shows tomorrow's time, as the screen's list does.
+    const isha = textOf('prayer-time-isha');
+    await page({ place: OSLO, at: '2026-11-12T21:00:00Z' });
+    expect(textOf('prayer-row-isha')).toContain(isha);
+    await page({ place: OSLO, at: '2026-11-12T12:00:00Z' });
+    expect(textOf('prayer-row-isha')).not.toContain(isha);
   });
 
   it('counts down in the head to the next prayer, and to tomorrow Fajr after Isha', async () => {
