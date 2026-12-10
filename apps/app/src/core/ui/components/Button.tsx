@@ -34,10 +34,12 @@ export function Button({
   kind = 'primary',
   icon,
   iconOnly,
+  accessibilityLabel,
   align,
   block,
   disabled,
   busy,
+  expanded,
   testID,
 }: {
   /** The label; with `iconOnly`, read by a screen reader instead of shown. */
@@ -48,6 +50,8 @@ export function Button({
   icon?: IconName;
   /** Shows only `icon`, for a header's settings or bell button (DESIGN.md, Top bar). */
   iconOnly?: boolean;
+  /** What a screen reader reads when it should differ from a shortened `title`, such as All for All Tasks. */
+  accessibilityLabel?: string;
   /** Where it sits across its parent; without it the parent's `alignItems` decides. */
   align?: keyof typeof ALIGN;
   /** Fills its parent's width. */
@@ -55,6 +59,8 @@ export function Button({
   disabled?: boolean;
   /** Shows it is busy and ignores presses, for an action whose progress the caller tracks. */
   busy?: boolean;
+  /** For a Button that opens a Menu: whether it is open, read by a screen reader. */
+  expanded?: boolean;
   testID?: string;
 }) {
   const { colors, space, radius, control, opacity } = useTheme();
@@ -80,8 +86,9 @@ export function Button({
     <Pressable
       testID={testID}
       role="button"
-      accessibilityLabel={iconOnly ? title : undefined}
+      accessibilityLabel={accessibilityLabel ?? (iconOnly ? title : undefined)}
       aria-busy={shownBusy || undefined}
+      aria-expanded={expanded}
       disabled={disabled}
       onPress={press}
       {...handlers}

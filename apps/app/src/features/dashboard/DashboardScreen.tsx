@@ -1,13 +1,15 @@
 import { useRef, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import type { HostInstance, LayoutRectangle } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useI18n } from '../../core/i18n';
 import {
   Banner,
+  Badge,
   Button,
+  Card,
   Fab,
-  LoadingState,
+  Icon,
   Menu,
   Row,
   Screen,
@@ -20,8 +22,10 @@ import {
   useGridColumns,
   useIsRTL,
   useTheme,
+  useToast,
 } from '../../core/ui';
 import { useSavedLocations } from '../locations';
+import { TaskEditor, useTasks } from '../tasks';
 import { CreateRows } from './components/CreateRows';
 import { Greeting } from './components/Greeting';
 import { ModuleCard } from './components/ModuleCard';
@@ -31,6 +35,7 @@ import {
   dragResize,
   dropMove,
   moduleDefinition,
+  platformOf,
   visibleDestinations,
 } from './model';
 import type { LayoutAction, ModuleKey } from './model';
@@ -44,6 +49,7 @@ export default function DashboardScreen() {
   const { t } = useI18n();
   const rtl = useIsRTL();
   const { space, grid, control } = useTheme();
+  const tasks = useTasks();
   const columns = useGridColumns();
   const compact = columns === 1;
   const destinations = visibleDestinations(enabled);
@@ -52,16 +58,39 @@ export default function DashboardScreen() {
   const [adding, setAdding] = useState(false);
   const [arranging, setArranging] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [failed, setFailed] = useState<string>();
+  const [creatingTask, setCreatingTask] = useState(false);
   const [gridWidth, setGridWidth] = useState(0);
   const rects = useRef(new Map<ModuleKey, LayoutRectangle>());
+  const toast = useToast();
 
-  // A write that fails locally is shown, never swallowed; the synced rows stay as they were.
+  // A write that fails locally is shown in a Toast, never swallowed; the synced rows stay as they were.
   const run = (write: Promise<void>) => {
-    setFailed(undefined);
-    write.catch((err: unknown) => setFailed(message(err)));
+    write.catch((err: unknown) =>
+      toast.show({
+        message: t('dashboard.saveFailed', { reason: message(err) }),
+      }),
+    );
   };
   const arrangeBy = (action: LayoutAction) => run(act(action));
+  const platform = t(
+    platformOf(Platform.OS) === 'web'
+      ? 'arrange.platformWeb'
+      : 'arrange.platformMobile',
+  );
+  // Only Task has an editor so far; the other destinations stay Coming soon.
+  const creatable = new Set(['tasks']);
+  const create = (key: string) => {
+    if (key !== 'tasks') return;
+    setAdding(false);
+    setCreatingTask(true);
+  };
+  const chooser = (
+    <CreateRows
+      destinations={destinations}
+      creatable={creatable}
+      onCreate={create}
+    />
+  );
   const cell = {
     columns,
     column: columnWidth(gridWidth, columns) + grid.gap,
@@ -72,47 +101,80 @@ export default function DashboardScreen() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Screen>
         <Greeting />
-        <Row>
-          <SegmentedTabs
-            testID="range"
-            value={range}
-            onChange={setRange}
-            options={[
-              { value: 'today', label: t('dashboard.today') },
-              { value: 'week', label: t('dashboard.week') },
-              { value: 'month', label: t('dashboard.month') },
-            ]}
-          />
-          {/* From 768 px, grows to push the buttons to the end; below it, Arrange sits beside the range. */}
-          {compact ? null : <View style={{ flexGrow: 1 }} />}
-          <Button
-            kind={arranging ? 'primary' : 'ghost'}
-            icon="grid"
-            iconOnly={compact}
-            title={t(arranging ? 'dashboard.done' : 'dashboard.arrange')}
-            onPress={() => setArranging(!arranging)}
-            testID="arrange"
-          />
-          {compact ? null : (
-            <View ref={addAnchor} collapsable={false}>
-              <Button
-                kind="highlight"
-                icon="plus"
-                title={t('dashboard.add')}
-                onPress={() => setAdding(true)}
-                testID="add"
-              />
-            </View>
-          )}
-        </Row>
-        {failed ? (
-          <Banner tone="error" testID="dashboard-failed">
-            {t('dashboard.saveFailed', { reason: failed })}
+        {arranging ? (
+          <Row>
+            <Badge
+              tone="accent"
+              label={t('arrange.mode')}
+              testID="arrange-mode"
+            />
+            <Text
+              tone="textMuted"
+              testID="arrange-hint"
+              style={{ flexShrink: 1 }}
+            >
+              {t('arrange.hint', { platform })}
+            </Text>
+            <View style={{ flexGrow: 1 }} />
+            <Button
+              kind="ghost"
+              title={t('dashboard.modules')}
+              onPress={() => setChoosing(true)}
+              testID="modules"
+            />
+            <Button
+              kind="ghost"
+              title={t('arrange.reset')}
+              onPress={() => arrangeBy({ kind: 'reset' })}
+              testID="reset"
+            />
+            <Button
+              kind="primary"
+              icon="check"
+              title={t('dashboard.done')}
+              onPress={() => setArranging(false)}
+              testID="done"
+            />
+          </Row>
+        ) : (
+          <Row>
+            <SegmentedTabs
+              testID="range"
+              value={range}
+              onChange={setRange}
+              options={[
+                { value: 'today', label: t('dashboard.today') },
+                { value: 'week', label: t('dashboard.week') },
+                { value: 'month', label: t('dashboard.month') },
+              ]}
+            />
+            <View style={{ flexGrow: 1 }} />
+            <Button
+              kind="ghost"
+              icon="grid"
+              title={t('dashboard.arrange')}
+              onPress={() => setArranging(true)}
+              testID="arrange"
+            />
+            {compact ? null : (
+              <View ref={addAnchor} collapsable={false}>
+                <Button
+                  kind="highlight"
+                  icon="plus"
+                  title={t('dashboard.add')}
+                  onPress={() => setAdding(true)}
+                  testID="add"
+                />
+              </View>
+            )}
+          </Row>
+        )}
+        {!ready ? (
+          <Banner tone="info" testID="waiting">
+            {t('dashboard.waiting')}
           </Banner>
         ) : null}
-        {!ready ? (
-          <LoadingState testID="waiting" label={t('dashboard.waiting')} />
-        ) : (
+        {ready ? (
           <View
             testID="layout"
             onLayout={(e) => setGridWidth(e.nativeEvent.layout.width)}
@@ -128,6 +190,7 @@ export default function DashboardScreen() {
                 gridWidth={gridWidth}
                 arranging={arranging}
                 noLocation={noLocation}
+                place={saved.defaultLocation?.name ?? ''}
                 act={arrangeBy}
                 onMeasure={(rect) => rects.current.set(module.module, rect)}
                 onDrop={(by) =>
@@ -159,45 +222,44 @@ export default function DashboardScreen() {
               />
             ))}
           </View>
-        )}
-        {ready && arranging ? (
+        ) : null}
+        {ready && arranging && hidden.length > 0 ? (
           <View style={{ gap: space.sm }}>
-            {hidden.length > 0 ? (
-              <Text variant="heading">{t('arrange.hidden')}</Text>
-            ) : null}
+            <Text variant="heading" testID="hidden-heading">
+              {t('arrange.hidden')}
+            </Text>
             {hidden.map((module) => (
-              <Button
-                key={module}
-                kind="secondary"
-                align="start"
-                icon="plus"
-                title={t('arrange.add', {
-                  module: t(moduleDefinition(module).titleKey),
-                })}
-                onPress={() => arrangeBy({ kind: 'add', module })}
-                testID={`add-${module}`}
-              />
+              <Card key={module}>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: space.sm,
+                  }}
+                >
+                  <Icon name={moduleDefinition(module).icon} tone="accent" />
+                  <Text style={{ flex: 1 }}>
+                    {t(moduleDefinition(module).titleKey)}
+                  </Text>
+                  <Button
+                    kind="secondary"
+                    title={t('arrange.add', {
+                      module: t(moduleDefinition(module).titleKey),
+                    })}
+                    onPress={() => arrangeBy({ kind: 'add', module })}
+                    testID={`add-${module}`}
+                  />
+                </View>
+              </Card>
             ))}
-            <Row>
-              <Button
-                kind="ghost"
-                title={t('arrange.reset')}
-                onPress={() => arrangeBy({ kind: 'reset' })}
-                testID="reset"
-              />
-              <Button
-                kind="secondary"
-                title={t('dashboard.modules')}
-                onPress={() => setChoosing(true)}
-                testID="modules"
-              />
-            </Row>
           </View>
         ) : null}
         {/* Room to scroll the last Module clear of the floating Add. */}
-        {compact ? <View style={{ height: control.fab }} /> : null}
+        {compact ? (
+          <View style={{ height: control.fab + 2 * space.lg }} />
+        ) : null}
       </Screen>
-      {compact ? (
+      {compact && !arranging ? (
         <Fab
           label={t('dashboard.add')}
           onPress={() => setAdding(true)}
@@ -211,7 +273,7 @@ export default function DashboardScreen() {
           closeLabel={t('dashboard.close')}
           onClose={() => setAdding(false)}
         >
-          <CreateRows destinations={destinations} />
+          {chooser}
         </Sheet>
       ) : (
         <Menu
@@ -221,9 +283,16 @@ export default function DashboardScreen() {
           closeLabel={t('dashboard.close')}
           onClose={() => setAdding(false)}
         >
-          <CreateRows destinations={destinations} />
+          {chooser}
         </Menu>
       )}
+      {creatingTask ? (
+        <TaskEditor
+          tasks={tasks}
+          create={{ listId: tasks.defaultListId, dueDate: tasks.today }}
+          onClose={() => setCreatingTask(false)}
+        />
+      ) : null}
       <Sheet
         visible={choosing}
         title={t('dashboard.modules')}

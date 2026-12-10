@@ -1,5 +1,7 @@
+import { useRef, useState } from 'react';
 import type { ComponentType } from 'react';
 import { View } from 'react-native';
+import type { HostInstance } from 'react-native';
 import type { LayoutRectangle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -7,24 +9,73 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 import { useI18n } from '../../../core/i18n';
-import { Button, Card, Icon, Text, useIsRTL, useTheme } from '../../../core/ui';
+import type { TranslationKey } from '../../../core/i18n';
+import {
+  Badge,
+  Button,
+  Card,
+  Icon,
+  Menu,
+  Text,
+  useIsRTL,
+  useTheme,
+} from '../../../core/ui';
 import { SetLocationCard } from '../../locations';
 import { RatesModule } from '../../rates';
+import { TasksModule, TasksModuleHead } from '../../tasks';
 import { ARRANGE_STEPS, arrangeStep, moduleDefinition } from '../model';
-import type { LayoutAction, ModuleKey, ShownModule } from '../model';
+import type {
+  ArrangeStep,
+  LayoutAction,
+  ModuleKey,
+  ShownModule,
+} from '../model';
+import { MenuRow } from './MenuRow';
 
 type Drag = { x: number; y: number };
 
 // Each Module's body, from its feature's entry point; a Module missing here shows the placeholder.
 const BODIES: Partial<Record<ModuleKey, ComponentType>> = {
   rates: RatesModule,
+  tasks: TasksModule,
 };
 
+// What a Module shows in its head beside its title, outside Arrange mode.
+const HEADS: Partial<Record<ModuleKey, ComponentType>> = {
+  tasks: TasksModuleHead,
+};
+
+// The one line a placeholder Module says about itself.
+const ABOUT: Partial<Record<ModuleKey, TranslationKey>> = {
+  calendar: 'about.calendar',
+  notes: 'about.notes',
+  weather: 'about.weather',
+  prayer_times: 'about.prayer_times',
+};
+
+// The Arrange menu's items, in groups; each step's test id prefix is its short name.
+const MENU: { step: ArrangeStep; id: string; danger?: boolean }[][] = [
+  [
+    { step: 'moveEarlier', id: 'earlier' },
+    { step: 'moveLater', id: 'later' },
+  ],
+  [
+    { step: 'wider', id: 'wider' },
+    { step: 'narrower', id: 'narrower' },
+    { step: 'taller', id: 'taller' },
+    { step: 'shorter', id: 'shorter' },
+  ],
+  [
+    { step: 'hide', id: 'hide' },
+    { step: 'remove', id: 'remove', danger: true },
+  ],
+];
+
 /**
- * One Module on the Layout, showing its feature's body, or only its name while it is a placeholder; one that needs
- * a place shows the set-a-location card while the User has no Saved Location. In Arrange
- * mode the card carries a drag handle, a resize handle at its end corner, buttons for the one-step moves and
- * hiding, and the same steps as screen-reader actions.
+ * One Module on the Layout, showing its feature's body, or a Coming soon badge and a line about it while it is a
+ * placeholder; one that needs a place shows the set-a-location card while the User has no Saved Location. In
+ * Arrange mode the card dims its body and carries an actions menu with every one-step move, resize, hide and
+ * remove, a drag handle, a resize handle at its end corner, and the same steps as screen-reader actions.
  */
 export function ModuleCard({
   module,
@@ -34,6 +85,7 @@ export function ModuleCard({
   gridWidth,
   arranging,
   noLocation,
+  place,
   act,
   onDrop,
   onResize,
@@ -42,6 +94,8 @@ export function ModuleCard({
   module: ShownModule;
   /** The User has no Saved Location yet. */
   noLocation: boolean;
+  /** The Default Saved Location's name, which the Weather and Prayer Times lines name. */
+  place: string;
   /** It shows first or last, so it cannot move earlier or later. */
   first: boolean;
   last: boolean;
@@ -58,9 +112,13 @@ export function ModuleCard({
 }) {
   const { t } = useI18n();
   const rtl = useIsRTL();
-  const { colors, space, radius, control } = useTheme();
+  const { colors, space, radius, control, opacity } = useTheme();
+  const menuAnchor = useRef<HostInstance>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const definition = moduleDefinition(module.module);
   const Body = BODIES[module.module];
+  const Head = HEADS[module.module];
+  const about = ABOUT[module.module];
   const title = t(definition.titleKey);
   const steps = ARRANGE_STEPS.filter(
     (s) => !(first && s === 'moveEarlier') && !(last && s === 'moveLater'),
@@ -126,59 +184,92 @@ export function ModuleCard({
         frame={gridWidth > 0 ? { size: module, gridWidth } : undefined}
         action={
           arranging ? (
-            <GestureDetector gesture={dragGesture}>
-              <View
-                testID={`drag-${module.module}`}
-                accessibilityLabel={t('arrange.drag')}
-              >
-                <Icon name="move" />
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.xs,
+              }}
+            >
+              <View ref={menuAnchor} collapsable={false}>
+                <Button
+                  kind="ghost"
+                  icon="more"
+                  iconOnly
+                  title={t('arrange.menu', { module: title })}
+                  expanded={menuOpen}
+                  onPress={() => setMenuOpen(true)}
+                  testID={`menu-${module.module}`}
+                />
               </View>
-            </GestureDetector>
-          ) : undefined
+              <GestureDetector gesture={dragGesture}>
+                <View
+                  testID={`drag-${module.module}`}
+                  accessibilityLabel={t('arrange.drag')}
+                >
+                  <Icon name="move" />
+                </View>
+              </GestureDetector>
+            </View>
+          ) : Head ? (
+            <Head />
+          ) : Body ? undefined : (
+            <Badge label={t('dashboard.placeholder')} />
+          )
         }
       >
-        {arranging ? (
-          <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}
-          >
-            <Button
-              kind="ghost"
-              title={t('arrange.moveEarlier')}
-              disabled={first}
-              onPress={() => act(arrangeStep('moveEarlier', module, columns))}
-              testID={`earlier-${module.module}`}
+        <View
+          pointerEvents={arranging ? 'none' : 'auto'}
+          style={{ opacity: arranging ? opacity.disabled : 1 }}
+        >
+          {definition.reads && noLocation ? (
+            <SetLocationCard
+              module={title}
+              testID={`set-location-${module.module}`}
             />
-            <Button
-              kind="ghost"
-              title={t('arrange.moveLater')}
-              disabled={last}
-              onPress={() => act(arrangeStep('moveLater', module, columns))}
-              testID={`later-${module.module}`}
-            />
-            <Button
-              kind="ghost"
-              title={t('arrange.hide')}
-              onPress={() => act({ kind: 'hide', module: module.module })}
-              testID={`hide-${module.module}`}
-            />
-            <Button
-              kind="ghost"
-              title={t('arrange.remove')}
-              onPress={() => act({ kind: 'remove', module: module.module })}
-              testID={`remove-${module.module}`}
-            />
-          </View>
-        ) : definition.reads && noLocation ? (
-          <SetLocationCard
-            module={title}
-            testID={`set-location-${module.module}`}
-          />
-        ) : Body ? (
-          <Body />
-        ) : (
-          <Text tone="textMuted">{t('dashboard.placeholder')}</Text>
-        )}
+          ) : Body ? (
+            <Body />
+          ) : (
+            <Text tone="textMuted">{about ? t(about, { place }) : ''}</Text>
+          )}
+        </View>
       </Card>
+      <Menu
+        visible={menuOpen}
+        anchor={menuAnchor}
+        title={title}
+        closeLabel={t('dashboard.close')}
+        onClose={() => setMenuOpen(false)}
+      >
+        {MENU.map((group, g) => (
+          <View key={g} style={{ gap: space.xs }}>
+            {g > 0 ? (
+              <View
+                style={{
+                  height: control.hairline,
+                  backgroundColor: colors.border,
+                }}
+              />
+            ) : null}
+            {group.map(({ step, id, danger }) => (
+              <MenuRow
+                key={step}
+                testID={`${id}-${module.module}`}
+                label={t(`arrange.${step}`)}
+                danger={danger}
+                disabled={
+                  (first && step === 'moveEarlier') ||
+                  (last && step === 'moveLater')
+                }
+                onPress={() => {
+                  setMenuOpen(false);
+                  act(arrangeStep(step, module, columns));
+                }}
+              />
+            ))}
+          </View>
+        ))}
+      </Menu>
       {arranging ? (
         <>
           <Animated.View
