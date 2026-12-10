@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -188,9 +189,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (layer: string) => setLayers((all) => [...all, layer]),
     [],
   );
-  // A Toast drawn in a layer is about that Modal's content, so it closes with the layer rather than moving.
+  // The Toast showing when the topmost layer's Modal closes closes with it, rather than moving to the screen with its
+  // time restarted. The ref holds the committed top, so a cleanup reads the stack as it was drawn.
   const top = useRef<string | undefined>(undefined);
-  top.current = layers.at(-1);
+  useLayoutEffect(() => {
+    top.current = layers.at(-1);
+  });
   const leave = useCallback((layer: string) => {
     if (top.current === layer) setToast(null);
     setLayers((all) => all.filter((l) => l !== layer));
