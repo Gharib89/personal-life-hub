@@ -343,11 +343,13 @@ export default function KitPage() {
         </Section>
 
         <Section title="TopBar">
-          {[4, 2, 1].map((columns) => (
+          {/* Two specimens only: a third with links would draw a second navigation landmark of the same name,
+              which axe's landmark-unique refuses. e2e/shell.spec.ts shows the tablet bar. */}
+          {[4, 1].map((columns) => (
             <TopBar
               key={columns}
               name="Morrow"
-              subtitle={columns === 4 ? undefined : `${columns} columns`}
+              subtitle={columns === 4 ? undefined : 'Compact'}
               links={NAV}
               active={tab}
               onNavigate={setTab}
