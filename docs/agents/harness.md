@@ -27,7 +27,7 @@ Cloud setup: default
 Verdict: cloud-first
 Setup: .claude/hooks/cloud-setup.sh
 Allowlist: None.
-Proof: b6404789d0e74de8850fbccafe0dafc7346ec48d
+Proof: 79cd4dc51828d3cc61d6a20f8435380a0f919da1
 
 ## Secrets
 
