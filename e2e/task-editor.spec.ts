@@ -207,5 +207,6 @@ test.describe('task editor subtask removal, light, desktop', () => {
       0,
       { timeout: 30_000 },
     );
+    await other.context().close();
   });
 });

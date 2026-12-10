@@ -507,9 +507,9 @@ export async function applyChange(
           if (own.rowCount === 0) return reject(column.reason);
         }
 
-        let version: number;
+        // A delete takes the version it would have given the row, recorded for a re-send's answer.
+        const version = creating ? 1 : row!.version + 1;
         if (creating) {
-          version = 1;
           const fields: Record<string, unknown> = {
             id,
             user_id: userId,
@@ -527,11 +527,8 @@ export async function applyChange(
           );
           await spec.created?.(client, id, userId, now);
         } else if (deleting) {
-          // The version the delete would have given the row, recorded for a re-send's answer.
-          version = row!.version + 1;
           await client.query(`delete from ${table} where id = $1`, [id]);
         } else {
-          version = row!.version + 1;
           const params = values.map((v) => v.value);
           const sets = values.map((v, i) => `${v.column.name} = $${i + 1}`);
           params.push(version, now, id);

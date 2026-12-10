@@ -123,9 +123,12 @@ describe('localCreate', () => {
 
 describe('localDelete', () => {
   it('removes the row locally and uploads a delete against the version it was made on', async () => {
-    await downloaded('p1', 3);
-    await localDelete(db, 'preferences', 'p1');
-    expect(await db.getAll('SELECT id FROM preferences')).toEqual([]);
+    await db.execute(
+      "INSERT INTO subtasks (id, task_id, title, version) VALUES ('s1', 't1', 'Draft', 3)",
+    );
+    await (await db.getNextCrudTransaction())?.complete();
+    await localDelete(db, 'subtasks', 's1');
+    expect(await db.getAll('SELECT id FROM subtasks')).toEqual([]);
 
     const received: Change[] = [];
     await connectorFor(async (change) => {
@@ -134,9 +137,9 @@ describe('localDelete', () => {
     }).uploadData(db);
     expect(received).toMatchObject([
       {
-        table: 'preferences',
+        table: 'subtasks',
         op: 'DELETE',
-        id: 'p1',
+        id: 's1',
         data: {},
         baseVersion: 3,
       },

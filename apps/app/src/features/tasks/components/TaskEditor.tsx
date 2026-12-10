@@ -47,9 +47,9 @@ const UNIT_KEY = {
 /**
  * The editor for one Task: its fields, the Task List it is in, and its Subtasks, with Cancel and Save in an
  * ActionBar at its foot. Save writes the fields and the move; a Subtask is written as soon as it is added,
- * ticked or removed. A screen keys it by the Task, so opening another Task starts a fresh draft. A time and a repeat need a
- * due date, so they show only with one. A failed write shows a Toast with Try again, and a failed Save also shows
- * Not saved beside the actions until a Save succeeds; the editor stays open.
+ * ticked or removed. A screen keys it by the Task, so opening another Task starts a fresh draft. A time and a
+ * repeat need a due date, so they show only with one. A failed write shows a Toast with Try again, and a failed
+ * Save also shows Not saved beside the actions until a Save succeeds; the editor stays open.
  *
  * It is a full-height sheet over a scrim, or, with `docked`, a side panel drawn in place for the Tasks screen to
  * lay beside its list. With `create` instead of `task` it is the editor for a new Task, starting in that Task List
