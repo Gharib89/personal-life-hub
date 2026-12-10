@@ -13,7 +13,7 @@ MAIN=$(dirname "$(git -C "$HERE" rev-parse --path-format=absolute --git-common-d
 
 say() { printf '[driver] %s\n' "$*" >&2; }
 die() { say "error: $*"; exit 1; }
-listening() { ss -ltn "sport = :$1" | grep -q LISTEN; }
+listening() { grep -q LISTEN <<<"$(ss -ltn "sport = :$1")"; }
 
 # The checkout every command runs from: set by `checkout`, else this script's own.
 src() {
@@ -131,7 +131,7 @@ cmd_web_shot() { # [out.png]
 
 cmd_android() { # [avd]
   local s avd; s=$(src); avd=${1:-hub}
-  if ! adb devices | grep -qE '\s(device)$'; then
+  if ! grep -qE '\s(device)$' <<<"$(adb devices)"; then
     say "no device attached; booting AVD $avd"
     bg emulator "$s" "$ANDROID_HOME/emulator/emulator" -avd "$avd" -no-snapshot-save
     adb wait-for-device
