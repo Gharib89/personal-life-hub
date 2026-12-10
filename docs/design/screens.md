@@ -2,7 +2,7 @@
 
 The register of design pages Approved for building: a screen PR builds from the page the screen's row links. How the `needs-design` label waits on a row here: [the design gate](../agents/triage-labels.md#design-gate).
 
-A page is Approved only when both hold: its canvas page carries an Approved sticky, and it has a row below. A page gets in when the owner puts the Approved sticky on it and a PR adds its row, with the date of approval and who approved it. A sticky with no row, or a row with no sticky, is not an approval.
+A page is Approved only when both hold: its canvas page carries an Approved sticky, and it has a row below. A page gets in when a team member (anyone the canvas is shared with for editing) puts the Approved sticky on it and a PR adds its row, with the date of approval and who approved it. A sticky with no row, or a row with no sticky, is not an approval.
 
 The pages show what a screen looks like; they hold no design values. `DESIGN.md` and the typed tokens in `apps/app/src/core/ui/tokens.ts` stay canonical, and a page that disagrees with them is corrected from the repo, not the other way round ([ADR 0018](../adr/0018-the-repo-holds-the-design-values-and-the-design-pages-mirror-it.md)).
 

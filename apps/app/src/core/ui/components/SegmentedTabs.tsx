@@ -9,21 +9,25 @@ export function SegmentedTabs({
   options,
   value,
   onChange,
-  fill,
   testID,
+  fill,
+  label,
 }: {
   options: Option[];
   value: string;
   onChange: (value: string) => void;
-  /** Stretches across its container, the tabs sharing its width equally. */
-  fill?: boolean;
   testID?: string;
+  /** Stretches to its container's width, each tab taking an equal share, instead of sizing to its tabs. */
+  fill?: boolean;
+  /** The group's accessible name, for a screen reader, when no caption names it. */
+  label?: string;
 }) {
   const { colors, radius, control } = useTheme();
   return (
     <View
       testID={testID}
       role="tablist"
+      aria-label={label}
       style={{
         flexDirection: 'row',
         alignSelf: fill ? 'stretch' : 'flex-start',
@@ -37,8 +41,8 @@ export function SegmentedTabs({
           key={o.value}
           label={o.label}
           active={o.value === value}
-          onPress={() => onChange(o.value)}
           fill={fill}
+          onPress={() => onChange(o.value)}
           testID={testID ? `${testID}-${o.value}` : undefined}
         />
       ))}
@@ -49,14 +53,14 @@ export function SegmentedTabs({
 function Segment({
   label,
   active,
-  onPress,
   fill,
+  onPress,
   testID,
 }: {
   label: string;
   active: boolean;
-  onPress: () => void;
   fill?: boolean;
+  onPress: () => void;
   testID?: string;
 }) {
   const { colors, space, radius, elevation, control } = useTheme();
@@ -69,9 +73,8 @@ function Segment({
       onPress={onPress}
       {...handlers}
       style={{
-        flex: fill ? 1 : undefined,
+        ...(fill ? { flex: 1, alignItems: 'center' } : null),
         justifyContent: 'center',
-        alignItems: fill ? 'center' : undefined,
         paddingHorizontal: space.md,
         minHeight: control.height,
         minWidth: control.height,

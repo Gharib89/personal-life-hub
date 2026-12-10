@@ -13,7 +13,7 @@ afterEach(async () => {
 
 describe('placeholder screens', () => {
   it.each([['Calendar', CalendarScreen]])(
-    'the %s screen shows its title over a "Nothing here yet" empty state, and no Add',
+    "the %s screen shows its title with a Coming soon badge, today's date and its own empty state, and no Add",
     async (title, Screen) => {
       const view = await render(
         <SyncProvider>
@@ -25,8 +25,14 @@ describe('placeholder screens', () => {
       unmount = view.unmount;
       const text = view.container.textContent;
       expect(text).toContain(title);
-      expect(text).toContain('Nothing here yet');
-      expect(text).toContain('This screen is on its way.');
+      expect(text).toContain('Coming soon');
+      expect(
+        view.container.querySelector('[data-testid="date"]')?.textContent,
+      ).toMatch(/\d/);
+      expect(text).toContain('Calendar is on its way');
+      expect(text).toContain(
+        'Your Events will show here. Until then, Home shows what is next today.',
+      );
       expect(view.container.querySelector('[data-testid="add"]')).toBeNull();
     },
   );

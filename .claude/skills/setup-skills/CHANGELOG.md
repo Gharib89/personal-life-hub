@@ -7,6 +7,24 @@ released version. See
 
 <!-- version list -->
 
+## v0.50.0 (2026-12-10)
+
+### Features
+
+- **ship-run**: Lead ## Screenshots with the screenshot baselines a PR changed
+  ([#1632](https://github.com/Gharib89/skills/pull/1632),
+  [`bee1906`](https://github.com/Gharib89/skills/commit/bee190631889c189432ed268be5a1481db6239ae))
+
+
+## v0.49.0 (2026-12-09)
+
+### Features
+
+- **ship-run**: Accept nested Disposable directories and refuse bad patterns at preflight
+  ([#1627](https://github.com/Gharib89/skills/pull/1627),
+  [`82760c0`](https://github.com/Gharib89/skills/commit/82760c024e9d1a2ebc78c0fb894b665000a3af5d))
+
+
 ## v0.48.0 (2026-12-09)
 
 ### Features

@@ -74,16 +74,19 @@ export function Dialog({
 /**
  * A Dialog's or a form's actions in one row on `surface`, under a hairline (DESIGN.md, ActionBar). The others come
  * first and `primary` last, so the row sets the primary at the end edge in reading direction: the right in
- * English, the left in Arabic.
+ * English, the left in Arabic. With `fill`, the phone's look: the primary takes the row's free width and the bar's
+ * side padding narrows to `space.md`.
  */
 export function ActionBar({
   primary,
   children,
   testID,
+  fill,
 }: {
   primary: ReactNode;
   children?: ReactNode;
   testID?: string;
+  fill?: boolean;
 }) {
   const { colors, space, control } = useTheme();
   return (
@@ -96,14 +99,14 @@ export function ActionBar({
         alignItems: 'center',
         gap: space.sm,
         paddingVertical: space.md,
-        paddingHorizontal: space.lg,
+        paddingHorizontal: fill ? space.md : space.lg,
         backgroundColor: colors.surface,
         borderTopWidth: control.hairline,
         borderTopColor: colors.border,
       }}
     >
       {children}
-      {primary}
+      {fill ? <View style={{ flex: 1 }}>{primary}</View> : primary}
     </View>
   );
 }
