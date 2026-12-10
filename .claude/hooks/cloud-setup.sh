@@ -32,20 +32,20 @@ set -uo pipefail
 # test passes is skipped; one with no done test always runs, so its command
 # must itself be a fast no-op when there is nothing to do (`uv sync --frozen`).
 # After the command runs the done test must pass.
-# actionlint and gitleaks download a GitHub release (scripts/install-release.sh)
-# only where Go is absent, which a cloud sandbox never is. Those two rows'
-# routes and the postgres row's port done test are this repo's own (#112):
-# keep them on a /setup-harness re-run until Gharib89/skills#1588 lands.
-STEPS='actionlint|[[ " $(actionlint --version 2>&1) " == *[!0-9.]1.7.12[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12; else scripts/install-release.sh actionlint 1.7.12; fi
-gitleaks|[[ " $(gitleaks version 2>&1) $(go version -m "$(command -v gitleaks)" 2>&1) " == *[!0-9.]8.30.1[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else scripts/install-release.sh gitleaks 8.30.1; fi
+# The postgres row's port done test is this repo's own (#112): it reuses a
+# stack already listening on 54322. Keep it on a /setup-harness re-run.
+STEPS='actionlint|v=v1.7.12; [[ " $(actionlint --version 2>&1) " == *[!0-9.]${v#v}[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12; else .claude/hooks/install-release.sh actionlint v1.7.12; fi
+gitleaks|v=v8.30.1; [[ " $(gitleaks version 2>&1) " == *[!0-9.]${v#v}[!0-9.-]* ]] && exit 0; [[ "$(go version -m "$(command -v gitleaks)" 2>&1) " == *gitleaks/v8[[:space:]]v8.30.1[[:space:]]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else .claude/hooks/install-release.sh gitleaks v8.30.1; fi
 zizmor|[[ " $(zizmor --version 2>&1) " == *[!0-9.]1.33.1[!0-9.-]* ]]|uv tool install zizmor==1.33.1
-prek|[[ " $(prek --version 2>&1) " == *[!0-9.]0.5.12[!0-9.-]* ]]|uv tool install prek==0.5.12
+prek|[[ " $(prek --version 2>&1) " == *[!0-9.]0.6.0[!0-9.-]* ]]|uv tool install prek==0.6.0
 deps||scripts/check.sh deps
 prek-hooks||prek install --prepare-hooks --allow-missing-config
 dockerd|docker info|setsid -f dockerd >"${TMPDIR:-/tmp}/dockerd.log" 2>&1 </dev/null; for i in $(seq 60); do docker info >/dev/null 2>&1 && exit 0; sleep 1; done; exit 1
 postgres-image|docker image inspect postgres@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9|docker pull postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
-shellcheck-image|docker image inspect koalaman/shellcheck@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d|docker pull koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
-postgres|: </dev/tcp/127.0.0.1/54322|docker rm -f hub-test-postgres >/dev/null 2>&1; docker run -d --name hub-test-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54322:5432 postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 && for i in $(seq 60); do docker exec hub-test-postgres pg_isready -h 127.0.0.1 -U postgres -q && exit 0; sleep 1; done; exit 1'
+shellcheck-image|docker image inspect koalaman/shellcheck@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149|docker pull koalaman/shellcheck:v0.12.0@sha256:58f379f5dc85dd049c9795f66706745f7cf9c8638f5149f4a5b87c0d42de4149
+hadolint-image|docker image inspect hadolint/hadolint@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d|docker pull hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+postgres|: </dev/tcp/127.0.0.1/54322|docker rm -f hub-test-postgres >/dev/null 2>&1; docker run -d --name hub-test-postgres -e POSTGRES_PASSWORD=postgres -p 127.0.0.1:54322:5432 postgres:17.12@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9 && for i in $(seq 60); do docker exec hub-test-postgres pg_isready -h 127.0.0.1 -U postgres -q && exit 0; sleep 1; done; exit 1
+browsers-e2e|cd e2e && n=0 && for p in $(pnpm exec playwright install --dry-run chromium); do case $p in /*) if [ ! -e "$p/INSTALLATION_COMPLETE" ]; then exit 1; fi; n=1 ;; esac; done; [ $n = 1 ]|cd e2e && v=$(pnpm exec playwright --version) && c=$(docker create mcr.microsoft.com/playwright:v${v##* }-noble) && for p in $(pnpm exec playwright install --dry-run chromium); do case $p in /*) docker cp "$c:/ms-playwright/${p##*/}" "${p%/*}/" || { docker rm "$c"; exit 1; } ;; esac; done && docker rm "$c"'
 # <<< setup-harness configuration
 : "${STEPS=}"
 

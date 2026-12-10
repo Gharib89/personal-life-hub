@@ -12,22 +12,17 @@ import { Text } from './Text';
 /** A caption label over a form control; Field and Select share it so their labels match. */
 export function Labelled({
   label,
-  hidden,
   children,
 }: {
   label: string;
-  /** Draws no label, for a row that shows its own; the control keeps it as its accessible name. */
-  hidden?: boolean;
   children: ReactNode;
 }) {
   const { space } = useTheme();
   return (
     <View style={{ gap: space.xs }}>
-      {hidden ? null : (
-        <Text variant="caption" weight="medium" tone="textMuted">
-          {label}
-        </Text>
-      )}
+      <Text variant="caption" weight="medium" tone="textMuted">
+        {label}
+      </Text>
       {children}
     </View>
   );
@@ -36,19 +31,25 @@ export function Labelled({
 /**
  * A labelled text input. Its look is the kit's, so it takes no `style`. With `multiline` it is the Text box
  * (DESIGN.md): about three lines tall, growing with its text to `control.textAreaMaxHeight` and scrolling past that,
- * with sentence capitals and autocorrect on. `hideLabel` drops the caption in a row that shows its own label (a
- * SettingsRow); the label stays the input's accessible name.
+ * with sentence capitals and autocorrect on.
  */
 export function Field({
   label,
   hideLabel,
   icon,
+  suffix,
   error,
   ...input
 }: {
   label: string;
+  /** Drops the caption where the context already says what the field is; the label stays its accessible name. */
   hideLabel?: boolean;
   icon?: IconName;
+  /**
+   * A muted unit after the input, such as "days" after a number. The input then sizes to its content, with a
+   * 32 px minimum, so the unit follows the number.
+   */
+  suffix?: string;
   /** Shown under the input, announced, and tied to the input as its description. */
   error?: string;
 } & Omit<TextInputProps, 'style'>) {
@@ -57,7 +58,7 @@ export function Field({
   const errorId = useId();
   useAnnounce(error);
   return (
-    <Labelled label={label} hidden={hideLabel}>
+    <Wrap label={label} hideLabel={hideLabel}>
       <View
         style={{
           flexDirection: 'row',
@@ -99,7 +100,9 @@ export function Field({
             input.onBlur?.(e);
           }}
           style={{
-            flex: 1,
+            ...(suffix
+              ? { flexShrink: 1, minWidth: control.suffixInputMinWidth }
+              : { flex: 1 }),
             fontFamily: fontFamily('regular', input.value),
             fontSize: typeScale.body.fontSize,
             color: colors.text,
@@ -123,6 +126,7 @@ export function Field({
             textAlign: 'auto',
           }}
         />
+        {suffix ? <Text tone="textMuted">{suffix}</Text> : null}
       </View>
       {error ? (
         <View
@@ -137,6 +141,24 @@ export function Field({
           </Text>
         </View>
       ) : null}
-    </Labelled>
+    </Wrap>
+  );
+}
+
+/** Field's frame: the caption over the control, or, with `hideLabel`, the control alone. */
+function Wrap({
+  label,
+  hideLabel,
+  children,
+}: {
+  label: string;
+  hideLabel?: boolean;
+  children: ReactNode;
+}) {
+  const { space } = useTheme();
+  return hideLabel ? (
+    <View style={{ gap: space.xs }}>{children}</View>
+  ) : (
+    <Labelled label={label}>{children}</Labelled>
   );
 }

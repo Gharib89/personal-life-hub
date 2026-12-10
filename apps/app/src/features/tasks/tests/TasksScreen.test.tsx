@@ -4,8 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
+import { ToastProvider } from '../../../core/ui';
 import TasksScreen from '../TasksScreen';
 import { render } from '../../../../test-support/render';
+import { setViewportWidth } from '../../../../test-support/viewport';
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -19,8 +21,10 @@ const mount = () =>
   render(
     <SyncProvider>
       <I18nProvider>
-        <Probe />
-        <TasksScreen />
+        <ToastProvider>
+          <Probe />
+          <TasksScreen />
+        </ToastProvider>
       </I18nProvider>
     </SyncProvider>,
   );
@@ -37,6 +41,41 @@ const press = (id: string) =>
   act(async () => {
     byTestId(id)?.click();
   });
+// A button by its visible text, for the ones that carry no testID (the SaveStatus's Try again).
+const pressText = (text: string) =>
+  act(async () => {
+    [...document.querySelectorAll<HTMLElement>('[role="button"]')]
+      .find((el) => el.textContent === text)
+      ?.click();
+  });
+// Whether any element's text is exactly `text`, in the screen or in a Modal.
+const shows = (text: string) =>
+  [
+    ...screen.container.querySelectorAll('*'),
+    ...document.querySelectorAll('*'),
+  ].some((el) => el.textContent === text);
+// Presses Enter in a react-native-web TextInput, which answers with onSubmitEditing.
+const enter = (id: string) =>
+  act(async () => {
+    byTestId(id)?.dispatchEvent(
+      new KeyboardEvent('keydown', {
+        key: 'Enter',
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  });
+
+// Makes every write to a Task fail with "disk full" until the returned spy is restored; other SQL runs as usual.
+function failUpdates() {
+  const execute = db.execute.bind(db);
+  return vi
+    .spyOn(db, 'execute')
+    .mockImplementation(((sql: string, params?: unknown[]) =>
+      sql.startsWith('UPDATE tasks')
+        ? Promise.reject(new Error('disk full'))
+        : execute(sql, params)) as typeof db.execute);
+}
 
 // Types into a react-native-web TextInput the way the browser does, so React's onChange sees it.
 async function typeInto(id: string, value: string) {
@@ -239,7 +278,7 @@ describe('TasksScreen', () => {
     );
 
     await typeInto('subtask-new', 'Draft');
-    await press('subtask-add');
+    await enter('subtask-new');
     await eventually(() =>
       expect(byTestId('subtask-checkbox-Draft')).not.toBeNull(),
     );
@@ -260,32 +299,141 @@ describe('TasksScreen', () => {
     );
   });
 
-  it.each([
-    ['a date the calendar lacks', 'task-editor-due-date', '2026-02-30'],
-    ['an hour past 23', 'task-editor-due-time', '25:00'],
-  ])(
-    'keeps the editor open on %s, so the write API never rejects the save',
-    async (_, field, value) => {
-      await db.execute(
-        "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l1', 'Plan', '2026-12-07', 1)",
-      );
-      await eventually(() => expect(byTestId('task-row-Plan')).not.toBeNull());
-      await press('task-row-Plan');
-      await eventually(() =>
-        expect(byTestId('task-editor-title')).not.toBeNull(),
-      );
+  const openPlan = async () => {
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l1', 'Plan', '2026-12-07', 1)",
+    );
+    await eventually(() => expect(byTestId('task-row-Plan')).not.toBeNull());
+    await press('task-row-Plan');
+    await eventually(() =>
+      expect(byTestId('task-editor-title')).not.toBeNull(),
+    );
+  };
 
-      await typeInto(field, value);
+  it('writes a due date chosen in the date picker', async () => {
+    await openPlan();
+
+    await press('task-editor-due-date');
+    await press('task-editor-due-date-day-2026-12-10');
+    await press('task-editor-due-date-done');
+    await eventually(() =>
+      expect(byTestId('task-editor-due-date')?.getAttribute('aria-label')).toBe(
+        'Due date: Thu 10 Dec',
+      ),
+    );
+    await press('task-editor-save');
+
+    await eventually(async () =>
+      expect(
+        (await db.get<{ due_date: string }>('SELECT due_date FROM tasks'))
+          .due_date,
+      ).toBe('2026-12-10'),
+    );
+  });
+
+  it('shows a repeat interval that is not a whole number from 1 as the Every field error', async () => {
+    await openPlan();
+
+    await press('task-editor-repeat');
+    await press('task-editor-repeat-option-daily');
+    await typeInto('task-editor-interval', '0');
+    await press('task-editor-save');
+
+    await eventually(() =>
+      expect(shows('The repeat interval is a whole number from 1.')).toBe(true),
+    );
+    expect(byTestId('task-editor-title')).not.toBeNull();
+    expect(
+      (await db.get<{ version: number }>('SELECT version FROM tasks')).version,
+    ).toBe(1);
+  });
+
+  it('keeps the editor open when the save fails, saying Not saved, and saves on Try again', async () => {
+    await openPlan();
+    const failing = failUpdates();
+
+    await typeInto('task-editor-title', 'Plan the week');
+    await press('task-editor-save');
+
+    await eventually(() => expect(shows('Not saved')).toBe(true));
+    await eventually(() =>
+      expect(shows("Couldn't save: disk full")).toBe(true),
+    );
+    expect(byTestId('task-editor-title')).not.toBeNull();
+
+    failing.mockRestore();
+    await pressText('Try again');
+    await eventually(() => expect(byTestId('task-editor-title')).toBeNull());
+    expect(
+      (await db.get<{ title: string }>('SELECT title FROM tasks')).title,
+    ).toBe('Plan the week');
+  });
+
+  it("shows a failed save's Toast inside the full-height sheet's Modal, above it", async () => {
+    await openPlan();
+    const failing = failUpdates();
+
+    await press('task-editor-save');
+
+    // The Modal draws in a portal outside the screen, so a Toast from the root's provider would sit under it.
+    const alert = () =>
+      [
+        ...screen.container.querySelectorAll('[role="alert"]'),
+        ...document.querySelectorAll('[role="alert"]'),
+      ][0];
+    await eventually(() => expect(alert()).toBeDefined());
+    expect(screen.container.contains(alert())).toBe(false);
+    failing.mockRestore();
+  });
+
+  it("drops a failed save's Try again once a later Save succeeds", async () => {
+    await setViewportWidth(1024);
+    try {
+      await openPlan();
+      const failing = failUpdates();
+      await typeInto('task-editor-title', 'Plan the week');
       await press('task-editor-save');
       await eventually(() =>
-        expect(byTestId('task-editor-error')).not.toBeNull(),
+        expect(shows("Couldn't save: disk full")).toBe(true),
       );
+
+      failing.mockRestore();
+      await typeInto('task-editor-title', 'Plan the month');
+      await press('task-editor-save');
+      await eventually(() => expect(byTestId('task-editor-title')).toBeNull());
+      // The docked editor's Toast outlives it; its Try again must not write the older draft.
+      expect(shows('Try again')).toBe(true);
+      const writes = vi.spyOn(db, 'execute');
+      // The root provider's Toast is in the screen's container, which pressText does not search.
+      await act(async () => {
+        [...screen.container.querySelectorAll<HTMLElement>('[role="button"]')]
+          .find((el) => el.textContent === 'Try again')
+          ?.click();
+      });
+      await new Promise((done) => setTimeout(done, 50));
       expect(
-        (await db.get<{ version: number }>('SELECT version FROM tasks'))
-          .version,
-      ).toBe(1);
-    },
-  );
+        writes.mock.calls.filter(([sql]) => sql.startsWith('UPDATE tasks')),
+      ).toEqual([]);
+      writes.mockRestore();
+    } finally {
+      await setViewportWidth(0);
+    }
+  });
+
+  it('draws the editor in place, beside the list and outside a Modal, from 1024 px', async () => {
+    await setViewportWidth(1024);
+    try {
+      await openPlan();
+      const panel = screen.container.querySelector('[role="dialog"]');
+      expect(panel?.getAttribute('aria-label')).toBe('Edit Task');
+      expect(panel?.contains(byTestId('task-editor-title'))).toBe(true);
+      expect(document.querySelector('[aria-modal]')).toBeNull();
+      // The list stays beside it, usable.
+      expect(byTestId('task-row-Plan')).not.toBeNull();
+    } finally {
+      await setViewportWidth(0);
+    }
+  });
 
   it('creates a Task List, and moves the selected one earlier', async () => {
     await typeInto('task-list-new', 'Home');

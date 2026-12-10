@@ -7,7 +7,7 @@ This file is the source for the token module and kit in `apps/app/src/core/ui/`.
 ## Principles
 
 - **Reading first.** The dashboard reads like a calm morning page. The greeting and the Modules carry the screen, and actions stay quiet: one primary button per view, with ghost buttons for the rest.
-- **One accent, one highlight.** Blue marks the primary action, the selected state and each Module's icon. Sunshine yellow marks what is happening now: the next prayer, the current time, the add button. Every other surface is blue-white or white, and one navy card per page carries the day's briefing.
+- **One accent, one highlight.** Blue marks the primary action, the selected state and each Module's icon. Sunshine yellow marks what is happening now and the one chosen among its kind: the next prayer, today, the current time, the Default Location, the add button. Buttons, selection and icons stay blue, so yellow stays rare enough to find. Every other surface is blue-white or white, and one navy card per page carries the day's briefing.
 - **Air over density.** Spacing steps are large, and a card never fills edge to edge.
 - **Direction-neutral.** Every component lays out with start/end, never left/right, and works unchanged in Arabic.
 
@@ -15,27 +15,27 @@ This file is the source for the token module and kit in `apps/app/src/core/ui/`.
 
 Light/dark follows the device setting. Every token has a value in both themes.
 
-| Token             | Light     | Dark      | Use                                         |
-| ----------------- | --------- | --------- | ------------------------------------------- |
-| `bg`              | `#f6f9fc` | `#0a1326` | Screen background                           |
-| `surface`         | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets          |
-| `surfaceAlt`      | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges  |
-| `border`          | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers            |
-| `text`            | `#14213d` | `#eaf1fb` | Body and headings                           |
-| `textMuted`       | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates       |
-| `accent`          | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons     |
-| `onAccent`        | `#ffffff` | `#0a1326` | Text and icons on `accent`                  |
-| `accentSoft`      | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge    |
-| `onAccentSoft`    | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`              |
-| `signal`          | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention   |
-| `danger`          | `#b42318` | `#f87171` | Destructive buttons, errors, falling values |
-| `success`         | `#3f6212` | `#a3e635` | Done, rising values                         |
-| `warn`            | `#854d0e` | `#facc15` | Warnings                                    |
-| `highlight`       | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`   |
-| `onHighlight`     | `#14213d` | `#0a1326` | Text and icons on `highlight`               |
-| `inverse`         | `#14213d` | `#1b315a` | The page's navy feature card; the Toast     |
-| `onInverse`       | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                 |
-| `onInverseDanger` | `#ff8a80` | `#f87171` | A Toast's failure icon on `inverse`         |
+| Token             | Light     | Dark      | Use                                                            |
+| ----------------- | --------- | --------- | -------------------------------------------------------------- |
+| `bg`              | `#f6f9fc` | `#0a1326` | Screen background                                              |
+| `surface`         | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets                             |
+| `surfaceAlt`      | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges                     |
+| `border`          | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers                               |
+| `text`            | `#14213d` | `#eaf1fb` | Body and headings                                              |
+| `textMuted`       | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates                          |
+| `accent`          | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons                        |
+| `onAccent`        | `#ffffff` | `#0a1326` | Text and icons on `accent`                                     |
+| `accentSoft`      | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge                       |
+| `onAccentSoft`    | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`                                 |
+| `signal`          | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention                      |
+| `danger`          | `#b42318` | `#f87171` | Destructive buttons, errors, falling values                    |
+| `success`         | `#3f6212` | `#a3e635` | Done, rising values                                            |
+| `warn`            | `#854d0e` | `#facc15` | Warnings                                                       |
+| `highlight`       | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`; the highlight badge |
+| `onHighlight`     | `#14213d` | `#0a1326` | Text and icons on `highlight`                                  |
+| `inverse`         | `#14213d` | `#1b315a` | The page's navy feature card; the Toast                        |
+| `onInverse`       | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                                    |
+| `onInverseDanger` | `#ff8a80` | `#f87171` | A Toast's failure icon on `inverse`                            |
 
 `highlight` is a fill and a colour on `inverse` only: on the light surfaces it falls below 4.5:1 (1.7:1 on `bg`), so amber text there is `signal`. The add button's plus is `onHighlight` (navy), since white on sunshine yellow is 1.8:1.
 
@@ -164,7 +164,8 @@ All components read the tokens through `useTheme`.
     - highlight: `highlight` with `onHighlight`, for Add.
   - Pressed is 0.8 opacity, and hover on web is 0.92.
   - Busy: while the promise its action returns runs, or while the caller marks it busy, the platform spinner in the label's colour takes the icon's place, a screen reader hears it as busy, and further presses do nothing.
-- **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`.
+- **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`. With `hideLabel` the caption is dropped where the context says what the field is, and the label stays its accessible name. A `suffix` is a muted `body` unit after the input, such as "days" after a number: the input then sizes to its content, 32 px at least, so the unit follows the number.
+- **Caption label:** the `caption` 500 `textMuted` label a Text input, Select or picker carries, `space.xs` above its control (`Labelled`). A control with no label of its own, such as Segmented tabs in a form, sits under one.
 - **Text box:** a multi-line text input for longer text, such as a Task's notes: the Text input with `multiline`, in its look with the label above it, with sentence capitals and autocorrect on. It starts 88 px tall (`control.textAreaMinHeight`), about three lines, grows with its text up to 220 px (`control.textAreaMaxHeight`) and scrolls past that, and shrinks again as text is deleted. On the web the browser sizes it to its text (CSS `field-sizing`); a browser without that keeps it 88 px and scrolls. A Field error shows under it as under a Text input.
 - **Quick add:** a one-line field that adds an item when Enter is pressed, such as "Add a Task" above a list. One `surface` box with a 1 px `border`, `radius.md` and the control height, holding the input (its placeholder, such as "Add a Task", is also its accessible name) and a primary "Add" Button with a `plus` icon flush on its end edge, square on its start side and over the box's border. Enter or Add adds the trimmed text, then the field clears and keeps focus for the next item; blank text adds nothing.
 - **Field error:** under the input, an alert icon and the error in `caption` `danger`, and the input's border turns `danger`. The error is announced as it appears, the input is marked invalid, and the error is the input's description to a screen reader (its hint on Android and iOS).
@@ -190,8 +191,9 @@ All components read the tokens through `useTheme`.
   - A `surfaceAlt` track with `radius.md` and 3 px padding.
   - Each tab is 44 px tall; the active tab is `surface` with a hairline shadow and `caption` 600.
   - Inactive tabs are `caption` 500 `textMuted`.
+  - It sizes to its tabs; with `fill` it stretches to its container's width and each tab takes an equal share, as under a form's caption label. An optional `label` names the group for a screen reader.
 - **Badge:** pill-shaped, `caption` 500.
-  - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour).
+  - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour), highlight (`highlight` / `onHighlight`) for the current or chosen one: the next prayer, today in the Prayer month, the Default Location.
 - **Banner:** `radius.md`, `space.md` padding, a 4 px start border, and a leading icon.
   - Info is on `accentSoft` with an `accent` border, its icon and text in `onAccentSoft`.
   - Error is on `surfaceAlt` with a `danger` border and icon, and its text in `text`.
@@ -205,12 +207,15 @@ All components read the tokens through `useTheme`.
   - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.
   - It rises from the bottom on every platform.
   - It ends in a secondary close button, unless its content ends in its own actions (as the Date picker's Cancel and Done), which close it instead.
+- **Editor panel:** a form that edits one item, such as the Task editor: its title and an icon-only Close in a head row, the fields scrolling under it, and an ActionBar with Cancel and the primary Save at its foot.
+  - As a full-height sheet: the Sheet's scrim, width and top corners, rising from `space.lg` below the top of the screen (and its safe area) to the bottom, its foot padded on `surface` for the bottom safe area, with no grab handle. Only Close, Cancel, Save, Escape on the web or the system back closes it; the scrim does not, so a stray tap never drops a draft.
+  - As a side panel: from 1024 px on a screen with a list beside it, the panel sits in the screen at the Sheet's width and full height, with a 1 px `border` hairline on its start edge and no scrim, so the list stays usable.
 - **Dialog:** a decision the User has to answer, such as a confirmation.
   - A 45 % black scrim and, centred on it with `space.md` clear of the screen's edges, a `surface` panel at most 560 px wide, with a 1 px `border`, `radius.lg` and card elevation.
   - The title in `title`, then the body, with `space.lg` padding and `space.md` gaps, then its ActionBar.
   - Only an action, Escape on the web or the system back closes it; the scrim does not, so a stray tap never answers the question.
   - On the web focus moves to its first control as it opens, stays inside it, and returns to the control that opened it when it closes.
-- **ActionBar:** a row of actions along the foot of a Dialog or a form, on `surface` under a 1 px `border` hairline, with `space.md` by `space.lg` padding and `space.sm` gaps. The other actions come first and the primary last, at the end edge in reading direction: on the right in English and on the left in Arabic.
+- **ActionBar:** a row of actions along the foot of a Dialog or a form, on `surface` under a 1 px `border` hairline, with `space.md` by `space.lg` padding and `space.sm` gaps. The other actions come first and the primary last, at the end edge in reading direction: on the right in English and on the left in Arabic. A form on a phone uses the `fill` look: the primary takes the row's free width and the side padding narrows to `space.md`.
 - **SettingsLayout:** settings split into sections.
   - From 1024 px a 280 px list of the sections sits beside the chosen section's page, which is at most 640 px wide, `space.lg` apart. Each section in the list is an icon in `textMuted` and its label in `text`, 44 px tall with `radius.md` corners, 2 px apart; the chosen one is `onAccentSoft` on `accentSoft`. Pressed is 0.8 opacity, and hover on web is 0.92, as on a Button. With none chosen the first one's page shows.
   - Below 1024 px the list shows alone, as list rows in a card with each section's summary under its label and a chevron. Choosing one shows its page alone, and the screen's back returns to the list.
@@ -224,7 +229,7 @@ All components read the tokens through `useTheme`.
   - A leading alert icon in `onInverseDanger`, and an optional action on its end in `body` 500 `highlight`, which also closes it. Its focus outline is `onInverse`.
   - Short lasts 4 s and long 8 s; without a length it is long with an action and short without one. The countdown pauses while the pointer is over it or its action has keyboard focus, and resumes with the time it had left.
   - It slides 12 px down and fades in over 250 ms; with reduced motion it appears in place.
-  - The app mounts its provider once, in the root layout, and a screen shows one through `useToast`.
+  - The app mounts its provider once, in the root layout, and a screen shows one through `useToast`. A Modal covers it, so a Modal that shows Toasts wraps its content in a `ToastLayer`, where the Toast then draws, still one at a time. A Toast showing when that Modal closes closes with it.
 - **Save status:** beside a setting that saves as it changes, in `caption` 500 with a leading icon.
   - Saved: a check and "Saved" in `success`.
   - Not saved: an alert icon and "Not saved" in `danger`, then a ghost "Try again" button, busy while the retry runs.

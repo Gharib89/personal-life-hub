@@ -254,7 +254,10 @@ describe('RatesModule', () => {
     await seedTwoDays();
     await eventually(() => expect(byTestId('rates-currency')).not.toBeNull());
     // The field keeps the code, so it fits beside the amount; the list names each currency.
-    expect(byTestId('rates-currency')?.textContent).toBe('USD');
+    // Until the preferences row loads, the base is USD and the field shows the first other currency.
+    await eventually(() =>
+      expect(byTestId('rates-currency')?.textContent).toBe('USD'),
+    );
     await press('rates-currency');
     expect(byTestId('rates-currency-option-EGP')?.textContent).toBe(
       'Egyptian pound (EGP)',

@@ -10,6 +10,7 @@ import {
   Screen,
   Text,
   message,
+  useGridColumns,
   useTheme,
 } from '../../core/ui';
 import { TaskEditor } from './components/TaskEditor';
@@ -22,12 +23,14 @@ type ViewKey = (typeof VIEWS)[number];
 
 /**
  * The Tasks screen: a view switcher (Today, Overdue, Completed, and one chip per Task List), quick add, the
- * selected view's Tasks, Task List controls, and the Task editor.
+ * selected view's Tasks, Task List controls, and the Task editor, which from 1024 px is a side panel beside the
+ * list and below that a sheet.
  */
 export default function TasksScreen() {
   const tasks = useTasks();
   const { t } = useI18n();
   const { space } = useTheme();
+  const docked = useGridColumns() === 4;
   // A view's key, or the id of the Task List selected.
   const [selected, setView] = useState<string>('today');
   const [title, setTitle] = useState('');
@@ -66,7 +69,7 @@ export default function TasksScreen() {
     setTitle('');
   };
 
-  return (
+  const screen = (
     <Screen>
       <Text variant="title">{t('module.tasks')}</Text>
       <Row>
@@ -145,14 +148,24 @@ export default function TasksScreen() {
           />
         ))
       )}
-      {editedTask ? (
-        <TaskEditor
-          key={editedTask.id}
-          tasks={tasks}
-          task={editedTask}
-          onClose={() => setEditing(undefined)}
-        />
-      ) : null}
     </Screen>
+  );
+  const editor = editedTask ? (
+    <TaskEditor
+      key={editedTask.id}
+      tasks={tasks}
+      task={editedTask}
+      docked={docked}
+      onClose={() => setEditing(undefined)}
+    />
+  ) : null;
+
+  // Docked, the editor sits beside the screen so the list stays usable; otherwise it is a sheet over it. The row
+  // is there either way, so crossing 1024 px does not remount the screen and lose a draft in it.
+  return (
+    <View style={{ flex: 1, flexDirection: 'row' }}>
+      <View style={{ flex: 1 }}>{screen}</View>
+      {editor}
+    </View>
   );
 }
