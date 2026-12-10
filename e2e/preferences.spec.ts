@@ -175,7 +175,9 @@ test.describe('Preferences pages', () => {
     });
     await page.getByTestId('hijri').click();
     await expect(page.getByTestId('hijri-adjustment')).toBeVisible();
-    await expect(page.getByText('Saved')).toBeVisible();
+    await expect(
+      page.getByTestId('row-hijri').getByText('Saved', { exact: true }),
+    ).toBeVisible();
   }
 
   for (const scheme of ['light', 'dark'] as const) {
