@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, Modal, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import {
   Select,
   Text,
   TimePicker,
+  ToastProvider,
   message,
   useDirProps,
   useGridColumns,
@@ -53,15 +54,24 @@ const UNIT_KEY = {
  * It is a full-height sheet over a scrim, or, with `docked`, a side panel drawn in place for the Tasks screen to
  * lay beside its list. With `create` instead of `task` it is the editor for a new Task, starting in that Task List
  * (the Default one, which may not have arrived yet) and due that day; Save creates it, and Subtasks wait until it
- * exists. It needs the `ToastProvider` the root layout mounts.
+ * exists. Docked, its Toasts use the `ToastProvider` the root layout mounts; the full-height sheet brings its own,
+ * since a Modal covers the root's.
  */
-export function TaskEditor({
-  tasks,
-  task,
-  create,
-  docked,
-  onClose,
-}: {
+export function TaskEditor(props: TaskEditorProps) {
+  const { t } = useI18n();
+  const heading = t(props.task ? 'tasks.editTask' : 'tasks.newTask');
+  return props.docked ? (
+    <SidePanel title={heading}>
+      <EditorPanel {...props} />
+    </SidePanel>
+  ) : (
+    <FullSheet title={heading} onClose={props.onClose}>
+      <EditorPanel {...props} />
+    </FullSheet>
+  );
+}
+
+type TaskEditorProps = {
   tasks: Tasks;
   /** Draws the editor as a side panel in place, not in a Modal. Without it, a full-height sheet. */
   docked?: boolean;
@@ -73,7 +83,15 @@ export function TaskEditor({
       /** A new Task's starting Task List and due date. */
       create: { listId?: string; dueDate: string };
     }
-)) {
+);
+
+function EditorPanel({
+  tasks,
+  task,
+  create,
+  docked,
+  onClose,
+}: TaskEditorProps) {
   const { t, format } = useI18n();
   const { space } = useTheme();
   const toast = useToast();
@@ -120,17 +138,31 @@ export function TaskEditor({
     setSubtask('');
   };
 
+  // Each Save takes the next turn; a later Save or closing the editor ends it, so a docked editor's Toast, which
+  // outlives it, cannot retry an older draft over a newer one or create a new Task twice.
+  const turn = useRef(0);
+  useEffect(
+    () => () => {
+      turn.current += 1;
+    },
+    [],
+  );
+
   // Runs one Save's writes and closes; a failure is a Toast and Not saved, and Try again in either runs it again.
   const commit = async (write: () => Promise<void>): Promise<void> => {
+    const mine = ++turn.current;
     try {
       await write();
     } catch (err: unknown) {
+      if (mine !== turn.current) return;
       setFailedSave(() => () => commit(write));
       toast.show({
         message: t('tasks.saveFailed', { reason: message(err) }),
         action: {
           label: t('feedback.tryAgain'),
-          onPress: () => void commit(write),
+          onPress: () => {
+            if (mine === turn.current) void commit(write);
+          },
         },
       });
       return;
@@ -174,7 +206,7 @@ export function TaskEditor({
       ? undefined
       : t(UNIT_KEY[freq][interval.trim() === '1' ? 0 : 1]);
 
-  const panel = (
+  return (
     <>
       <View
         style={{
@@ -352,14 +384,6 @@ export function TaskEditor({
       </SafeAreaFoot>
     </>
   );
-
-  return docked ? (
-    <SidePanel title={heading}>{panel}</SidePanel>
-  ) : (
-    <FullSheet title={heading} onClose={onClose}>
-      {panel}
-    </FullSheet>
-  );
 }
 
 /** Two equal columns; an empty second one keeps the first from stretching across the row. */
@@ -464,32 +488,35 @@ function FullSheet({
       aria-label={title}
       onRequestClose={onClose}
     >
-      <KeyboardAvoidingView
-        {...dirProps}
-        behavior="padding"
-        style={{
-          flex: 1,
-          alignItems: 'center',
-          paddingTop: top + space.lg,
-          backgroundColor: scrim,
-        }}
-      >
-        <View
-          role="dialog"
-          aria-label={title}
-          style={{
-            flex: 1,
-            width: '100%',
-            maxWidth: control.sheetMaxWidth,
-            backgroundColor: colors.surface,
-            borderTopStartRadius: corner,
-            borderTopEndRadius: corner,
-            overflow: 'hidden',
-          }}
-        >
-          {children}
-        </View>
-      </KeyboardAvoidingView>
+      <View {...dirProps} style={{ flex: 1 }}>
+        <ToastProvider>
+          <KeyboardAvoidingView
+            behavior="padding"
+            style={{
+              flex: 1,
+              alignItems: 'center',
+              paddingTop: top + space.lg,
+              backgroundColor: scrim,
+            }}
+          >
+            <View
+              role="dialog"
+              aria-label={title}
+              style={{
+                flex: 1,
+                width: '100%',
+                maxWidth: control.sheetMaxWidth,
+                backgroundColor: colors.surface,
+                borderTopStartRadius: corner,
+                borderTopEndRadius: corner,
+                overflow: 'hidden',
+              }}
+            >
+              {children}
+            </View>
+          </KeyboardAvoidingView>
+        </ToastProvider>
+      </View>
     </Modal>
   );
 }

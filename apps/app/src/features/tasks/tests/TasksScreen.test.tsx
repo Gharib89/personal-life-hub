@@ -364,6 +364,69 @@ describe('TasksScreen', () => {
     ).toBe('Plan the week');
   });
 
+  it("shows a failed save's Toast inside the full-height sheet's Modal, above it", async () => {
+    await openPlan();
+    const execute = db.execute.bind(db);
+    const failing = vi
+      .spyOn(db, 'execute')
+      .mockImplementation(((sql: string, params?: unknown[]) =>
+        sql.startsWith('UPDATE tasks')
+          ? Promise.reject(new Error('disk full'))
+          : execute(sql, params)) as typeof db.execute);
+
+    await press('task-editor-save');
+
+    // The Modal draws in a portal outside the screen, so a Toast from the root's provider would sit under it.
+    const alert = () =>
+      [
+        ...screen.container.querySelectorAll('[role="alert"]'),
+        ...document.querySelectorAll('[role="alert"]'),
+      ][0];
+    await eventually(() => expect(alert()).toBeDefined());
+    expect(screen.container.contains(alert())).toBe(false);
+    failing.mockRestore();
+  });
+
+  it("drops a failed save's Try again once a later Save succeeds", async () => {
+    await setViewportWidth(1024);
+    try {
+      await openPlan();
+      const execute = db.execute.bind(db);
+      const failing = vi
+        .spyOn(db, 'execute')
+        .mockImplementation(((sql: string, params?: unknown[]) =>
+          sql.startsWith('UPDATE tasks')
+            ? Promise.reject(new Error('disk full'))
+            : execute(sql, params)) as typeof db.execute);
+      await typeInto('task-editor-title', 'Plan the week');
+      await press('task-editor-save');
+      await eventually(() =>
+        expect(shows("Couldn't save: disk full")).toBe(true),
+      );
+
+      failing.mockRestore();
+      await typeInto('task-editor-title', 'Plan the month');
+      await press('task-editor-save');
+      await eventually(() => expect(byTestId('task-editor-title')).toBeNull());
+      // The docked editor's Toast outlives it; its Try again must not write the older draft.
+      expect(shows('Try again')).toBe(true);
+      const writes = vi.spyOn(db, 'execute');
+      // The root provider's Toast is in the screen's container, which pressText does not search.
+      await act(async () => {
+        [...screen.container.querySelectorAll<HTMLElement>('[role="button"]')]
+          .find((el) => el.textContent === 'Try again')
+          ?.click();
+      });
+      await new Promise((done) => setTimeout(done, 50));
+      expect(
+        writes.mock.calls.filter(([sql]) => sql.startsWith('UPDATE tasks')),
+      ).toEqual([]);
+      writes.mockRestore();
+    } finally {
+      await setViewportWidth(0);
+    }
+  });
+
   it('draws the editor in place, beside the list and outside a Modal, from 1024 px', async () => {
     await setViewportWidth(1024);
     try {
