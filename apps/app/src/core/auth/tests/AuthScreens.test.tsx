@@ -6,6 +6,7 @@ import { render } from '../../../../test-support/render';
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { useDatabase } from '../../sync';
 import { SyncProvider } from '../../sync/SyncProvider';
+import { ToastProvider } from '../../ui';
 import { SignInScreen, SignUpScreen } from '../AuthScreens';
 
 // A Link needs a navigator around it; the screens' own text is what is under test.
@@ -28,7 +29,7 @@ async function renderInArabic(auth: ReactNode): Promise<HTMLElement> {
     <SyncProvider>
       <I18nProvider>
         <Probe />
-        {auth}
+        <ToastProvider>{auth}</ToastProvider>
       </I18nProvider>
     </SyncProvider>,
   );

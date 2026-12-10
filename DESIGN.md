@@ -118,9 +118,10 @@ All components read the tokens through `useTheme`.
 - **Top bar:**
   - On `surface` with a bottom hairline `border`.
   - It holds the wordmark: the mark plus "Morrow", and in Arabic "مورو" with "Morrow" under it in `caption` `textMuted`.
-  - From 768 px the four Destinations follow as links (icon and label), the active one in `accent` text on `accentSoft`, then the search field ("Search Events, Tasks and Notes", flexible, capped width).
-  - Below 768 px there are no links and the search field is an icon button.
-  - The bell and settings icon buttons sit at the end. Search and the bell do nothing yet; settings opens Preferences.
+  - From 768 px the four Destinations follow as links (icon and label), the active one in `accent` text on `accentSoft`.
+  - From 1024 px search is a field ("Search Events, Tasks and Notes", flexible, capped width); below it, a tablet included, search is an icon button. Below 768 px there are no links.
+  - The settings icon button sits at the end, and there is no bell. Search does nothing yet; settings opens Preferences.
+  - Its content lines up with the content column, at most `grid.maxContentWidth` wide and centred.
 - **Navigation:**
   - Below 768 px a bottom tab bar holds Home, Calendar, Tasks and Notes on every platform: each an icon over a `caption` label, active in `accent` and bold, on `surface` with a top hairline `border`, padded for the bottom safe area.
   - From 768 px the same Destinations are the top bar's links.
@@ -133,6 +134,11 @@ All components read the tokens through `useTheme`.
   - Below 768 px Add floats at the bottom end above the tab bar; Arrange keeps its label.
   - In Arrange mode Add hides, in the header and as the floating button.
 - **Menu:** a popover anchored under its trigger and aligned to the trigger's end edge, on `surface` with a 1 px `border`, `radius.md` and card elevation. A transparent scrim behind it closes it. Its rows are at least 44 px tall: an optional `accent` icon and a `body` label, in `danger` for a destructive choice, dimmed when disabled, pressed and hovered like a Button, with a hairline `border` between groups.
+- **Sign-in and sign-up:** a form-width card (as a Card) centred on `bg`: the wordmark, the title ("Sign in" or "Create account") over a `textMuted` lead line, Email and Password, a full-width primary button reading the title, then a ghost link to the other form at the start.
+  - An empty field shows its field error and sends nothing; a rejected request shows a Toast.
+  - While it sends, the button is busy and reads "Signing in…" or "Creating account…", and the fields and the link are locked.
+  - There is no guest path until the **Guest** path is designed.
+- **Placeholder Destination:** a Destination whose feature is not built yet (today the Calendar) shows its title with a "Coming soon" badge on the title's centre line, today's date in `caption` `textMuted`, and an empty state naming what will show there.
 - **Preferences header:** a back arrow (a ghost icon button that mirrors in Arabic) and the title. There is no top bar: Preferences opens over the whole shell, and Back returns to the tab it came from.
 - **Greeting header:**
   - The date in `textMuted`, gregorian · hijri.

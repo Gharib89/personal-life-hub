@@ -5,10 +5,21 @@ export const en = {
   'auth.email': 'Email',
   'auth.password': 'Password',
   'auth.signIn': 'Sign in',
-  'auth.signUp': 'Sign up',
+  'auth.signUp': 'Create account',
+  'auth.signingIn': 'Signing in…',
+  'auth.signingUp': 'Creating account…',
+  'auth.signInLead':
+    'Your calendar, tasks, notes, weather, prayer times and rates in one place.',
+  'auth.signUpLead':
+    'One account keeps your day the same on your phone and on the web.',
+  'auth.emailRequired': 'Enter your email',
+  'auth.passwordRequired': 'Enter your password',
+  'auth.wrongCredentials':
+    'the email or the password is wrong. Check both and try again.',
   'auth.toSignIn': 'Have an account? Sign in',
   'auth.toSignUp': 'New here? Create an account',
-  // A failure's {reason} is the system's own text, shown as it came.
+  // A failure's {reason} is the system's own text, shown as it came, except a wrong email or password, which
+  // reads auth.wrongCredentials.
   'auth.signInFailed': "Couldn't sign in: {reason}",
   'auth.signUpFailed': "Couldn't create the account: {reason}",
   'preferences.title': 'Preferences',
@@ -35,9 +46,9 @@ export const en = {
   'preferences.aiFailed': "Couldn't change AI assistance: {reason}",
   'shell.brand': 'Morrow',
   'shell.search': 'Search Events, Tasks and Notes',
-  'shell.notifications': 'Notifications',
-  'shell.emptyTitle': 'Nothing here yet',
-  'shell.emptyBody': 'This screen is on its way.',
+  'shell.calendarEmptyTitle': 'Calendar is on its way',
+  'shell.calendarEmptyBody':
+    'Your Events will show here. Until then, Home shows what is next today.',
   'dashboard.title': 'Home',
   'dashboard.morning': 'Good morning',
   'dashboard.afternoon': 'Good afternoon',

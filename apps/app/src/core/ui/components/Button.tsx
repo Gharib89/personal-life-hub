@@ -49,7 +49,7 @@ export function Button({
   onPress: () => void | Promise<unknown>;
   kind?: ButtonKind;
   icon?: IconName;
-  /** Shows only `icon`, for a header's settings or bell button (DESIGN.md, Top bar). */
+  /** Shows only `icon`, for a header's settings or search button (DESIGN.md, Top bar). */
   iconOnly?: boolean;
   /** What a screen reader reads when it should differ from a shortened `title`, such as All for All Tasks. */
   accessibilityLabel?: string;

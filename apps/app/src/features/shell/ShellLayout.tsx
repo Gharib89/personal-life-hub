@@ -20,7 +20,8 @@ export default function ShellLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
-  const compact = useGridColumns() === 1;
+  const columns = useGridColumns();
+  const compact = columns === 1;
   const { enabled } = useDashboard();
   const { onboarding } = useSessionState();
 
@@ -52,9 +53,8 @@ export default function ShellLayout() {
         links={items}
         active={active}
         onNavigate={go}
-        compact={compact}
+        columns={columns}
         searchLabel={t('shell.search')}
-        bellLabel={t('shell.notifications')}
         settingsLabel={t('preferences.title')}
         onSettings={() => router.push('/preferences')}
       />
