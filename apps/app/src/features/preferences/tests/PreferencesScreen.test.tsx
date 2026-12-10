@@ -283,6 +283,31 @@ describe('PreferencesScreen saves each change as it is made', () => {
     await eventually(() => expect(status('row-display-name')).toBe('Saved'));
   });
 
+  // #90: a save that wrote every field from the draft sent back the time zone as it was at the first keystroke,
+  // undoing the other device's change.
+  it("uploads only the edited field, keeping another device's change that landed meanwhile", async () => {
+    await typeInto(input('display-name'), 'Alice');
+    await changeRow(
+      "UPDATE preferences SET time_zone = 'Asia/Tokyo', version = 2",
+    );
+    // That change came down from the server: nothing of it is queued for upload.
+    for (
+      let tx = await db.getNextCrudTransaction();
+      tx;
+      tx = await db.getNextCrudTransaction()
+    )
+      await tx.complete();
+
+    await leave(input('display-name'));
+
+    await eventually(async () => expect(await column('version')).toBe(3));
+    const tx = await db.getNextCrudTransaction();
+    expect(tx?.crud.map((e) => e.opData)).toEqual([
+      { display_name: 'Alice', version: 3 },
+    ]);
+    expect(await column('time_zone')).toBe('Asia/Tokyo');
+  });
+
   it('shows a failed save in a Toast and as Not saved beside the value, until Try again saves it', async () => {
     const write = failWrites(new Error('disk full'));
     await typeInto(input('display-name'), 'Alice');
