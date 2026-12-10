@@ -48,6 +48,7 @@ describe('translations', () => {
       ['rates.value', '{value} {base}'],
       ['rates.currencyOption', '{name} ({code})'],
       ['rates.resultOf', '{amount} {code} ='],
+      ['prayer.timeLabel', '{prayer} {time}'],
       ['language.en', 'English'],
     ]);
   });

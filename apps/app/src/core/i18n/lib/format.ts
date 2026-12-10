@@ -28,10 +28,29 @@ export type Format = {
   weekdayShort(day: number): string;
   /** A calendar day given as YYYY-MM-DD, short, such as Wed 9 Dec. */
   dayShort(isoDate: string): string;
+  /** A calendar day given as YYYY-MM-DD, as a row of a month's table names it: the short weekday and the day, such as Tue 1. */
+  weekdayDay(isoDate: string): string;
   /** The month and year of a calendar day given as YYYY-MM-DD, such as December 2026. */
   monthYear(isoDate: string): string;
   /** A time of day given as 24-hour HH:MM, in the language's digits. */
   clock(hhmm: string): string;
+  /**
+   * The 24-hour HH:MM wall time of `instant` in `timeZone`, in the language's digits: the zone is the caller's,
+   * not the User's, as a prayer time reads on the Default Location's clock. A zone the runtime does not know
+   * reads as UTC.
+   */
+  clockAt(instant: Date, timeZone: string): string;
+  /**
+   * The day and month of the Umm al-Qura date of a calendar day given as YYYY-MM-DD, such as 21 Jumada II,
+   * moved by the Hijri Adjustment, whether or not hijri display is on.
+   */
+  hijriDay(isoDate: string): string;
+  /**
+   * The Umm al-Qura months, with the year, that the gregorian days from `firstIso` to `lastIso` (YYYY-MM-DD)
+   * fall in, moved by the Hijri Adjustment: Jumada II – Rajab 1448, one month alone as Rajab 1448, and each
+   * month with its own year across a hijri year end.
+   */
+  hijriSpan(firstIso: string, lastIso: string): string;
   /** The User's calendar day `instant` falls on, in their zone, as YYYY-MM-DD. */
   isoDay(instant: Date): string;
   /** A currency's name, such as US dollar, from its ISO 4217 code; the code itself where the runtime has no name. */
@@ -155,6 +174,37 @@ export function localeFormat(settings: LocaleSettings): Format {
     const [year, mon, day] = isoDate.split('-').map(Number);
     return Date.UTC(year, mon - 1, day, 12);
   };
+  // One formatter per zone: a month of prayer times asks for hundreds of times on one zone.
+  const wallClocks = new Map<string, Intl.DateTimeFormat>();
+  const wallClock = (zone: string) => {
+    const known = knownZone(zone);
+    let formatter = wallClocks.get(known);
+    if (!formatter) {
+      formatter = new Intl.DateTimeFormat('en-u-nu-latn', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+        timeZone: known,
+      });
+      wallClocks.set(known, formatter);
+    }
+    return formatter;
+  };
+  const hijriParts = new Intl.DateTimeFormat(tag.hijri, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+  // The hijri date's parts, moved by the adjustment in whole days and converted at noon UTC, as `hijriDay` above.
+  const hijriOf = (isoDate: string) => {
+    const parts = hijriParts.formatToParts(
+      utcNoon(isoDate) + settings.hijriAdjustment * 86_400_000,
+    );
+    const part = (type: string) =>
+      parts.find((p) => p.type === type)?.value ?? '';
+    return { day: part('day'), month: part('month'), year: part('year') };
+  };
   return {
     date: (instant) =>
       settings.hijri
@@ -178,12 +228,40 @@ export function localeFormat(settings: LocaleSettings): Format {
         parts.find((p) => p.type === type)?.value ?? '';
       return `${part('weekday')} ${part('day')} ${part('month')}`;
     },
+    weekdayDay: (isoDate) => {
+      const parts = shortDay.formatToParts(utcNoon(isoDate));
+      const part = (type: string) =>
+        parts.find((p) => p.type === type)?.value ?? '';
+      return `${part('weekday')} ${part('day')}`;
+    },
     monthYear: (isoDate) => month.format(utcNoon(isoDate)),
     clock: (hhmm) =>
       hhmm
         .split(':')
         .map((n) => twoDigits.format(Number(n)))
         .join(':'),
+    // Some ICU builds write midnight as 24 even under h23, as `hour` guards.
+    clockAt: (instant, zone) => {
+      const parts = wallClock(zone).formatToParts(instant);
+      const part = (type: string) =>
+        parts.find((p) => p.type === type)?.value ?? '0';
+      return [Number(part('hour')) % 24, Number(part('minute'))]
+        .map((n) => twoDigits.format(n))
+        .join(':');
+    },
+    hijriDay: (isoDate) => {
+      const { day, month } = hijriOf(isoDate);
+      return `${day} ${month}`;
+    },
+    hijriSpan: (firstIso, lastIso) => {
+      const first = hijriOf(firstIso);
+      const last = hijriOf(lastIso);
+      if (first.month === last.month && first.year === last.year)
+        return `${first.month} ${first.year}`;
+      return first.year === last.year
+        ? `${first.month} – ${last.month} ${last.year}`
+        : `${first.month} ${first.year} – ${last.month} ${last.year}`;
+    },
     isoDay: (instant) => localDay(timeZone, instant),
     currency: (code) => currencyName(tag.plain, code),
   };

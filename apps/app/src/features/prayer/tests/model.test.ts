@@ -165,7 +165,7 @@ describe('prayer times against AlAdhan', () => {
       const day = prayerDay(at, date, 0);
       expect(day.method).toBe(method);
       ORDER.forEach((prayer, i) => {
-        const ours = minutes(wall(day.times[prayer], at.time_zone));
+        const ours = minutes(wall(day.times[prayer], at.time_zone ?? 'UTC'));
         const theirs = minutes(times[i]) + (offsets?.[prayer] ?? 0);
         expect(Math.abs(ours - theirs), prayer).toBeLessThanOrEqual(2);
       });

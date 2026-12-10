@@ -19,6 +19,7 @@ const GLYPHS = {
   grid: 'grid',
   home: 'home',
   inbox: 'inbox',
+  info: 'info',
   locate: 'navigation',
   money: 'dollar-sign',
   more: 'more-horizontal',

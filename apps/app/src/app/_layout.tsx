@@ -26,6 +26,7 @@ export default function RootLayout() {
                       <Stack.Screen name="(shell)" />
                       <Stack.Screen name="preferences" />
                       <Stack.Screen name="locations" />
+                      <Stack.Screen name="prayer" />
                       <Stack.Screen name="onboarding" />
                     </Stack.Protected>
                     {/* The kit page, signed in or out; a production build redirects /kit to the first screen. */}

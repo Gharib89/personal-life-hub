@@ -23,6 +23,7 @@ import {
   useTheme,
 } from '../../../core/ui';
 import { SetLocationCard } from '../../locations';
+import { PrayerTimesModule, PrayerTimesModuleHead } from '../../prayer';
 import { RatesModule } from '../../rates';
 import { TasksModule, TasksModuleHead } from '../../tasks';
 import {
@@ -42,12 +43,14 @@ type Drag = { x: number; y: number };
 
 // Each Module's body, from its feature's entry point; a Module missing here shows the placeholder.
 const BODIES: Partial<Record<ModuleKey, ComponentType>> = {
+  prayer_times: PrayerTimesModule,
   rates: RatesModule,
   tasks: TasksModule,
 };
 
 // What a Module shows in its head beside its title, outside Arrange mode.
 const HEADS: Partial<Record<ModuleKey, ComponentType>> = {
+  prayer_times: PrayerTimesModuleHead,
   tasks: TasksModuleHead,
 };
 

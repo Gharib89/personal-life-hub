@@ -1,0 +1,113 @@
+import { View } from 'react-native';
+import { useI18n } from '../../../core/i18n';
+import { Badge, Card, Text, useTheme } from '../../../core/ui';
+import { useCountdown } from '../hooks/useCountdown';
+import { DAY_TIMES } from '../model';
+import type { NextPrayer } from '../model';
+
+/** The page's one dark card: the next prayer's name and time, large, and how long until it. */
+export function NextPrayerCard({
+  next,
+  now,
+  zone,
+  compact,
+}: {
+  next: NextPrayer;
+  now: Date;
+  zone: string;
+  /** A phone's card writes in the title style, a wide screen's in the display style. */
+  compact: boolean;
+}) {
+  const { t, format } = useI18n();
+  const { space } = useTheme();
+  const until = useCountdown(next, now);
+  const variant = compact ? 'title' : 'display';
+  return (
+    <Card
+      testID="prayer-next-card"
+      tone="inverse"
+      title={t('prayer.next')}
+      icon="clock"
+    >
+      <View style={{ gap: space.xs }}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'baseline',
+            flexWrap: 'wrap',
+            gap: space.sm,
+          }}
+        >
+          <Text testID="prayer-next-name" variant={variant} tone="onInverse">
+            {until?.name ?? ''}
+          </Text>
+          <Text testID="prayer-next-time" variant={variant} tone="onInverse">
+            {format.clockAt(next.at, zone)}
+          </Text>
+        </View>
+        <Text testID="prayer-next-in" tone="onInverse">
+          {until?.until ?? ''}
+        </Text>
+      </View>
+    </Card>
+  );
+}
+
+/**
+ * The day's six times in order, Sunrise included: a time that has passed, and Sunrise, muted; the next prayer
+ * in medium weight with a Next badge. Tomorrow's Fajr, after Isha, is not on today's list, so none is next.
+ */
+export function TodayRows({
+  next,
+  now,
+  zone,
+}: {
+  next: NextPrayer;
+  now: Date;
+  zone: string;
+}) {
+  const { t, format } = useI18n();
+  const { space } = useTheme();
+  return (
+    <View testID="prayer-today-rows">
+      {DAY_TIMES.map((p) => {
+        const at = next.today.times[p];
+        const isNext = !next.tomorrow && p === next.prayer;
+        const muted = p === 'sunrise' || at <= now;
+        return (
+          <View
+            key={p}
+            testID={`prayer-row-${p}`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.sm,
+              paddingVertical: space.xs,
+            }}
+          >
+            <Text
+              weight={isNext ? 'medium' : 'regular'}
+              tone={muted && !isNext ? 'textMuted' : 'text'}
+              style={{ flex: 1 }}
+            >
+              {t(`prayer.${p}`)}
+            </Text>
+            {isNext ? (
+              <Badge
+                testID="prayer-next-badge"
+                tone="accent"
+                label={t('prayer.nextBadge')}
+              />
+            ) : null}
+            <Text
+              weight={isNext ? 'medium' : 'regular'}
+              tone={muted && !isNext ? 'textMuted' : 'text'}
+            >
+              {format.clockAt(at, zone)}
+            </Text>
+          </View>
+        );
+      })}
+    </View>
+  );
+}

@@ -1,0 +1,245 @@
+import { View } from 'react-native';
+import { useI18n } from '../../../core/i18n';
+import { Button, Text, useTheme } from '../../../core/ui';
+import { DAY_TIMES } from '../model';
+import type { Prayer, PrayerDay } from '../model';
+
+/** The month and its hijri span, with the buttons that move through months and back to today's. */
+export function MonthNav({
+  days,
+  onPrevious,
+  onNext,
+  onToday,
+  centered,
+}: {
+  days: PrayerDay[];
+  onPrevious: () => void;
+  onNext: () => void;
+  onToday: () => void;
+  /** A phone centres the month between the arrows and leaves Today to the tabs. */
+  centered?: boolean;
+}) {
+  const { t, format } = useI18n();
+  const { space } = useTheme();
+  const first = days[0]?.date ?? '';
+  const last = days[days.length - 1]?.date ?? '';
+  const heading = (
+    <View
+      style={{
+        flex: centered ? 1 : undefined,
+        alignItems: centered ? 'center' : 'flex-start',
+      }}
+    >
+      <Text testID="prayer-month-title" variant="heading">
+        {first ? format.monthYear(first) : ''}
+      </Text>
+      <Text testID="prayer-month-hijri" variant="caption" tone="textMuted">
+        {first ? format.hijriSpan(first, last) : ''}
+      </Text>
+    </View>
+  );
+  const previous = (
+    <Button
+      kind="ghost"
+      icon="back"
+      iconOnly
+      title={t('prayer.previousMonth')}
+      onPress={onPrevious}
+      testID="prayer-month-previous"
+    />
+  );
+  const next = (
+    <Button
+      kind="ghost"
+      icon="chevron"
+      iconOnly
+      title={t('prayer.nextMonth')}
+      onPress={onNext}
+      testID="prayer-month-next"
+    />
+  );
+  if (centered)
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {previous}
+        {heading}
+        {next}
+      </View>
+    );
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <View style={{ flex: 1 }}>{heading}</View>
+      <Button
+        kind="secondary"
+        title={t('prayer.today')}
+        onPress={onToday}
+        testID="prayer-month-today"
+      />
+      {previous}
+      {next}
+    </View>
+  );
+}
+
+/** The month as a table for a wide screen: each day's date, its hijri date and the six times; today's row marked. */
+export function MonthTable({
+  days,
+  today,
+  zone,
+}: {
+  days: PrayerDay[];
+  today: string;
+  zone: string;
+}) {
+  const { t, format } = useI18n();
+  const { colors, space, radius } = useTheme();
+  const cell = (
+    flex: number | undefined,
+    text: string,
+    muted?: boolean,
+    weight?: 'medium',
+  ) => (
+    <Text
+      variant="caption"
+      weight={weight}
+      tone={muted ? 'textMuted' : 'text'}
+      style={{ flex }}
+    >
+      {text}
+    </Text>
+  );
+  return (
+    <View
+      testID="prayer-month-table"
+      role="table"
+      accessibilityLabel={t('prayer.tableLabel', {
+        month: days[0] ? format.monthYear(days[0].date) : '',
+      })}
+    >
+      <View
+        role="row"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingVertical: space.xs,
+          paddingHorizontal: space.xs,
+        }}
+      >
+        {cell(1.2, t('prayer.date'), true, 'medium')}
+        {cell(1.6, t('prayer.hijri'), true, 'medium')}
+        {DAY_TIMES.map((p) => (
+          <View key={p} role="columnheader" style={{ flex: 1 }}>
+            {cell(undefined, t(`prayer.${p}`), true, 'medium')}
+          </View>
+        ))}
+      </View>
+      {days.map((d) => {
+        const isToday = d.date === today;
+        return (
+          <View
+            key={d.date}
+            testID={`prayer-day-${d.date}`}
+            role="row"
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingVertical: space.xs,
+              paddingHorizontal: space.xs,
+              borderRadius: radius.sm,
+              backgroundColor: isToday ? colors.accentSoft : 'transparent',
+            }}
+          >
+            {cell(
+              1.2,
+              format.weekdayDay(d.date),
+              false,
+              isToday ? 'medium' : undefined,
+            )}
+            {cell(1.6, format.hijriDay(d.date), true)}
+            {DAY_TIMES.map((p) => (
+              <View key={p} role="cell" style={{ flex: 1 }}>
+                {cell(
+                  1,
+                  format.clockAt(d.times[p], zone),
+                  p === 'sunrise',
+                  isToday ? 'medium' : undefined,
+                )}
+              </View>
+            ))}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/** The month for a phone: the six names once, then a block per day with its date and hijri date over its six times. */
+export function MonthList({
+  days,
+  today,
+  zone,
+}: {
+  days: PrayerDay[];
+  today: string;
+  zone: string;
+}) {
+  const { t, format } = useI18n();
+  const { colors, space, radius } = useTheme();
+  const time = (d: PrayerDay, p: Prayer) => {
+    const text = format.clockAt(d.times[p], zone);
+    return (
+      <Text
+        key={p}
+        variant="caption"
+        tone={p === 'sunrise' ? 'textMuted' : 'text'}
+        accessibilityLabel={t('prayer.timeLabel', {
+          prayer: t(`prayer.${p}`),
+          time: text,
+        })}
+        style={{ flex: 1 }}
+      >
+        {text}
+      </Text>
+    );
+  };
+  return (
+    <View testID="prayer-month-list">
+      <View
+        style={{ flexDirection: 'row', paddingVertical: space.xs }}
+        aria-hidden
+      >
+        {DAY_TIMES.map((p) => (
+          <Text
+            key={p}
+            variant="caption"
+            weight="medium"
+            tone="textMuted"
+            style={{ flex: 1 }}
+          >
+            {t(`prayer.${p}`)}
+          </Text>
+        ))}
+      </View>
+      {days.map((d) => (
+        <View
+          key={d.date}
+          testID={`prayer-day-${d.date}`}
+          style={{
+            gap: space.xs,
+            paddingVertical: space.xs,
+            borderRadius: radius.sm,
+            backgroundColor:
+              d.date === today ? colors.accentSoft : 'transparent',
+          }}
+        >
+          <Text variant="caption" weight="medium" tone="textMuted">
+            {`${format.weekdayDay(d.date)} · ${format.hijriDay(d.date)}`}
+          </Text>
+          <View style={{ flexDirection: 'row' }}>
+            {DAY_TIMES.map((p) => time(d, p))}
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
