@@ -647,6 +647,39 @@ describe('navigation', () => {
     await act(async () => window.dispatchEvent(new Event('resize')));
   });
 
+  it('Menu drops a measure that lands after it closed, so the next open never draws at that stale position', async () => {
+    let answer: ((...n: number[]) => void) | undefined;
+    const anchor = {
+      current: {
+        measureInWindow: (cb: (...n: number[]) => void) => {
+          answer = cb;
+        },
+      },
+    };
+    const menu = (visible: boolean) => (
+      <Menu
+        visible={visible}
+        anchor={anchor as never}
+        onClose={() => {}}
+        title="Create"
+      />
+    );
+    const panel = () => document.querySelector('[data-testid="menu-panel"]');
+    const root = createRoot(document.createElement('div'));
+    try {
+      await act(async () => root.render(menu(true)));
+      const late = answer!;
+      await act(async () => root.render(menu(false)));
+      await act(async () => late(10, 10, 80, 40));
+      answer = undefined;
+      await act(async () => root.render(menu(true)));
+      // The new measure has not answered yet.
+      expect(panel()).toBeNull();
+    } finally {
+      await act(async () => root.unmount());
+    }
+  });
+
   it('Menu and Sheet lay out in the direction around them, though their Modal portals out of it', async () => {
     const anchor = {
       current: {

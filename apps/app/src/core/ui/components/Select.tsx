@@ -1,12 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   View,
   useWindowDimensions,
 } from 'react-native';
 import type { HostInstance, PressableProps, Role } from 'react-native';
+import { useAnchorBox } from '../lib/anchor';
 import { useFocusRing } from '../lib/focus';
 import { useDirProps, useIsRTL } from '../lib/direction';
 import { useTheme } from '../lib/theme';
@@ -18,8 +20,6 @@ import { Text } from './Text';
 
 /** `short`, when given, is what the closed field shows, where the full label would not fit. */
 export type Option = { value: string; label: string; short?: string };
-
-type Box = { x: number; y: number; width: number; height: number };
 
 /**
  * The closed field a Select and the Date picker share: an input-like box with an optional muted icon, `text` and
@@ -114,21 +114,7 @@ export function Select({
   const rtl = useIsRTL();
   const fieldRef = useRef<HostInstance>(null);
   const dirProps = useDirProps();
-  // Null until the field is measured, so the anchored list never draws at a stale or zeroed position.
-  const [box, setBox] = useState<Box | null>(null);
-  const anchoredList = open && !!search && wide;
-  useEffect(() => {
-    if (!anchoredList) return;
-    // A measure that lands after the list closed would leave the next open at this position.
-    let live = true;
-    fieldRef.current?.measureInWindow((x, y, width, height) => {
-      if (live) setBox({ x, y, width, height });
-    });
-    return () => {
-      live = false;
-      setBox(null);
-    };
-  }, [anchoredList]);
+  const box = useAnchorBox(fieldRef, open && !!search && wide);
   const current = options.find((o) => o.value === value);
   const needle = query.trim().toLowerCase();
   const shown = needle
@@ -185,8 +171,8 @@ export function Select({
       icon="search"
       placeholder={search.label}
       autoCorrect={false}
-      // Under the field the list opens with no keyboard to raise, so the search takes focus at once.
-      autoFocus={wide}
+      // On the web, under the field, the search takes focus at once; a native tablet would raise its keyboard.
+      autoFocus={wide && Platform.OS === 'web'}
       value={query}
       onChangeText={setQuery}
     />
