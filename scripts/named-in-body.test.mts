@@ -8,8 +8,9 @@ import { fileURLToPath } from 'node:url';
 import {
   addedDependencies,
   addedSuppressions,
+  markers,
   specialSection,
-  unnamed,
+  unnamedErrors,
 } from './named-in-body.mts';
 
 const script = fileURLToPath(new URL('./named-in-body.mts', import.meta.url));
@@ -49,16 +50,11 @@ test('an added suppression is found with its file and new-side line', () => {
   ]);
 });
 
-test('every suppression marker the issue names is found', () => {
-  const markers = [
-    'shellcheck disable',
-    'eslint-disable',
-    'noqa',
-    'nosemgrep',
-    'gitleaks:allow',
-    '@ts-expect-error',
-    '@ts-ignore',
-  ];
+test('the markers are the seven the issue names', () => {
+  assert.equal(markers.length, 7);
+});
+
+test('every suppression marker is found', () => {
   const diff = `diff --git a/a.ts b/a.ts
 --- a/a.ts
 +++ b/a.ts
@@ -120,6 +116,35 @@ test('an added line starting with ++ is content, not a file header', () => {
   ]);
 });
 
+test('a path git C-quotes or ends with a tab is read whole', () => {
+  const diff = `diff --git "a/qu\\"ote.sh" "b/qu\\"ote.sh"
+--- "a/qu\\"ote.sh"
++++ "b/qu\\"ote.sh"
+@@ -0,0 +1 @@
++# shellcheck disable=SC2016
+diff --git a/sp ace.sh b/sp ace.sh
+--- a/sp ace.sh\t
++++ b/sp ace.sh\t
+@@ -0,0 +1 @@
++# shellcheck disable=SC2016
+`;
+  assert.deepEqual(
+    addedSuppressions(diff).map((s) => s.file),
+    ['qu"ote.sh', 'sp ace.sh'],
+  );
+});
+
+test('a deleted file adds no suppression', () => {
+  const diff = `diff --git a/a.sh b/a.sh
+deleted file mode 100644
+--- a/a.sh
++++ /dev/null
+@@ -1 +0,0 @@
+-# shellcheck disable=SC2016
+`;
+  assert.deepEqual(addedSuppressions(diff), []);
+});
+
 test('a dependency added to dependencies or devDependencies is found', () => {
   assert.deepEqual(
     addedDependencies(
@@ -143,6 +168,16 @@ test('a version bump of an existing dependency is not an addition', () => {
   );
 });
 
+test('a package moved between dependencies and devDependencies is not an addition', () => {
+  assert.deepEqual(
+    addedDependencies(
+      { devDependencies: { react: '19.0.0' } },
+      { dependencies: { react: '19.0.0' } },
+    ),
+    [],
+  );
+});
+
 test('a new package.json adds each of its dependencies', () => {
   assert.deepEqual(addedDependencies(null, { dependencies: { a: '1' } }), [
     'a',
@@ -161,14 +196,14 @@ const suppression = {
 const dependency = { file: 'apps/app/package.json', name: 'left-pad' };
 
 test('a suppression whose file the section does not name fails, with file and line', () => {
-  const errors = unnamed([suppression], [], body('- 🟢 Door: two-way.'));
+  const errors = unnamedErrors([suppression], [], body('- 🟢 Door: two-way.'));
   assert.equal(errors.length, 1);
   assert.match(errors[0] ?? '', /^scripts\/deploy\.sh:3: .*shellcheck disable/);
 });
 
 test('a suppression whose file the section names passes', () => {
   assert.deepEqual(
-    unnamed(
+    unnamedErrors(
       [suppression],
       [],
       body('- `scripts/deploy.sh` disables SC2016 because...'),
@@ -178,27 +213,64 @@ test('a suppression whose file the section names passes', () => {
 });
 
 test('a dependency the section does not name fails', () => {
-  const errors = unnamed([], [dependency], body('- 🟢 Door: two-way.'));
+  const errors = unnamedErrors([], [dependency], body('- 🟢 Door: two-way.'));
   assert.equal(errors.length, 1);
   assert.match(errors[0] ?? '', /^apps\/app\/package\.json: .*left-pad/);
 });
 
 test('a dependency the section names passes', () => {
   assert.deepEqual(
-    unnamed([], [dependency], body('- `left-pad`: nothing installed pads.')),
+    unnamedErrors(
+      [],
+      [dependency],
+      body('- `left-pad`: nothing installed pads.'),
+    ),
     [],
   );
 });
 
 test('a package name is matched whole, not inside a longer name', () => {
   const react = { file: 'apps/app/package.json', name: 'react' };
-  assert.equal(unnamed([], [react], body('- `react-native` bump')).length, 1);
-  assert.deepEqual(unnamed([], [react], body('- `react@19`: why')), []);
+  assert.equal(
+    unnamedErrors([], [react], body('- `react-native` bump')).length,
+    1,
+  );
+  assert.deepEqual(unnamedErrors([], [react], body('- `react@19`: why')), []);
+});
+
+test('a path is matched whole, not inside a longer path', () => {
+  const app = { file: 'apps/app.ts', line: 1, marker: 'noqa' };
+  const errors = (special: string) =>
+    unnamedErrors([app], [], body(special)).length;
+  assert.equal(errors('- `src/apps/app.ts`'), 1);
+  assert.equal(errors('- `apps/app.tsx`'), 1);
+  assert.equal(errors('- `apps/app.ts.bak`'), 1);
+  assert.equal(errors('- `apps/app.ts`: why'), 0);
+  assert.equal(errors('- see apps/app.ts.'), 0);
+  assert.equal(errors('- "apps/app.ts", why'), 0);
+});
+
+test('a name ending a sentence counts', () => {
+  assert.deepEqual(
+    unnamedErrors([], [dependency], body('- Adds left-pad.')),
+    [],
+  );
+});
+
+test('a heading that differs from the template names nothing', () => {
+  const variant = body('- `left-pad`').replace(
+    '## Special things to note',
+    '## Special things to note:',
+  );
+  assert.equal(unnamedErrors([], [dependency], variant).length, 1);
 });
 
 test('a name outside the section does not count', () => {
   // body() mentions both names under ## Why the change only.
-  assert.equal(unnamed([suppression], [dependency], body('- x')).length, 2);
+  assert.equal(
+    unnamedErrors([suppression], [dependency], body('- x')).length,
+    2,
+  );
 });
 
 // The CLI on a real repository: <base> commit, then a head commit on top.

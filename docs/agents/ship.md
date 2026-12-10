@@ -26,7 +26,7 @@ Legs:
 tests: the app lint, then the backend-seam and app tests on a throwaway local Postgres
 br-coverage: the BR coverage checker's own tests, then the business rules of the phase in progress that no test names; on a PR it only reports them, so red means the checker failed
 migration-versions: the migration versions checker's own tests, then each migration the PR adds, which must have a version unique in the tree and newer than the base branch's newest
-named-in-body: the named-in-body checker's own tests, then each suppression marker the PR adds (its file) and each key it adds to a package.json's dependencies or devDependencies (its package name), each of which the PR body must name under `## Special things to note`; the job reads the body when it runs, so after a body edit re-run the job
+named-in-body: the named-in-body checker's own tests, then each suppression and dependency the PR adds, whose file or package name the body must name under `## Special things to note`; it reads the body when it runs, so after a body edit re-run the job
 No-checks legal: no, ci.yml runs on every pull_request with no paths filter, so a PR always reports the tests, br-coverage, migration-versions and named-in-body legs
 Push policy: Default.
 

@@ -6,8 +6,9 @@
 //
 // Reads the diff from <ref> to HEAD. Each added line carrying a suppression
 // marker must have its file path in the body's `## Special things to note`
-// section, and each key added to the dependencies or devDependencies of a
-// package.json must have its package name there. A version bump adds no key.
+// section, and each package a package.json's dependencies or devDependencies
+// gains must have its name there. A version bump, or a move between the two
+// fields, adds no package.
 // Exit 1 lists each unnamed one; exit 2 is a usage error, a <ref> git cannot
 // read or a package.json that does not parse.
 import { execFileSync } from 'node:child_process';
@@ -18,7 +19,7 @@ const heading = '## Special things to note';
 
 // Matched as plain substrings of an added line, so a marker quoted in prose or
 // in a test counts too: naming the file is cheap, a missed suppression is not.
-const markers = [
+export const markers = [
   'shellcheck disable',
   'eslint-disable',
   'noqa',
@@ -30,11 +31,11 @@ const markers = [
 
 export type Suppression = { file: string; line: number; marker: string };
 export type Dependency = { file: string; name: string };
-type Manifest = Partial<
-  Record<(typeof sections)[number], Record<string, string>>
->;
 
-const sections = ['dependencies', 'devDependencies'] as const;
+const fields = ['dependencies', 'devDependencies'] as const;
+type Manifest = Partial<
+  Record<(typeof fields)[number], Record<string, string>>
+>;
 
 export function specialSection(body: string): string {
   const lines = body.replaceAll('\r\n', '\n').split('\n');
@@ -43,6 +44,24 @@ export function specialSection(body: string): string {
   const rest = lines.slice(start + 1);
   const end = rest.findIndex((l) => l.startsWith('## '));
   return (end === -1 ? rest : rest.slice(0, end)).join('\n');
+}
+
+const escapes: Record<string, string> = { t: '\t', n: '\n', r: '\r' };
+
+// The path a `+++ ` header names, or null for /dev/null. Even with
+// core.quotePath=false git C-quotes a path holding a quote, a backslash or a
+// control character, and ends one holding a space with a tab.
+function headerPath(raw: string): string | null {
+  let path = raw.replace(/\t$/, '');
+  if (path.length > 1 && path.startsWith('"') && path.endsWith('"'))
+    path = path
+      .slice(1, -1)
+      .replace(/\\([0-7]{3}|.)/g, (_, c: string) =>
+        c.length === 3
+          ? String.fromCharCode(parseInt(c, 8))
+          : (escapes[c] ?? c),
+      );
+  return path.startsWith('b/') ? path.slice(2) : null;
 }
 
 // Walks a unified diff, tracking each hunk's new-side line number. A line
@@ -58,8 +77,7 @@ export function addedSuppressions(diff: string): Suppression[] {
       file = null;
       inHunk = false;
     } else if (!inHunk && text.startsWith('+++ ')) {
-      const path = text.slice(4);
-      file = path.startsWith('b/') ? path.slice(2) : null;
+      file = headerPath(text.slice(4));
     } else if (text.startsWith('@@')) {
       inHunk = true;
       line = Number(/\+(\d+)/.exec(text)?.[1] ?? 0);
@@ -74,27 +92,26 @@ export function addedSuppressions(diff: string): Suppression[] {
   return found;
 }
 
+const packages = (manifest: Manifest | null) =>
+  fields.flatMap((f) => Object.keys(manifest?.[f] ?? {}));
+
 export function addedDependencies(
   base: Manifest | null,
   head: Manifest | null,
 ): string[] {
-  const added = new Set<string>();
-  for (const section of sections) {
-    const before = base?.[section] ?? {};
-    for (const name of Object.keys(head?.[section] ?? {}))
-      if (!(name in before)) added.add(name);
-  }
-  return [...added];
+  const before = new Set(packages(base));
+  return [...new Set(packages(head))].filter((name) => !before.has(name));
 }
 
-// A package name counts only whole: `react` is not named by `react-native`,
-// but is by `react@19`.
-const namesPackage = (section: string, name: string) =>
+// A path or package name counts only whole: `react` is not named by
+// `react-native` nor `app.ts` by `apps/app.tsx`, but `react@19` names `react`
+// and a sentence ending `left-pad.` names `left-pad`.
+const names = (section: string, token: string) =>
   new RegExp(
-    `(?<![\\w@/.-])${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w/.-])`,
+    `(?<![\\w@/.-])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w/-]|\\.\\w)`,
   ).test(section);
 
-export function unnamed(
+export function unnamedErrors(
   suppressions: Suppression[],
   dependencies: Dependency[],
   body: string,
@@ -103,13 +120,13 @@ export function unnamed(
   const where = `under ${heading} in the PR body`;
   return [
     ...suppressions
-      .filter((s) => !section.includes(s.file))
+      .filter((s) => !names(section, s.file))
       .map(
         (s) =>
           `${s.file}:${s.line}: adds a suppression (${s.marker}); name ${s.file} and say why ${where}`,
       ),
     ...dependencies
-      .filter((d) => !namesPackage(section, d.name))
+      .filter((d) => !names(section, d.name))
       .map(
         (d) =>
           `${d.file}: adds the dependency ${d.name}; name ${d.name} and the requirement nothing installed meets ${where}`,
@@ -168,7 +185,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         (name) => ({ file, name }),
       ),
     );
-  const errors = unnamed(
+  const errors = unnamedErrors(
     addedSuppressions(diff),
     dependencies,
     readFileSync(bodyFile, 'utf8'),
