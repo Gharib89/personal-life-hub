@@ -108,7 +108,8 @@ prereq_exit
 # setup's container), where nothing applies migrations.
 scripts/check.sh deps >"$deps_log" 2>&1; deps_rc=$?
 if [ "$lane" = full ] && [ "$deps_rc" -eq 0 ]; then
-  if pending=$(cd apps/backend && DB_URL=$db_url MIGRATIONS=$(git ls-tree --name-only "$base" supabase/migrations/) node -e '
+  base_migrations=$(git ls-tree --name-only "$base" supabase/migrations/)
+  if pending=$(cd apps/backend && DB_URL=$db_url MIGRATIONS=$base_migrations node -e '
     (async () => {
       const pg = require("pg");
       const client = new pg.Client({ connectionString: process.env.DB_URL, connectionTimeoutMillis: 5000 });
