@@ -55,9 +55,12 @@ TURN_ROWS='apps/app/|app|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.j
 apps/backend/|backend|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json|pnpm exec tsc --noEmit|pnpm exec vitest run|pnpm exec vitest related --run {files}
 e2e/|e2e|*.ts||pnpm exec playwright test --list|'
 # Extra checks on `full` only, one per line: <name>|<command>, from the root.
+# e2e-e2e ignores screenshots: the repo commits only -chromium-linux.png
+# baselines, so a local run on macOS has none to compare against (#210); CI's
+# linux web-e2e job checks them.
 FULL_ROWS='br-coverage|node --test scripts/br-coverage.test.mts
 migration-versions|node --test scripts/migration-versions.test.mts
-e2e-e2e|cd e2e && pnpm exec playwright test'
+e2e-e2e|cd e2e && pnpm exec playwright test --ignore-snapshots'
 # FULL_ROWS names the cloud cannot run (the profile's Local-only: parts),
 # space-separated: `skipped` unrun when CLAUDE_CODE_REMOTE=true.
 LOCAL_ONLY='e2e-e2e'
