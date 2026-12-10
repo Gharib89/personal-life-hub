@@ -165,7 +165,7 @@ _Avoid_: Weather alert, severe weather warning
 ## Prayer Times
 
 **Calculation Method**:
-The named convention of sun angles and offsets from which prayer times follow. The hub uses one for every User, Umm al-Qura, and offers no other ([ADR 0021](docs/adr/0021-prayer-times-use-umm-al-qura-for-every-user-with-no-juristic-school.md)), so it is not a **Module setting**. It is shown beside the **Default Location** wherever prayer times are.
+The named convention of sun angles and offsets from which prayer times follow. The hub uses the one of the **Default Location**'s country, such as Umm al-Qura for Saudi Arabia, and offers no choice ([ADR 0021](docs/adr/0021-the-prayer-method-follows-the-default-locations-country-with-no-setting-or-school.md)), so it is not a **Module setting**. It is shown beside the **Default Location** wherever prayer times are.
 _Avoid_: Prayer authority, calculation (alone)
 
 **Juristic School**:
