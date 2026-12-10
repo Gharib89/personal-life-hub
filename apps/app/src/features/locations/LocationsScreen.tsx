@@ -144,7 +144,7 @@ export default function LocationsScreen() {
                 trailing={
                   l.id === defaultLocation?.id ? (
                     <Badge
-                      tone="accent"
+                      tone="highlight"
                       label={t('locations.default')}
                       testID="default-badge"
                     />

@@ -7,7 +7,7 @@ This file is the source for the token module and kit in `apps/app/src/core/ui/`.
 ## Principles
 
 - **Reading first.** The dashboard reads like a calm morning page. The greeting and the Modules carry the screen, and actions stay quiet: one primary button per view, with ghost buttons for the rest.
-- **One accent, one highlight.** Blue marks the primary action, the selected state and each Module's icon. Sunshine yellow marks what is happening now: the next prayer, the current time, the add button. Every other surface is blue-white or white, and one navy card per page carries the day's briefing.
+- **One accent, one highlight.** Blue marks the primary action, the selected state and each Module's icon. Sunshine yellow marks what is happening now and the one chosen among its kind: the next prayer, today, the current time, the Default Location, the add button. Buttons, selection and icons stay blue, so yellow stays rare enough to find. Every other surface is blue-white or white, and one navy card per page carries the day's briefing.
 - **Air over density.** Spacing steps are large, and a card never fills edge to edge.
 - **Direction-neutral.** Every component lays out with start/end, never left/right, and works unchanged in Arabic.
 
@@ -15,27 +15,27 @@ This file is the source for the token module and kit in `apps/app/src/core/ui/`.
 
 Light/dark follows the device setting. Every token has a value in both themes.
 
-| Token             | Light     | Dark      | Use                                         |
-| ----------------- | --------- | --------- | ------------------------------------------- |
-| `bg`              | `#f6f9fc` | `#0a1326` | Screen background                           |
-| `surface`         | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets          |
-| `surfaceAlt`      | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges  |
-| `border`          | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers            |
-| `text`            | `#14213d` | `#eaf1fb` | Body and headings                           |
-| `textMuted`       | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates       |
-| `accent`          | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons     |
-| `onAccent`        | `#ffffff` | `#0a1326` | Text and icons on `accent`                  |
-| `accentSoft`      | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge    |
-| `onAccentSoft`    | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`              |
-| `signal`          | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention   |
-| `danger`          | `#b42318` | `#f87171` | Destructive buttons, errors, falling values |
-| `success`         | `#3f6212` | `#a3e635` | Done, rising values                         |
-| `warn`            | `#854d0e` | `#facc15` | Warnings                                    |
-| `highlight`       | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`   |
-| `onHighlight`     | `#14213d` | `#0a1326` | Text and icons on `highlight`               |
-| `inverse`         | `#14213d` | `#1b315a` | The page's navy feature card; the Toast     |
-| `onInverse`       | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                 |
-| `onInverseDanger` | `#ff8a80` | `#f87171` | A Toast's failure icon on `inverse`         |
+| Token             | Light     | Dark      | Use                                                            |
+| ----------------- | --------- | --------- | -------------------------------------------------------------- |
+| `bg`              | `#f6f9fc` | `#0a1326` | Screen background                                              |
+| `surface`         | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets                             |
+| `surfaceAlt`      | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges                     |
+| `border`          | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers                               |
+| `text`            | `#14213d` | `#eaf1fb` | Body and headings                                              |
+| `textMuted`       | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates                          |
+| `accent`          | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons                        |
+| `onAccent`        | `#ffffff` | `#0a1326` | Text and icons on `accent`                                     |
+| `accentSoft`      | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge                       |
+| `onAccentSoft`    | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`                                 |
+| `signal`          | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention                      |
+| `danger`          | `#b42318` | `#f87171` | Destructive buttons, errors, falling values                    |
+| `success`         | `#3f6212` | `#a3e635` | Done, rising values                                            |
+| `warn`            | `#854d0e` | `#facc15` | Warnings                                                       |
+| `highlight`       | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`; the highlight badge |
+| `onHighlight`     | `#14213d` | `#0a1326` | Text and icons on `highlight`                                  |
+| `inverse`         | `#14213d` | `#1b315a` | The page's navy feature card; the Toast                        |
+| `onInverse`       | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                                    |
+| `onInverseDanger` | `#ff8a80` | `#f87171` | A Toast's failure icon on `inverse`                            |
 
 `highlight` is a fill and a colour on `inverse` only: on the light surfaces it falls below 4.5:1 (1.7:1 on `bg`), so amber text there is `signal`. The add button's plus is `onHighlight` (navy), since white on sunshine yellow is 1.8:1.
 
@@ -185,7 +185,7 @@ All components read the tokens through `useTheme`.
   - Each tab is 44 px tall; the active tab is `surface` with a hairline shadow and `caption` 600.
   - Inactive tabs are `caption` 500 `textMuted`.
 - **Badge:** pill-shaped, `caption` 500.
-  - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour).
+  - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour), highlight (`highlight` / `onHighlight`) for the current or chosen one: the next prayer, today in the Prayer month, the Default Location.
 - **Banner:** `radius.md`, `space.md` padding, a 4 px start border, and a leading icon.
   - Info is on `accentSoft` with an `accent` border, its icon and text in `onAccentSoft`.
   - Error is on `surfaceAlt` with a `danger` border and icon, and its text in `text`.

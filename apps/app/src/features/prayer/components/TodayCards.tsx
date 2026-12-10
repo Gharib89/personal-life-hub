@@ -102,7 +102,7 @@ export function TodayRows({
               <View>
                 <Badge
                   testID="prayer-next-badge"
-                  tone="accent"
+                  tone="highlight"
                   label={t('prayer.nextBadge')}
                 />
               </View>

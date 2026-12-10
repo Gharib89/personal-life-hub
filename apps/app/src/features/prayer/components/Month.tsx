@@ -269,7 +269,7 @@ export function MonthList({
               </Text>
               {isToday ? (
                 <View style={{ marginStart: 'auto' }}>
-                  <Badge tone="accent" label={t('prayer.today')} />
+                  <Badge tone="highlight" label={t('prayer.today')} />
                 </View>
               ) : null}
             </View>
