@@ -10,6 +10,7 @@ import {
   Text,
   Wordmark,
   message,
+  useFocusRing,
   useTheme,
   useToast,
 } from '../../ui';
@@ -26,7 +27,8 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
   const [busy, setBusy] = useState(false);
   const [missing, setMissing] = useState(false);
   const { t } = useI18n();
-  const { space, control } = useTheme();
+  const { space, control, opacity } = useTheme();
+  const { handlers, ring } = useFocusRing();
   const toast = useToast();
   const { startOnboarding } = useSessionState();
   const signUp = mode === 'sign-up';
@@ -106,17 +108,32 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           onPress={submit}
           busy={busy}
         />
-        {/* A ghost link at the start, its whole 44 px row tappable; locked while the form is busy. */}
+        {/* A ghost link at the start, its whole 44 px row tappable, with a ghost Button's focus ring, pressed and
+            hover opacity; locked and dimmed while the form is busy. A link, not a Button, because it navigates. */}
         <Link href={signUp ? '/sign-in' : '/sign-up'} asChild>
           <Pressable
             testID="auth-switch"
             disabled={busy}
             aria-disabled={busy || undefined}
-            style={{
-              alignSelf: 'flex-start',
-              justifyContent: 'center',
-              minHeight: control.height,
-              paddingVertical: space.xs,
+            {...handlers}
+            style={(state) => {
+              const { pressed, hovered } = state as typeof state & {
+                hovered?: boolean;
+              };
+              return {
+                alignSelf: 'flex-start',
+                justifyContent: 'center',
+                minHeight: control.height,
+                paddingVertical: space.xs,
+                ...ring,
+                opacity: busy
+                  ? opacity.disabled
+                  : pressed
+                    ? opacity.pressed
+                    : hovered
+                      ? opacity.hovered
+                      : 1,
+              };
             }}
           >
             <Text weight="medium" tone="accent">

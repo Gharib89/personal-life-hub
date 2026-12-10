@@ -102,6 +102,18 @@ describe('the sign-in and sign-up forms', () => {
     });
   });
 
+  it('while signing in the link to the other form is locked and dimmed', async () => {
+    auth.signInWithPassword.mockReturnValue(new Promise(() => {}));
+    const root = await open(<SignInScreen />);
+    const link = () =>
+      root.querySelector<HTMLElement>('[data-testid="auth-switch"]')!;
+    expect(link().style.opacity).toBe('1');
+    await fill(root);
+    await submit(root);
+    expect(link().getAttribute('aria-disabled')).toBe('true');
+    expect(Number(link().style.opacity)).toBeLessThan(1);
+  });
+
   it('while signing in the button is busy, reads "Signing in…" and the fields are locked', async () => {
     auth.signInWithPassword.mockReturnValue(new Promise(() => {}));
     const root = await open(<SignInScreen />);
