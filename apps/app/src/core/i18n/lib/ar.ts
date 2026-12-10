@@ -54,7 +54,8 @@ export const ar: Record<TranslationKey, string> = {
     'قدّم أو أخّر يومًا أو يومين إذا اختلفت رؤية الهلال في بلدك.',
   'preferences.hijriNone': 'بلا تعديل',
   'preferences.hijriDay': '{n} يوم',
-  'preferences.hijriDays': '{n} أيام',
+  // Only ever ±2, so the dual, not the plural أيام (three to ten).
+  'preferences.hijriDays': '{n} يومان',
   'preferences.units': 'الوحدات والمال',
   'preferences.unitsSummary': '{unit} · {currency}',
   'preferences.weather': 'الطقس',

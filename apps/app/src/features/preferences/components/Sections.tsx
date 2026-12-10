@@ -23,7 +23,7 @@ import {
 import { HIJRI_ADJUSTMENTS } from '../model';
 import type { TaskListOption } from '../model';
 import { AiSwitch } from './AiSwitch';
-import type { Autosave } from './useAutosave';
+import type { Autosave } from '../hooks/useAutosave';
 
 const LANGUAGES: Language[] = ['en', 'ar'];
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];

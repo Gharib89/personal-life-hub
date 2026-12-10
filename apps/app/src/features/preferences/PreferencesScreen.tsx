@@ -19,7 +19,7 @@ import {
   TasksSection,
   UnitsSection,
 } from './components/Sections';
-import { useAutosave } from './components/useAutosave';
+import { useAutosave } from './hooks/useAutosave';
 import { usePreferences } from './hooks/usePreferences';
 import { zonePlace } from './model';
 import type { Draft, PreferencesRecord, TaskListOption } from './model';
@@ -71,7 +71,7 @@ function Settings({
   save: (edits: Partial<Draft>) => Promise<void>;
   setAi: (on: boolean) => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, format } = useI18n();
   const form = useAutosave(prefs, save);
   const { defaultLocation } = useSavedLocations();
   const { session, syncError } = useSessionState();
@@ -81,7 +81,12 @@ function Settings({
   const { shown } = form;
   const ai = prefs.ai_enabled === 1;
   const email = session?.user.email;
-  const version = Constants.expoConfig?.version ?? '';
+  // Each part in the language's digits, so Arabic reads ١.٠.٠.
+  const version = (Constants.expoConfig?.version ?? '')
+    .split('.')
+    .filter(Boolean)
+    .map((part) => format.number(Number(part)))
+    .join('.');
   const taskList = taskLists.find((l) => l.id === shown.defaultTaskList);
   const savesAsMade = t('preferences.savesAsMade');
 

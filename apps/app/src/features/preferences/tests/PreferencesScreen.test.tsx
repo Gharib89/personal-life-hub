@@ -622,6 +622,22 @@ describe('PreferencesScreen language and dates', () => {
     expect(byTestId('row-hijri')?.textContent).toMatch(/[٠-٩]/);
   });
 
+  it('writes the app version in Arabic digits, in the phone list and on About', async () => {
+    await changeRow("UPDATE preferences SET language = 'ar'");
+    await screen.unmount();
+    atWidth(390);
+    screen = await mount();
+    await eventually(() =>
+      expect(byTestId('settings-list')?.textContent).toContain('الإصدار ١.٠.٠'),
+    );
+    // The list also shows the User's own values (the name, the zone's place), which stay as stored.
+    expect(byTestId('settings-list')?.textContent).not.toMatch(/[0-9]/);
+
+    await openSection('حول');
+    expect(byTestId('row-version')?.textContent).toContain('١.٠.٠');
+    expect(screen.container.textContent).not.toMatch(/[A-Za-z0-9]/);
+  });
+
   it('switches the web to Arabic as it is chosen, right to left, with no reload', async () => {
     await choose('language', 'ar');
     await eventually(async () => expect(await column('language')).toBe('ar'));
