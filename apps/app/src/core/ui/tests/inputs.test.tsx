@@ -288,6 +288,23 @@ describe('DatePicker', () => {
 });
 
 describe('TimePicker', () => {
+  it('opens a list named by its label, which its field controls', async () => {
+    await render(
+      <TimePicker
+        label="Due time"
+        value={null}
+        onChange={vi.fn()}
+        testID="t"
+      />,
+    );
+    await click(byTestId('t'));
+    const list = document.getElementById(
+      byTestId('t').getAttribute('aria-controls') ?? '',
+    );
+    expect(list?.getAttribute('role')).toBe('listbox');
+    expect(list?.getAttribute('aria-label')).toBe('Due time');
+  });
+
   it('lists No time and every half hour, choosing one', async () => {
     const onChange = vi.fn();
     await render(

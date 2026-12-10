@@ -144,7 +144,7 @@ export function DatePicker({
         role="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${label}: ${value ? format.day(value) : t('picker.noDate')}`}
+        aria-label={`${label}: ${value ? format.dayShort(value) : t('picker.noDate')}`}
         onPress={() => {
           setDraft(value);
           show(value ?? today);

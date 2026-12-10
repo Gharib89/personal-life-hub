@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { FIXED_AT } from './playwright.config';
 
 // The kit page (/kit, development builds only) shows every core/ui component in its variants and states. Its
 // screenshots are the visual baseline: a change to one is made on purpose, and the PR that makes it says why.
@@ -11,6 +12,8 @@ const WIDTHS = { phone: 390, desktop: 1280 } as const;
 // The page scrolls inside react-native-web's ScrollView, not the document, so a full-page screenshot would hold
 // only the viewport: the viewport grows to the kit's height instead.
 async function openKit(page: Page, width: number) {
+  // The date picker rings today, so the page's clock stands still for its screenshots.
+  await page.clock.setFixedTime(new Date(FIXED_AT));
   await page.setViewportSize({ width, height: 800 });
   await page.goto('/kit');
   await expect(page.getByTestId('kit')).toBeVisible({ timeout: 30_000 });

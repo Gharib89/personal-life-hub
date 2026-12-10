@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import type { Role } from 'react-native';
 import { useFocusRing } from '../lib/focus';
@@ -42,6 +42,7 @@ export function Select({
   const { colors, space, radius, typeScale, control } = useTheme();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const listId = useId();
   const { handlers, ring } = useFocusRing();
   const current = options.find((o) => o.value === value);
   const needle = query.trim().toLowerCase();
@@ -64,6 +65,8 @@ export function Select({
       testID={testID}
       role="combobox"
       aria-expanded={open}
+      // An open combobox names the list it controls.
+      aria-controls={open ? listId : undefined}
       aria-label={label}
       onPress={toggle}
       {...handlers}
@@ -142,6 +145,8 @@ export function Select({
       </View>
       <ScrollView
         role={listbox}
+        nativeID={listId}
+        aria-label={label}
         style={{ maxHeight: control.selectListMaxHeight }}
         contentContainerStyle={{ padding: listPadding }}
         keyboardShouldPersistTaps="handled"
@@ -152,6 +157,8 @@ export function Select({
   ) : open ? (
     <ScrollView
       role={listbox}
+      nativeID={listId}
+      aria-label={label}
       style={{
         ...frame,
         borderColor: colors.border,
