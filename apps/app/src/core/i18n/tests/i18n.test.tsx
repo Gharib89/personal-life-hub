@@ -44,6 +44,9 @@ describe('translations', () => {
     // Beside English's own name, only these entries are placeholders and symbols alone, with no words to
     // translate; each is named, so an untranslated entry still fails.
     expect(latinOnly).toEqual([
+      ['preferences.regionSummary', '{language} · {place} · {hijri}'],
+      ['preferences.unitsSummary', '{unit} · {currency}'],
+      ['preferences.aboutSummary', '{version} · {sync}'],
       ['rates.pair', '{one} {code}'],
       ['rates.value', '{value} {base}'],
       ['rates.currencyOption', '{name} ({code})'],
