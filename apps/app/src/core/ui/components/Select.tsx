@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 import type { HostInstance, PressableProps, Role } from 'react-native';
 import { useFocusRing } from '../lib/focus';
-import { useDirProps } from '../lib/direction';
+import { useDirProps, useIsRTL } from '../lib/direction';
 import { useTheme } from '../lib/theme';
 import { Field, Labelled } from './Field';
 import { Icon } from './Icon';
@@ -109,7 +109,9 @@ export function Select({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const listId = useId();
-  const wide = useWindowDimensions().width >= grid.breakpoints.two;
+  const { width: windowWidth } = useWindowDimensions();
+  const wide = windowWidth >= grid.breakpoints.two;
+  const rtl = useIsRTL();
   const fieldRef = useRef<HostInstance>(null);
   const dirProps = useDirProps();
   // Null until the field is measured, so the anchored list never draws at a stale or zeroed position.
@@ -117,10 +119,15 @@ export function Select({
   const anchoredList = open && !!search && wide;
   useEffect(() => {
     if (!anchoredList) return;
-    fieldRef.current?.measureInWindow((x, y, width, height) =>
-      setBox({ x, y, width, height }),
-    );
-    return () => setBox(null);
+    // A measure that lands after the list closed would leave the next open at this position.
+    let live = true;
+    fieldRef.current?.measureInWindow((x, y, width, height) => {
+      if (live) setBox({ x, y, width, height });
+    });
+    return () => {
+      live = false;
+      setBox(null);
+    };
   }, [anchoredList]);
   const current = options.find((o) => o.value === value);
   const needle = query.trim().toLowerCase();
@@ -178,6 +185,8 @@ export function Select({
       icon="search"
       placeholder={search.label}
       autoCorrect={false}
+      // Under the field the list opens with no keyboard to raise, so the search takes focus at once.
+      autoFocus={wide}
       value={query}
       onChangeText={setQuery}
     />
@@ -202,7 +211,7 @@ export function Select({
       aria-label={label}
       onRequestClose={() => setOpen(false)}
     >
-      <View style={{ flex: 1 }}>
+      <View {...dirProps} style={{ flex: 1 }}>
         <Pressable
           role="button"
           aria-label={search.close}
@@ -212,11 +221,10 @@ export function Select({
         {box ? (
           // Under the field at its width, padded like the plain list so a focused option's outline shows.
           <View
-            {...dirProps}
             style={{
               position: 'absolute',
               top: box.y + box.height + space.xs,
-              left: box.x,
+              start: rtl ? windowWidth - box.x - box.width : box.x,
               width: box.width,
               ...frame,
               borderColor: colors.border,
@@ -262,19 +270,19 @@ export function Select({
   ) : null;
 
   // The field's own box, measured to anchor the searchable list under it.
-  const anchored = (
+  const measuredField = (
     <View ref={fieldRef} collapsable={false}>
       {field}
     </View>
   );
   return hideLabel ? (
     <View style={{ gap: space.xs }}>
-      {anchored}
+      {measuredField}
       {list ?? plainList}
     </View>
   ) : (
     <Labelled label={label}>
-      {anchored}
+      {measuredField}
       {list ?? plainList}
     </Labelled>
   );

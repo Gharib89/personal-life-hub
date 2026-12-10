@@ -200,7 +200,7 @@ All components read the tokens through `useTheme`.
   - Error is on `surfaceAlt` with a `danger` border and icon, and its text in `text`.
 - **List row:** an optional leading element, a title with an optional caption subtitle, an optional trailing element and a chevron, and a 1 px `border` divider except on the last row.
 - **Empty, loading and error states:**
-  - Centred, with an icon (inbox, the platform spinner in `accent`, alert in `danger`), a `heading` and a muted line.
+  - Centred, with an icon (inbox, the platform spinner in `accent`, alert in `danger`), a `heading` and a muted line. An empty state for data still to arrive takes a `clock` in place of the inbox, as Rates unavailable does.
   - The error state has a secondary "Try again" button.
   - A screen waiting for its first sync shows an `info` Banner above its content instead ("Waiting for the first sync..."), and each Module still waiting shows its own loading state.
 - **Sheet:**

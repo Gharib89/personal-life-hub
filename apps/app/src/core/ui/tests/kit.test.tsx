@@ -327,6 +327,15 @@ describe('controls', () => {
       expect(box.style.borderTopLeftRadius).toBe(`${radius.md}px`);
       // Its label stays visible over the field.
       expect(root.textContent).toContain('Currency');
+      await unmount?.();
+
+      // In Arabic the list hangs from the field's right edge, measured from the window's right.
+      root = await render(<Dir dir="rtl">{select}</Dir>);
+      await click(byTestId(root, 'cur'));
+      const panel =
+        document.body.querySelector('[role="listbox"]')!.parentElement!;
+      expect(panel.style.left).toBe('');
+      expect(panel.style.right).not.toBe('');
     } finally {
       await setWidth(width);
     }
