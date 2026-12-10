@@ -67,12 +67,10 @@ prereq_exit() {
 }
 # The cloud setup's rows are the one place these tools' pins, done tests and
 # install commands live; its configuration block only assigns STEPS. A row
-# missing from it is an error, not a pass. The small lane runs no backend test,
-# so it needs no database and no postgres row.
-STEPS="" db_probe=""
+# missing from it is an error, not a pass.
+STEPS=""
 eval "$(sed -n '/^# >>> setup-harness configuration/,/^# <<< setup-harness configuration/p' .claude/hooks/cloud-setup.sh)"
-rows="actionlint gitleaks zizmor"; [ "$lane" = small ] || rows="$rows postgres"
-for name in $rows; do
+for name in actionlint gitleaks zizmor; do
   case $'\n'"$STEPS" in *$'\n'"$name|"*) ;; *)
     jq -cn --arg n "$name" '{error: ".claude/hooks/cloud-setup.sh has no \($n) row for the local gate to check"}'; exit 2 ;;
   esac
@@ -84,15 +82,19 @@ while IFS='|' read -r name done_test cmd; do
   case $name in
     actionlint | gitleaks | zizmor)
       bash -c "$done_test" >/dev/null 2>&1 </dev/null || need "$name at the version .claude/hooks/cloud-setup.sh pins" "$cmd" ;;
-    postgres) db_probe=$done_test ;;
   esac
 done <<EOF
 $STEPS
 EOF
-# Locally the database is Supabase's, started by the root package.json's
-# db:start script, not the cloud setup's container.
-if [ "$lane" = full ] && ! bash -c "$db_probe" >/dev/null 2>&1 </dev/null; then
-  need "the local Supabase Postgres on 127.0.0.1:54322" "pnpm db:start"
+# The database the backend tests use, so both database checks read one URL:
+# TEST_DATABASE_URL, else the local Supabase's, which the root package.json's
+# db:start script starts. The small lane runs no backend test, so it needs none.
+db_url=${TEST_DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}
+db_at=${db_url#*://}; db_at=${db_at##*@}; db_at=${db_at%%[/?]*}
+case $db_at in *:*) db_host=${db_at%:*} db_port=${db_at##*:} ;; *) db_host=$db_at db_port=5432 ;; esac
+if [ "$lane" = full ] && ! (: <"/dev/tcp/$db_host/$db_port") 2>/dev/null; then
+  if [ -z "${TEST_DATABASE_URL:-}" ]; then need "the local Supabase Postgres on $db_at" "pnpm db:start"
+  else need "Postgres on $db_at, TEST_DATABASE_URL's"; fi
 fi
 prereq_exit
 
@@ -104,12 +106,11 @@ prereq_exit
 # tests build their own.
 scripts/check.sh deps >"$deps_log" 2>&1; deps_rc=$?
 if [ "$lane" = full ] && [ "$deps_rc" -eq 0 ]; then
-  if pending=$(cd apps/backend && node -e '
+  if pending=$(cd apps/backend && DB_URL=$db_url node -e '
     (async () => {
       const { readdirSync } = require("node:fs");
       const pg = require("pg");
-      const url = process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-      const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 5000 });
+      const client = new pg.Client({ connectionString: process.env.DB_URL, connectionTimeoutMillis: 5000 });
       await client.connect();
       try {
         const { rows } = await client.query("select version from supabase_migrations.schema_migrations");
