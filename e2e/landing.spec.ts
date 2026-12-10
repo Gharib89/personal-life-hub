@@ -46,6 +46,11 @@ test('signed in, / lands on the dashboard', async ({ page, request }) => {
 test('signing out lands on sign-in', async ({ page, request }) => {
   await signIn(page, request);
   await page.getByTestId('open-preferences').click();
+  // Sign out is a row of Preferences' Account section.
+  await page
+    .getByTestId('settings-list')
+    .getByText('Account', { exact: true })
+    .click();
   await page.getByTestId('sign-out').click();
   await expect(page.getByTestId('auth-submit')).toBeVisible({
     timeout: 30_000,
