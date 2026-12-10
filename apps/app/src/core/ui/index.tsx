@@ -6,7 +6,7 @@ export const message = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
 
 export { useTheme, fontFamily } from './lib/theme';
-export { useIsRTL } from './lib/direction';
+export { useDirProps, useIsRTL } from './lib/direction';
 export { useFocusRing } from './lib/focus';
 export type { Theme } from './lib/theme';
 export {

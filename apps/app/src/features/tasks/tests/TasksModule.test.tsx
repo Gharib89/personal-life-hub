@@ -205,8 +205,9 @@ describe('TasksModule', () => {
 
     await press('tasks-empty-add');
     expect(byTestId('task-editor-due-date')).not.toBeNull();
-    expect((byTestId('task-editor-due-date') as HTMLInputElement).value).toBe(
-      '2026-12-07',
+    // The DatePicker is a button naming the day it shows.
+    expect(byTestId('task-editor-due-date')?.getAttribute('aria-label')).toBe(
+      'Due date: Mon 7 Dec',
     );
     // A new Task has no Subtasks yet.
     expect(byTestId('subtask-new')).toBeNull();
