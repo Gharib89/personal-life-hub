@@ -66,6 +66,17 @@ const enter = (id: string) =>
     );
   });
 
+// Makes every write to a Task fail with "disk full" until the returned spy is restored; other SQL runs as usual.
+function failUpdates() {
+  const execute = db.execute.bind(db);
+  return vi
+    .spyOn(db, 'execute')
+    .mockImplementation(((sql: string, params?: unknown[]) =>
+      sql.startsWith('UPDATE tasks')
+        ? Promise.reject(new Error('disk full'))
+        : execute(sql, params)) as typeof db.execute);
+}
+
 // Types into a react-native-web TextInput the way the browser does, so React's onChange sees it.
 async function typeInto(id: string, value: string) {
   const setValue = Object.getOwnPropertyDescriptor(
@@ -339,13 +350,7 @@ describe('TasksScreen', () => {
 
   it('keeps the editor open when the save fails, saying Not saved, and saves on Try again', async () => {
     await openPlan();
-    const execute = db.execute.bind(db);
-    const failing = vi
-      .spyOn(db, 'execute')
-      .mockImplementation(((sql: string, params?: unknown[]) =>
-        sql.startsWith('UPDATE tasks')
-          ? Promise.reject(new Error('disk full'))
-          : execute(sql, params)) as typeof db.execute);
+    const failing = failUpdates();
 
     await typeInto('task-editor-title', 'Plan the week');
     await press('task-editor-save');
@@ -366,13 +371,7 @@ describe('TasksScreen', () => {
 
   it("shows a failed save's Toast inside the full-height sheet's Modal, above it", async () => {
     await openPlan();
-    const execute = db.execute.bind(db);
-    const failing = vi
-      .spyOn(db, 'execute')
-      .mockImplementation(((sql: string, params?: unknown[]) =>
-        sql.startsWith('UPDATE tasks')
-          ? Promise.reject(new Error('disk full'))
-          : execute(sql, params)) as typeof db.execute);
+    const failing = failUpdates();
 
     await press('task-editor-save');
 
@@ -391,13 +390,7 @@ describe('TasksScreen', () => {
     await setViewportWidth(1024);
     try {
       await openPlan();
-      const execute = db.execute.bind(db);
-      const failing = vi
-        .spyOn(db, 'execute')
-        .mockImplementation(((sql: string, params?: unknown[]) =>
-          sql.startsWith('UPDATE tasks')
-            ? Promise.reject(new Error('disk full'))
-            : execute(sql, params)) as typeof db.execute);
+      const failing = failUpdates();
       await typeInto('task-editor-title', 'Plan the week');
       await press('task-editor-save');
       await eventually(() =>

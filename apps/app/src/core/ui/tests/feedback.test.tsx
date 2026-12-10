@@ -2,13 +2,14 @@
 import { act, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { AccessibilityInfo, Animated, Platform } from 'react-native';
+import { AccessibilityInfo, Animated, Platform, View } from 'react-native';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   Button,
   Field,
   SaveStatus,
   Toast,
+  ToastLayer,
   ToastProvider,
   useToast,
 } from '../index';
@@ -73,6 +74,35 @@ describe('Toast', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+  });
+
+  it('draws in the topmost ToastLayer while one is mounted, and on the screen again once it goes, one at a time', async () => {
+    let setLayered: (on: boolean) => void = () => {};
+    function Layered() {
+      const [on, set] = useState(true);
+      setLayered = set;
+      return on ? (
+        <View testID="layer">
+          <ToastLayer>
+            <Shower />
+          </ToastLayer>
+        </View>
+      ) : (
+        <Shower />
+      );
+    }
+    const root = await render(
+      <ToastProvider>
+        <Layered />
+      </ToastProvider>,
+    );
+    await open({ message: "Couldn't save the change" });
+    expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(byTestId(root, 'layer').contains(toastOf(root))).toBe(true);
+
+    await act(async () => setLayered(false));
+    expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(toastOf(root)?.textContent).toContain("Couldn't save the change");
   });
 
   it('announces its message as an alert on the inverse surface, its icon in `onInverseDanger`', async () => {

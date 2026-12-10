@@ -228,7 +228,7 @@ All components read the tokens through `useTheme`.
   - A leading alert icon in `onInverseDanger`, and an optional action on its end in `body` 500 `highlight`, which also closes it. Its focus outline is `onInverse`.
   - Short lasts 4 s and long 8 s; without a length it is long with an action and short without one. The countdown pauses while the pointer is over it or its action has keyboard focus, and resumes with the time it had left.
   - It slides 12 px down and fades in over 250 ms; with reduced motion it appears in place.
-  - The app mounts its provider once, in the root layout, and a screen shows one through `useToast`.
+  - The app mounts its provider once, in the root layout, and a screen shows one through `useToast`. A Modal covers it, so a Modal that shows Toasts wraps its content in a `ToastLayer`, where the Toast then draws, still one at a time.
 - **Save status:** beside a setting that saves as it changes, in `caption` 500 with a leading icon.
   - Saved: a check and "Saved" in `success`.
   - Not saved: an alert icon and "Not saved" in `danger`, then a ghost "Try again" button, busy while the retry runs.

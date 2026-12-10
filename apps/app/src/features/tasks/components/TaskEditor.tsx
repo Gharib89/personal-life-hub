@@ -15,7 +15,7 @@ import {
   Select,
   Text,
   TimePicker,
-  ToastProvider,
+  ToastLayer,
   message,
   useDirProps,
   useGridColumns,
@@ -54,19 +54,19 @@ const UNIT_KEY = {
  * It is a full-height sheet over a scrim, or, with `docked`, a side panel drawn in place for the Tasks screen to
  * lay beside its list. With `create` instead of `task` it is the editor for a new Task, starting in that Task List
  * (the Default one, which may not have arrived yet) and due that day; Save creates it, and Subtasks wait until it
- * exists. Docked, its Toasts use the `ToastProvider` the root layout mounts; the full-height sheet brings its own,
- * since a Modal covers the root's.
+ * exists. It needs the `ToastProvider` the root layout mounts; the full-height sheet's `ToastLayer` draws its Toasts
+ * over the sheet.
  */
 export function TaskEditor(props: TaskEditorProps) {
   const { t } = useI18n();
   const heading = t(props.task ? 'tasks.editTask' : 'tasks.newTask');
   return props.docked ? (
     <SidePanel title={heading}>
-      <EditorPanel {...props} />
+      <EditorPanel {...props} heading={heading} />
     </SidePanel>
   ) : (
     <FullSheet title={heading} onClose={props.onClose}>
-      <EditorPanel {...props} />
+      <EditorPanel {...props} heading={heading} />
     </FullSheet>
   );
 }
@@ -91,7 +91,8 @@ function EditorPanel({
   create,
   docked,
   onClose,
-}: TaskEditorProps) {
+  heading,
+}: TaskEditorProps & { heading: string }) {
   const { t, format } = useI18n();
   const { space } = useTheme();
   const toast = useToast();
@@ -155,7 +156,9 @@ function EditorPanel({
       await write();
     } catch (err: unknown) {
       if (mine !== turn.current) return;
-      setFailedSave(() => () => commit(write));
+      setFailedSave(
+        () => () => (mine === turn.current ? commit(write) : Promise.resolve()),
+      );
       toast.show({
         message: t('tasks.saveFailed', { reason: message(err) }),
         action: {
@@ -200,7 +203,6 @@ function EditorPanel({
     });
   }
 
-  const heading = t(task ? 'tasks.editTask' : 'tasks.newTask');
   const unit =
     freq === 'none'
       ? undefined
@@ -489,7 +491,7 @@ function FullSheet({
       onRequestClose={onClose}
     >
       <View {...dirProps} style={{ flex: 1 }}>
-        <ToastProvider>
+        <ToastLayer>
           <KeyboardAvoidingView
             behavior="padding"
             style={{
@@ -515,7 +517,7 @@ function FullSheet({
               {children}
             </View>
           </KeyboardAvoidingView>
-        </ToastProvider>
+        </ToastLayer>
       </View>
     </Modal>
   );
