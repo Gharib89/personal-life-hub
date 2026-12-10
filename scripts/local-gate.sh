@@ -101,14 +101,15 @@ prereq_exit
 # Every lane installs: a fresh worktree has no dependencies yet. It runs here,
 # its gate written in the gates below, because the migrations check reads the
 # database through the backend's own pg; psql and the supabase CLI are not on
-# PATH. A database with no supabase_migrations table is not Supabase's (the
-# cloud setup's container), where nothing applies migrations and the backend
-# tests build their own.
+# PATH. The migrations checked are the base's, not this checkout's: a branch's
+# own new migration is never applied to the shared local database yet, and the
+# backend tests apply the tree's migrations to databases of their own. A
+# database with no supabase_migrations table is not Supabase's (the cloud
+# setup's container), where nothing applies migrations.
 scripts/check.sh deps >"$deps_log" 2>&1; deps_rc=$?
 if [ "$lane" = full ] && [ "$deps_rc" -eq 0 ]; then
-  if pending=$(cd apps/backend && DB_URL=$db_url node -e '
+  if pending=$(cd apps/backend && DB_URL=$db_url MIGRATIONS=$(git ls-tree --name-only "$base" supabase/migrations/) node -e '
     (async () => {
-      const { readdirSync } = require("node:fs");
       const pg = require("pg");
       const client = new pg.Client({ connectionString: process.env.DB_URL, connectionTimeoutMillis: 5000 });
       await client.connect();
@@ -116,7 +117,7 @@ if [ "$lane" = full ] && [ "$deps_rc" -eq 0 ]; then
         const { rows } = await client.query("select version from supabase_migrations.schema_migrations");
         const applied = new Set(rows.map((r) => r.version));
         // The version rule of scripts/migration-versions.mts, the file name up to its first underscore.
-        for (const f of readdirSync("../../supabase/migrations").filter((f) => f.endsWith(".sql")).sort()) {
+        for (const f of process.env.MIGRATIONS.split("\n").map((p) => p.split("/").pop()).filter((f) => f.endsWith(".sql")).sort()) {
           const version = /^(\d+)_/.exec(f)?.[1];
           if (version && !applied.has(version)) console.log(f);
         }
@@ -127,7 +128,7 @@ if [ "$lane" = full ] && [ "$deps_rc" -eq 0 ]; then
       }
     })().catch((e) => { console.error(String(e.message || e.code || e).split("\n")[0]); process.exit(1); });
   ' 2>"$log"); then
-    [ -z "$pending" ] || need "every migration applied to the local database ($(wc -l <<<"$pending" | tr -d ' ') not, first $(head -n 1 <<<"$pending"))" "pnpm exec supabase migration up"
+    [ -z "$pending" ] || need "every migration of $base applied to the local database ($(wc -l <<<"$pending" | tr -d ' ') not, first $(head -n 1 <<<"$pending"))" "pnpm exec supabase migration up"
   else
     need "the applied migrations of the local database, unreadable: $(tail -n 1 "$log")"
   fi
