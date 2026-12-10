@@ -82,7 +82,7 @@ export const ar: Record<TranslationKey, string> = {
   'about.notes': 'ملاحظاتك المثبّتة وأحدثها.',
   'about.weather': '{place} الآن، وساعات اليوم القادمة.',
   'about.prayer_times': 'صلوات اليوم الخمس في {place}، وأقربها أولًا.',
-  'about.waitingPlace': 'بانتظار موقعك المحفوظ الافتراضي.',
+  'about.waitingPlace': 'بانتظار موقعك الافتراضي.',
   'arrange.add': 'إضافة {module}',
   'arrange.reset': 'استعادة الترتيب الافتراضي',
   'module.calendar': 'التقويم',

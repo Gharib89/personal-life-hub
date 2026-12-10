@@ -100,7 +100,7 @@ export function ModuleCard({
   module: ShownModule;
   /** The User has no Saved Location yet. */
   noLocation: boolean;
-  /** The Default Saved Location's name, which the Weather and Prayer Times lines name. */
+  /** The Default Location's name, which the Weather and Prayer Times lines name. */
   place: string;
   /** It shows first or last, so it cannot move earlier or later. */
   first: boolean;
@@ -124,7 +124,7 @@ export function ModuleCard({
   const definition = moduleDefinition(module.module);
   const Body = BODIES[module.module];
   const Head = HEADS[module.module];
-  // A line that names the place waits for the Default Saved Location, which arrives after the first one is kept.
+  // A line that names the place waits for the Default Location, which arrives after the first one is kept.
   const about =
     definition.reads && !place ? 'about.waitingPlace' : ABOUT[module.module];
   const title = t(definition.titleKey);

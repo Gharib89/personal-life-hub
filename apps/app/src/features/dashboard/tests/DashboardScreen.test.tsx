@@ -366,7 +366,7 @@ describe('DashboardScreen', () => {
     );
   });
 
-  it('shows the Default Saved Location by name in the Weather and Prayer Times descriptions', async () => {
+  it('shows the Default Location by name in the Weather and Prayer Times descriptions', async () => {
     await sync(
       `INSERT INTO saved_locations (id, user_id, name, place, country, country_code, latitude, longitude, time_zone, version)
        VALUES ('home', 'u1', 'Home', 'Nasr City', 'Egypt', 'EG', 30.06, 31.33, 'Africa/Cairo', 1)`,
@@ -385,18 +385,18 @@ describe('DashboardScreen', () => {
     await sync('DELETE FROM saved_locations');
   });
 
-  it('says the Weather and Prayer Times line waits for a Default Saved Location the User has not got yet', async () => {
+  it('says the Weather and Prayer Times line waits for a Default Location the User has not got yet', async () => {
     await sync(
       `INSERT INTO saved_locations (id, user_id, name, place, country, country_code, latitude, longitude, time_zone, version)
        VALUES ('home', 'u1', 'Home', 'Nasr City', 'Egypt', 'EG', 30.06, 31.33, 'Africa/Cairo', 1)`,
     );
     await eventually(() =>
       expect(inDocument('module-weather')?.textContent).toContain(
-        'Waiting for your Default Saved Location.',
+        'Waiting for your Default Location.',
       ),
     );
     expect(inDocument('module-prayer_times')?.textContent).toContain(
-      'Waiting for your Default Saved Location.',
+      'Waiting for your Default Location.',
     );
     await sync('DELETE FROM saved_locations');
   });

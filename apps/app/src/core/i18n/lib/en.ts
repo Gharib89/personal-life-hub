@@ -84,7 +84,7 @@ export const en = {
   'about.notes': 'Your pinned and most recent Notes.',
   'about.weather': '{place} now, and the hours ahead.',
   'about.prayer_times': "Today's five prayers for {place}, the next one first.",
-  'about.waitingPlace': 'Waiting for your Default Saved Location.',
+  'about.waitingPlace': 'Waiting for your Default Location.',
   'arrange.add': 'Add {module}',
   'arrange.reset': 'Reset to default',
   'module.calendar': 'Calendar',
