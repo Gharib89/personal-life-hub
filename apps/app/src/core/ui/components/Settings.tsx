@@ -240,7 +240,8 @@ export function FormSection({
   const { colors, space, control } = theme;
   return (
     <View testID={testID} style={{ gap: space.sm }}>
-      <Text variant="heading" role="heading">
+      {/* Level 2, under the page's title, so headings never run back up the page. */}
+      <Text variant="heading" role="heading" aria-level={2}>
         {title}
       </Text>
       <View style={card(theme)}>

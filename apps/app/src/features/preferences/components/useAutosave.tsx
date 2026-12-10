@@ -31,7 +31,7 @@ export function useAutosave(
   // Each row's latest save, so an older one's retry, from its Toast or its row, does nothing once a newer save of
   // the row has run.
   const latest = useRef(new Map<string, number>());
-  const saves = useRef(0);
+  const lastSaveId = useRef(0);
   // The text each text field is saving, so leaving a field twice before its save lands (Enter, then the blur it
   // causes) saves it once.
   const saving = useRef(new Map<TextFieldName, string>());
@@ -40,7 +40,7 @@ export function useAutosave(
   const row: Draft = { ...toDraft(prefs), language: inEffect };
   const shown: Draft = { ...row, ...draft };
 
-  const settle = (key: string, outcome: Outcome | null) =>
+  const settle = (key: string, outcome: Outcome) =>
     setOutcomes((current) => {
       // Saved shows beside the last save only; every Not saved stays until its retry succeeds.
       const kept = Object.fromEntries(
@@ -48,7 +48,7 @@ export function useAutosave(
           ([k, o]) => k !== key && o.state === 'failed',
         ),
       );
-      return outcome ? { ...kept, [key]: outcome } : kept;
+      return { ...kept, [key]: outcome };
     });
 
   async function attempt(
@@ -56,7 +56,7 @@ export function useAutosave(
     write: () => Promise<void>,
     onSaved?: () => unknown,
   ): Promise<void> {
-    const id = ++saves.current;
+    const id = ++lastSaveId.current;
     latest.current.set(key, id);
     const current = () => latest.current.get(key) === id;
     try {
@@ -98,12 +98,14 @@ export function useAutosave(
 
   function leave(key: string, field: TextFieldName) {
     const value = draft[field];
-    if (value === undefined || saving.current.get(field) === value) return;
-    if (value === row[field]) {
-      // Typed back to what is saved: nothing to save, and a Not saved for the earlier text no longer applies.
+    const inFlight = saving.current.get(field);
+    if (value === undefined || inFlight === value) return;
+    // Typed back to what is saved, with no other text on its way: nothing to save, and a Not saved for the earlier
+    // text no longer applies. With other text on its way, saving this puts it back after that lands.
+    if (value === row[field] && inFlight === undefined) {
       latest.current.delete(key);
       dropWritten({ [field]: value });
-      settle(key, null);
+      setOutcomes(({ [key]: _dropped, ...rest }) => rest);
       return;
     }
     saving.current.set(field, value);

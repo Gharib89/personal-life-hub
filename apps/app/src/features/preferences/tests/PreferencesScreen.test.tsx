@@ -217,10 +217,10 @@ describe('PreferencesScreen sections', () => {
     const headings = [
       ...screen.container.querySelectorAll<HTMLElement>('[role="heading"]'),
     ].map((el) => [el.textContent, el.getAttribute('aria-level')]);
-    // The page's FormSections follow, headed by the kit.
-    expect(headings.slice(0, 2)).toEqual([
+    expect(headings).toEqual([
       ['Preferences', '1'],
       ['Profile', '2'],
+      ['You', '2'],
     ]);
   });
 
@@ -341,6 +341,27 @@ describe('PreferencesScreen saves each change as it is made', () => {
     await press(toastAction());
     expect(await column('display_name')).toBe('Ann');
     expect(input('display-name').value).toBe('Ann');
+  });
+
+  it('keeps the saved value when it is typed back while other text is still saving', async () => {
+    // Holds every local write until released, so the first save is still on its way when the field is left again.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const execute = db.execute.bind(db);
+    vi.spyOn(db, 'execute').mockImplementation(
+      async (sql: string, params?: unknown[]) => {
+        if (sql.startsWith('UPDATE')) await held;
+        return execute(sql, params);
+      },
+    );
+    await typeInto(input('display-name'), 'Alice');
+    await leave(input('display-name'));
+    await typeInto(input('display-name'), 'Ann');
+    await leave(input('display-name'));
+
+    release();
+    await eventually(() => expect(status('row-display-name')).toBe('Saved'));
+    expect(await column('display_name')).toBe('Ann');
   });
 
   it('retries the failed change from the Toast too', async () => {
