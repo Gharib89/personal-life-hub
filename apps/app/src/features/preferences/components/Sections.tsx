@@ -20,7 +20,7 @@ import {
   useTheme,
   useToast,
 } from '../../../core/ui';
-import { hijriAdjustments } from '../model';
+import { HIJRI_ADJUSTMENTS } from '../model';
 import type { TaskListOption } from '../model';
 import { AiSwitch } from './AiSwitch';
 import type { Autosave } from './useAutosave';
@@ -85,7 +85,6 @@ export function RegionSection({
   const router = useRouter();
   const now = useMinuteClock();
   const { shown } = form;
-  const adjustments = hijriAdjustments(Number(shown.hijriAdjustment));
   const shift = (n: number) =>
     n === 0
       ? t('preferences.hijriNone')
@@ -186,7 +185,7 @@ export function RegionSection({
               label={t('preferences.hijriAdjustment')}
               hideLabel
               value={shown.hijriAdjustment}
-              options={adjustments.map((n) => ({
+              options={HIJRI_ADJUSTMENTS.map((n) => ({
                 value: String(n),
                 label: shift(n),
               }))}

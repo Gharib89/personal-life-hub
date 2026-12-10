@@ -53,11 +53,11 @@ export const en = {
   'preferences.hijriOff': 'Hijri dates off',
   'preferences.hijriAdjustment': 'Hijri Adjustment',
   'preferences.hijriAdjustmentCaption':
-    'Shift by a day when the local moon sighting differs.',
+    'Shift by a day or two when the local moon sighting differs.',
   'preferences.hijriNone': 'None',
   // A shift of one day, signed: "-1 day", "+1 day".
   'preferences.hijriDay': '{n} day',
-  // A shift of two days, kept only for a value an earlier version saved.
+  // A shift of two days, signed: "-2 days", "+2 days".
   'preferences.hijriDays': '{n} days',
   'preferences.units': 'Units and money',
   'preferences.unitsSummary': '{unit} · {currency}',
@@ -336,8 +336,6 @@ export const en = {
     'Each request is kept as an AI Interaction you can see and delete. Each one is removed after 90 days.',
   'ai.turnOn': 'Turn AI on',
   'ai.notNow': 'Not now',
-  'sync.status': 'sync: {status}',
-  'sync.statusWithError': 'sync: {status} ({reason})',
   'sync.uploading': 'uploading',
   'sync.connected': 'connected',
   'sync.connecting': 'connecting',

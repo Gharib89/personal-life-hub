@@ -51,7 +51,7 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.hijriOff': 'التاريخ الهجري متوقف',
   'preferences.hijriAdjustment': 'تعديل التاريخ الهجري',
   'preferences.hijriAdjustmentCaption':
-    'قدّم أو أخّر يومًا إذا اختلفت رؤية الهلال في بلدك.',
+    'قدّم أو أخّر يومًا أو يومين إذا اختلفت رؤية الهلال في بلدك.',
   'preferences.hijriNone': 'بلا تعديل',
   'preferences.hijriDay': '{n} يوم',
   'preferences.hijriDays': '{n} أيام',
@@ -325,8 +325,6 @@ export const ar: Record<TranslationKey, string> = {
     'يُحفظ كل طلب كتفاعل مع الذكاء الاصطناعي يمكنك الاطلاع عليه وحذفه. ويُحذف كل منها بعد ٩٠ يومًا.',
   'ai.turnOn': 'تشغيل الذكاء الاصطناعي',
   'ai.notNow': 'ليس الآن',
-  'sync.status': 'المزامنة: {status}',
-  'sync.statusWithError': 'المزامنة: {status} ({reason})',
   'sync.uploading': 'جارٍ الرفع',
   'sync.connected': 'متصل',
   'sync.connecting': 'جارٍ الاتصال',

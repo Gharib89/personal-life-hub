@@ -391,31 +391,19 @@ describe('PreferencesScreen Hijri Adjustment', () => {
     await eventually(() => expect(byTestId('hijri-adjustment')).not.toBeNull());
   });
 
-  it('offers exactly -1 day, None and +1 day, and saves the choice', async () => {
-    await press(byTestId('hijri-adjustment'));
-    expect(optionLabels('hijri-adjustment')).toEqual([
-      '-1 day',
-      'None',
-      '+1 day',
-    ]);
-    await press(byTestId('hijri-adjustment-option-1'));
-    await eventually(async () =>
-      expect(await column('hijri_adjustment')).toBe(1),
-    );
-  });
-
-  it('keeps a two-day shift an earlier version saved as its own option until it is changed', async () => {
-    await changeRow('UPDATE preferences SET hijri_adjustment = -2');
-    await eventually(() =>
-      expect(byTestId('hijri-adjustment')?.textContent).toContain('-2 days'),
-    );
+  it('offers two days either way, and saves the choice', async () => {
     await press(byTestId('hijri-adjustment'));
     expect(optionLabels('hijri-adjustment')).toEqual([
       '-2 days',
       '-1 day',
       'None',
       '+1 day',
+      '+2 days',
     ]);
+    await press(byTestId('hijri-adjustment-option-2'));
+    await eventually(async () =>
+      expect(await column('hijri_adjustment')).toBe(2),
+    );
   });
 
   it('shows today gregorian then hijri, shifted by the Hijri Adjustment, under the switch', async () => {
