@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { openDestination } from './destination';
 import { FIXED_AT, SUPABASE_URL, SUPABASE_KEY } from './playwright.config';
+import { shot } from './shot';
 
 // The Task editor at the sizes its Approved page shows (docs/design/screens.md, Tasks): a full-height sheet on a
 // phone, a side panel beside the list on a desktop, and the date picker on a phone. Visual baselines: a change to
@@ -189,6 +190,7 @@ test.describe('task editor subtask removal, light, desktop', () => {
   }) => {
     test.slow();
     const { email, password } = await openEditor(page, request, SIZES.desktop);
+    await shot(page, 'task-editor-subtasks');
     const removed = 'Ask about the annual fee';
     await page.getByRole('button', { name: `Remove ${removed}` }).click();
     await expect(page.getByTestId(`subtask-checkbox-${removed}`)).toHaveCount(
