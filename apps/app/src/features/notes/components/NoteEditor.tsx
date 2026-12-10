@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import type { TranslationKey } from '../../../core/i18n';
@@ -67,6 +67,16 @@ export function NoteEditor({
     latestBody.current = next;
     setBodyState(next);
   };
+  // The row can reach the editor after it opened with an older body, as when a tick was saved just before a
+  // reopen and the reactive read has not delivered it yet. A newer row body replaces the draft only while the
+  // draft is still the body last seen in the row, so an unsaved edit is never overwritten.
+  const rowBody = note?.body ?? '';
+  const seenBody = useRef(rowBody);
+  useEffect(() => {
+    if (rowBody === seenBody.current) return;
+    if (latestBody.current === seenBody.current) setBody(rowBody);
+    seenBody.current = rowBody;
+  }, [rowBody]);
   const [selection, setSelection] = useState<Selection>({ start: 0, end: 0 });
   const [folderId, setFolderId] = useState(note?.folder_id ?? '');
   const [tags, setTags] = useState(note ? noteTags(note).join(', ') : '');
