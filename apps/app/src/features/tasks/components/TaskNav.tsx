@@ -10,7 +10,7 @@ import {
 } from '../../../core/ui';
 import type { IconName } from '../../../core/ui';
 import type { Tasks } from '../hooks/useTasks';
-import { TASK_VIEWS, VIEW_KEY } from '../model';
+import { TASK_VIEWS, VIEW_KEY, inTaskList } from '../model';
 import type { TaskView } from '../model';
 
 const VIEW_ICON: Record<TaskView, IconName> = {
@@ -64,9 +64,7 @@ export function TaskNav({
           badge={
             list.id === tasks.defaultListId ? t('tasks.defaultList') : undefined
           }
-          count={count(
-            tasks.views.open.filter((x) => x.task_list_id === list.id).length,
-          )}
+          count={count(inTaskList(tasks.views.open, list.id).length)}
           current={selected === list.id}
           onPress={() => onSelect(list.id)}
         />
@@ -94,6 +92,7 @@ function SectionLabel({ label, first }: { label: string; first?: boolean }) {
       weight="bold"
       tone="textMuted"
       role="heading"
+      aria-level={2}
       style={{
         paddingTop: first ? 0 : space.md,
         paddingBottom: space.xs,

@@ -1,27 +1,27 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useI18n } from '../../core/i18n';
 import {
   Banner,
   Button,
   EmptyState,
-  Icon,
   LoadingState,
   QuickAdd,
   Screen,
   Sheet,
   Text,
   message,
-  useFocusRing,
   useGridColumns,
   useTheme,
 } from '../../core/ui';
-import { NameDialog, TaskListOptions } from './components/TaskListOptions';
+import { NameDialog } from './components/NameDialog';
+import { TaskListOptions } from './components/TaskListOptions';
 import { TaskEditor } from './components/TaskEditor';
 import { TaskNav } from './components/TaskNav';
 import { TaskRow } from './components/TaskRow';
+import { TaskSwitcher } from './components/TaskSwitcher';
 import { useTasks } from './hooks/useTasks';
-import { TASK_VIEWS, VIEW_KEY } from './model';
+import { TASK_VIEWS, VIEW_KEY, inTaskList, nextListPosition } from './model';
 import type { TaskView } from './model';
 
 /**
@@ -54,11 +54,9 @@ export default function TasksScreen() {
   const view: TaskView = (TASK_VIEWS as readonly string[]).includes(selected)
     ? (selected as TaskView)
     : 'today';
-  const inList = (x: { task_list_id: string | null }) =>
-    x.task_list_id === list?.id;
-  const open = list ? tasks.views.open.filter(inList) : tasks.views[view];
-  const done = list ? tasks.views.completed.filter(inList) : [];
-  const shown = showDone ? [...open, ...done] : open;
+  const open = list ? inTaskList(tasks.views.open, list.id) : tasks.views[view];
+  const completed = list ? inTaskList(tasks.views.completed, list.id) : [];
+  const shown = showDone ? [...open, ...completed] : open;
   const names = new Map(tasks.lists.map((l) => [l.id, l.name ?? '']));
   const editedTask = tasks.tasks.find((x) => x.id === editing);
   // Where a quick-added Task goes: the selected Task List, else the Default Task List, unknown until the
@@ -161,7 +159,7 @@ export default function TasksScreen() {
               {heading}
             </Text>
           ) : (
-            <Switcher
+            <TaskSwitcher
               title={heading}
               label={t('tasks.chooseView')}
               onPress={() => setSwitching(true)}
@@ -191,7 +189,7 @@ export default function TasksScreen() {
         </Banner>
       ) : null}
       {body}
-      {done.length > 0 ? (
+      {completed.length > 0 ? (
         <Button
           testID="tasks-show-completed"
           kind="ghost"
@@ -200,7 +198,9 @@ export default function TasksScreen() {
           title={
             showDone
               ? t('tasks.hideCompleted')
-              : t('tasks.showCompleted', { count: format.number(done.length) })
+              : t('tasks.showCompleted', {
+                  count: format.number(completed.length),
+                })
           }
           expanded={showDone}
           onPress={() => setShowDone((on) => !on)}
@@ -246,12 +246,7 @@ export default function TasksScreen() {
           title={t('tasks.newList')}
           primary={t('tasks.create')}
           onSave={(name) =>
-            run(
-              tasks.createTaskList(
-                name,
-                Math.max(-1, ...tasks.lists.map((l) => l.position ?? 0)) + 1,
-              ),
-            )
+            run(tasks.createTaskList(name, nextListPosition(tasks.lists)))
           }
           onClose={() => setNaming(false)}
         />
@@ -275,50 +270,5 @@ export default function TasksScreen() {
       <View style={{ flex: 1 }}>{screen}</View>
       {editor}
     </View>
-  );
-}
-
-// Below 1024 px the header's title is a button that opens the views and Task Lists in a Sheet: the selected one's
-// name in `title` and a chevron, `space.sm` of padding hung outside the column's edge so the text lines up with it.
-function Switcher({
-  title,
-  label,
-  onPress,
-}: {
-  title: string;
-  label: string;
-  onPress: () => void;
-}) {
-  const { space, radius, control, opacity } = useTheme();
-  const { handlers, ring } = useFocusRing();
-  return (
-    <Pressable
-      testID="tasks-switcher"
-      role="button"
-      aria-haspopup="dialog"
-      aria-label={`${title}, ${label}`}
-      onPress={onPress}
-      {...handlers}
-      style={(state) => {
-        const { pressed, hovered } = state as typeof state & {
-          hovered?: boolean;
-        };
-        return {
-          flexDirection: 'row',
-          alignItems: 'center',
-          alignSelf: 'flex-start',
-          gap: space.xs,
-          minHeight: control.height,
-          marginStart: -space.sm,
-          paddingHorizontal: space.sm,
-          borderRadius: radius.md,
-          ...ring,
-          opacity: pressed ? opacity.pressed : hovered ? opacity.hovered : 1,
-        };
-      }}
-    >
-      <Text variant="title">{title}</Text>
-      <Icon name="chevronDown" />
-    </Pressable>
   );
 }

@@ -2,17 +2,11 @@ import { useRef, useState } from 'react';
 import { View } from 'react-native';
 import type { HostInstance } from 'react-native';
 import { useI18n } from '../../../core/i18n';
-import {
-  ActionBar,
-  Button,
-  Dialog,
-  Field,
-  Menu,
-  MenuRow,
-} from '../../../core/ui';
+import { Button, Menu, MenuRow } from '../../../core/ui';
 import type { Tasks } from '../hooks/useTasks';
 import { moveList } from '../model';
 import type { TaskListRecord } from '../model';
+import { NameDialog } from './NameDialog';
 
 /**
  * The selected Task List's options: a `more` icon button opening a Menu that renames the list (in a NameDialog) or
@@ -66,7 +60,7 @@ export function TaskListOptions({
       >
         <MenuRow
           testID="task-list-rename"
-          label={t('tasks.saveName')}
+          label={t('tasks.rename')}
           onPress={() => {
             setOpen(false);
             setRenaming(true);
@@ -88,75 +82,12 @@ export function TaskListOptions({
       {renaming ? (
         <NameDialog
           title={t('tasks.renameList')}
-          primary={t('tasks.saveName')}
+          primary={t('tasks.rename')}
           initial={list.name ?? ''}
           onSave={(name) => run(tasks.renameTaskList(list.id, name))}
           onClose={() => setRenaming(false)}
         />
       ) : null}
     </>
-  );
-}
-
-/**
- * A Dialog asking for a Task List's name, starting from `initial`: Cancel, or the primary, which saves the trimmed
- * name and closes it. A blank name cannot be saved. Mounted while open, so each opening starts from `initial`.
- */
-export function NameDialog({
-  title,
-  primary,
-  initial = '',
-  onSave,
-  onClose,
-}: {
-  title: string;
-  primary: string;
-  initial?: string;
-  onSave: (name: string) => void;
-  onClose: () => void;
-}) {
-  const { t } = useI18n();
-  const [name, setName] = useState(initial);
-  const save = () => {
-    const next = name.trim();
-    if (!next) return;
-    onSave(next);
-    onClose();
-  };
-  return (
-    <Dialog
-      visible
-      title={title}
-      onClose={onClose}
-      actions={
-        <ActionBar
-          primary={
-            <Button
-              testID="task-list-name-save"
-              title={primary}
-              disabled={!name.trim()}
-              onPress={save}
-            />
-          }
-        >
-          <Button
-            testID="task-list-name-cancel"
-            kind="secondary"
-            title={t('tasks.cancel')}
-            onPress={onClose}
-          />
-        </ActionBar>
-      }
-    >
-      <Field
-        testID="task-list-name"
-        label={t('tasks.listName')}
-        value={name}
-        onChangeText={setName}
-        onSubmitEditing={save}
-        autoCapitalize="sentences"
-        autoFocus
-      />
-    </Dialog>
   );
 }

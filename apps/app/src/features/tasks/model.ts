@@ -50,6 +50,16 @@ export function taskViews(tasks: TaskRecord[], today: string): TaskViews {
   };
 }
 
+/** The Tasks of `tasks` in the Task List `listId`. */
+export function inTaskList(tasks: TaskRecord[], listId: string): TaskRecord[] {
+  return tasks.filter((t) => t.task_list_id === listId);
+}
+
+/** The position that puts a new Task List after every one in `lists`. */
+export function nextListPosition(lists: TaskListRecord[]): number {
+  return Math.max(-1, ...lists.map((l) => l.position ?? 0)) + 1;
+}
+
 /** The Tasks screen's views, in the order its switcher lists them. */
 export const TASK_VIEWS = ['today', 'overdue', 'completed'] as const;
 export type TaskView = (typeof TASK_VIEWS)[number];
