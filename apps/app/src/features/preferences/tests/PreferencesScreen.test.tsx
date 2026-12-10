@@ -569,8 +569,11 @@ describe('PreferencesScreen Default Task List', () => {
   });
 
   it('with no Task List yet says so, and opens Tasks to make one', async () => {
-    expect(byTestId('no-task-lists')?.textContent).toContain(
-      'No Task Lists yet',
+    // The Task Lists query answers after the page first renders.
+    await eventually(() =>
+      expect(byTestId('no-task-lists')?.textContent).toContain(
+        'No Task Lists yet',
+      ),
     );
     await press(button('Open Tasks'));
     expect(router.push).toHaveBeenCalledWith('/tasks');
