@@ -125,13 +125,14 @@ async function openDashboard(
 
 // The e2e backend stores the live exchange-rate table when a job runs (rates/fetch.ts), so the converter's result
 // changes with the day and the runner, and its width moves the currency picker beside it right to left. Every
-// Dashboard screenshot masks that whole row; RatesModule.test.tsx covers the value. The Retrieved line is masked
-// too: it shows when the stored table was fetched, which on a reused local stack is a real time, not the frozen one.
+// Dashboard screenshot masks that whole row; RatesModule.test.tsx covers the value. The Retrieved row is masked
+// too, whole, since its text's width varies: it shows when the stored table was fetched, which on a reused local
+// stack is a real time, not the frozen one.
 function liveRate(page: Page) {
   return {
     mask: [
       page.getByTestId('rates-result').locator('..'),
-      page.getByTestId('rates-retrieved'),
+      page.getByTestId('rates-retrieved').locator('..'),
     ],
   };
 }
