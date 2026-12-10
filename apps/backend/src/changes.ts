@@ -166,6 +166,9 @@ type TableSpec = {
   owner: 'id' | 'user_id';
   // Present when a device may create rows (PowerSync's PUT): the values every new row takes.
   create?: Record<string, unknown>;
+  // Present when a device may delete rows (PowerSync's DELETE). The delete is checked as a write is: the
+  // User's own row, at the version it was made against.
+  deletable?: true;
   // What else creating a row changes, in the same transaction.
   created?: (
     client: pg.PoolClient,
@@ -265,6 +268,7 @@ const tables: Record<string, TableSpec> = {
   subtasks: {
     owner: 'user_id',
     create: {},
+    deletable: true,
     columns: [
       {
         name: 'task_id',
@@ -399,7 +403,9 @@ export async function applyChange(
   const spec = tables[table]!;
   const { columns, owner } = spec;
   const creating = change.op === 'PUT' && spec.create !== undefined;
-  if (change.op !== 'PATCH' && !creating) return reject('unsupported_op');
+  const deleting = change.op === 'DELETE' && spec.deletable === true;
+  if (change.op !== 'PATCH' && !creating && !deleting)
+    return reject('unsupported_op');
   if (
     !isUuid(change.id) ||
     (owner === 'id' && change.id.toLowerCase() !== userId)
@@ -426,7 +432,9 @@ export async function applyChange(
   if (typeof data !== 'object' || data === null || Array.isArray(data))
     return reject('malformed_request');
   const entries = Object.entries(data);
-  if (entries.length === 0) return reject('no_changes');
+  // A delete names no columns; any other change names at least one.
+  if (deleting && entries.length > 0) return reject('unknown_field');
+  if (!deleting && entries.length === 0) return reject('no_changes');
 
   const values: { column: Column; value: unknown }[] = [];
   for (const [key, value] of entries) {
@@ -518,6 +526,10 @@ export async function applyChange(
             Object.values(fields),
           );
           await spec.created?.(client, id, userId, now);
+        } else if (deleting) {
+          // The version the delete would have given the row, recorded for a re-send's answer.
+          version = row!.version + 1;
+          await client.query(`delete from ${table} where id = $1`, [id]);
         } else {
           version = row!.version + 1;
           const params = values.map((v) => v.value);
