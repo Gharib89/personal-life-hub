@@ -53,7 +53,7 @@
       "source": "Gharib89/skills",
       "sourceType": "github",
       "skillPath": "skills/grill-with-artifact/SKILL.md",
-      "computedHash": "ee60ce34a7f2e4d83d5497d14f55d682e0e3d4d8c471410a59a50d38c3da99ae"
+      "computedHash": "25a49d1349667bb7969d8c6977136412da1a821389238a485b89c162942aaf28"
     },
     "grill-with-docs": {
       "source": "mattpocock/skills",
@@ -141,13 +141,13 @@
       "source": "Gharib89/skills",
       "sourceType": "github",
       "skillPath": "skills/setup-skills/SKILL.md",
-      "computedHash": "69b0d243552ea36cdffc7aa5197ea5617ca73efd5c2018a596f52fbf91a48b6a"
+      "computedHash": "ef2cbf160e7a9a2486ceec0e9fc8fd380bc6c72852938afabf57ae6fc25e8ab3"
     },
     "ship-run": {
       "source": "Gharib89/skills",
       "sourceType": "github",
       "skillPath": "skills/ship-run/SKILL.md",
-      "computedHash": "a42b7874d6c466d25451db2d912f6c8b35431b4f94552ce199d81feb0e9fede7"
+      "computedHash": "139b353482ada973346bb09f036986a4092888dd1dd96d8ac631b5860be799d3"
     },
     "show-me": {
       "source": "humanlayer/skills",

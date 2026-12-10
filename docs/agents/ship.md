@@ -87,6 +87,7 @@ Claims to probe: PowerSync sync-rule and client API shapes, and Supabase Auth se
 Timebox: 15 minutes
 Paths: apps/**, e2e/**, powersync/**, supabase/**, package.json, pnpm-lock.yaml, pnpm-workspace.yaml
 Screenshots: the signed-in app's screens the specs reach, at desktop size (`chromium-`) and phone size (`iphone-`, `pixel-`)
+Baselines: e2e/**/*.png
 
 CI's `web-e2e` job also runs this on a PR, as `## CI` says. `Also proven by CI:` stays `None.` because ship defers a verification only to a leg, and `web-e2e` is not one.
 
