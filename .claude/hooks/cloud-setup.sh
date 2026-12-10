@@ -35,8 +35,8 @@ set -uo pipefail
 # actionlint and gitleaks download a GitHub release
 # (.claude/hooks/install-release.sh) only where Go is absent, which a cloud
 # sandbox never is.
-STEPS='actionlint|[[ " $(actionlint --version 2>&1) " == *[!0-9.]1.7.12[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12; else .claude/hooks/install-release.sh actionlint v1.7.12; fi
-gitleaks|[[ " $(gitleaks version 2>&1) $(go version -m "$(command -v gitleaks)" 2>&1) " == *[!0-9.]8.30.1[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else .claude/hooks/install-release.sh gitleaks v8.30.1; fi
+STEPS='actionlint|v=v1.7.12; [[ " $(actionlint --version 2>&1) " == *[!0-9.]${v#v}[!0-9.-]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12; else .claude/hooks/install-release.sh actionlint v1.7.12; fi
+gitleaks|v=v8.30.1; [[ " $(gitleaks version 2>&1) " == *[!0-9.]${v#v}[!0-9.-]* ]] && exit 0; [[ "$(go version -m "$(command -v gitleaks)" 2>&1) " == *gitleaks/v8[[:space:]]v8.30.1[[:space:]]* ]]|if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else .claude/hooks/install-release.sh gitleaks v8.30.1; fi
 zizmor|[[ " $(zizmor --version 2>&1) " == *[!0-9.]1.33.1[!0-9.-]* ]]|uv tool install zizmor==1.33.1
 prek|[[ " $(prek --version 2>&1) " == *[!0-9.]0.5.12[!0-9.-]* ]]|uv tool install prek==0.5.12
 deps||scripts/check.sh deps

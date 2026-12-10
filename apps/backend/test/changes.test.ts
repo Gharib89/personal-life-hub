@@ -197,9 +197,10 @@ describe('POST /v1/changes re-sent', () => {
     expect(res.status).toBe(409);
   });
 
-  // ADR 0010: the row lock comes before the applied-change lookup, so a re-send that arrives while its
-  // original is still inside its transaction waits for it and finds it applied. Looked up first, the re-send
-  // finds nothing, then reads the original's new version as a Sync Conflict.
+  // ADR 0010 answers a re-send as applied. One that arrives while its original is still inside its
+  // transaction gets that answer only because the row lock comes before the applied-change lookup: it waits
+  // for the original, then finds it. Looked up first, it finds nothing and reads the new version as a
+  // Sync Conflict.
   it('answers a re-send racing its original as applied, with the original version', async () => {
     const u = await newUser();
     // Hold the row lock, so the original and then the re-send queue on it in the order they were sent.
