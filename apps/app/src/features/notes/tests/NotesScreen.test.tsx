@@ -35,10 +35,10 @@ vi.mock('../../../core/auth', async (importOriginal) => {
 // A test can hold the reactive reads at the rows they last gave, as when a write has not reached them yet;
 // releasing the hold re-renders them with the rows they hold back.
 const hold = vi.hoisted(() => ({
-  on: false,
+  active: false,
   listeners: new Set<() => void>(),
-  set(on: boolean) {
-    this.on = on;
+  set(active: boolean) {
+    this.active = active;
     for (const listener of this.listeners) listener();
   },
 }));
@@ -54,7 +54,7 @@ vi.mock('../../../core/sync', async (importOriginal) => {
     settleUploads: async () => {},
     useSyncedQuery: <Row,>(sql: string): Row[] => {
       const rows = sync.useSyncedQuery<Row>(sql);
-      const held = useSyncExternalStore(subscribe, () => hold.on);
+      const held = useSyncExternalStore(subscribe, () => hold.active);
       const last = useRef(rows);
       if (!held) last.current = rows;
       return last.current;
@@ -165,8 +165,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
-  hold.set(false);
   await screen.unmount();
+  hold.set(false);
 });
 
 describe('NotesScreen', () => {
