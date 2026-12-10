@@ -127,7 +127,7 @@ export const ar: Record<TranslationKey, string> = {
   'prayer.previousMonth': 'الشهر السابق',
   'prayer.nextMonth': 'الشهر التالي',
   'prayer.backHome': 'العودة إلى الرئيسية',
-  'prayer.home': 'الرئيسية',
+  'prayer.thisMonth': 'العودة إلى هذا الشهر',
   'prayer.waiting': 'في انتظار المزامنة الأولى...',
   'prayer.durationHm': '{hours} س و{minutes} د',
   'prayer.durationM': '{minutes} د',

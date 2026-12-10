@@ -131,7 +131,7 @@ export const en = {
   'prayer.previousMonth': 'Previous month',
   'prayer.nextMonth': 'Next month',
   'prayer.backHome': 'Back to Home',
-  'prayer.home': 'Home',
+  'prayer.thisMonth': 'Back to this month',
   'prayer.waiting': 'Waiting for the first sync...',
   // A span of time, then "in" and the Module head's lines around it.
   'prayer.durationHm': '{hours} h {minutes} min',

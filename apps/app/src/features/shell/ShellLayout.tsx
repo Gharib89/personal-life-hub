@@ -8,7 +8,12 @@ import {
 import { useSessionState } from '../../core/auth';
 import { translations, useI18n } from '../../core/i18n';
 import { TabBar, TopBar, useGridColumns, useTheme } from '../../core/ui';
-import { DESTINATIONS, useDashboard, visibleDestinations } from '../dashboard';
+import {
+  DESTINATIONS,
+  MODULE_SCREENS,
+  useDashboard,
+  visibleDestinations,
+} from '../dashboard';
 
 /**
  * The layout of the signed-in screens: the top bar, the active destination, and below 768 px the bottom tab bar.
@@ -60,13 +65,17 @@ export default function ShellLayout() {
       />
       <View style={{ flex: 1 }}>
         <SafeAreaInsetsContext.Provider value={inner}>
-          {/* The navigator renders only the routes declared here; each destination's route file is named after its href. */}
+          {/* The navigator renders only the routes declared here; each destination's route file is named after its
+              href, and each screen a Module opens after its `name`. */}
           <Tabs screenOptions={{ headerShown: false }} tabBar={() => null}>
             {DESTINATIONS.map((d) => (
               <Tabs.Screen
                 key={d.key}
                 name={d.href === '/' ? 'index' : d.href.slice(1)}
               />
+            ))}
+            {MODULE_SCREENS.map((s) => (
+              <Tabs.Screen key={s.name} name={s.name} />
             ))}
           </Tabs>
         </SafeAreaInsetsContext.Provider>

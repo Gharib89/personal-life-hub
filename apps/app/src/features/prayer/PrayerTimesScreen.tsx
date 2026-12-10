@@ -57,21 +57,33 @@ export default function PrayerTimesScreen() {
 
   return (
     <Screen>
-      <View
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
-      >
-        <Button
-          kind="ghost"
-          icon="back"
-          title={t(phone ? 'prayer.home' : 'prayer.backHome')}
-          accessibilityLabel={t('prayer.backHome')}
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace('/')
-          }
-          testID="back"
-        />
+      <View style={{ gap: space.xs }}>
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
+        >
+          <Button
+            kind="ghost"
+            icon="back"
+            iconOnly
+            title={t('prayer.backHome')}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace('/')
+            }
+            testID="back"
+          />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <Text variant="title">{t('module.prayer_times')}</Text>
+            {ready && today ? (
+              <Text testID="prayer-date" variant="caption" tone="textMuted">
+                {format.day(today)}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+        {ready && location && next ? (
+          <Basis location={location} day={next.today} />
+        ) : null}
       </View>
-      <Text variant="title">{t('module.prayer_times')}</Text>
       {!ready ? (
         <LoadingState testID="waiting" label={t('prayer.waiting')} />
       ) : !location || !next || !today ? (
@@ -80,15 +92,12 @@ export default function PrayerTimesScreen() {
           testID="set-location-prayer"
         />
       ) : (
-        <View testID="prayer-screen" style={{ gap: space.sm }}>
-          <Text testID="prayer-date" variant="caption" tone="textMuted">
-            {format.day(today)}
-          </Text>
-          <Basis location={location} day={next.today} />
+        <View testID="prayer-screen" style={{ gap: space.md }}>
           {phone ? (
             <>
               <SegmentedTabs
                 testID="prayer-view"
+                fill
                 value={view}
                 onChange={(v) => setView(v as PhoneView)}
                 options={[
@@ -99,12 +108,23 @@ export default function PrayerTimesScreen() {
               {view === 'today' ? (
                 <>
                   <NextPrayerCard next={next} now={now} zone={zone} compact />
-                  <TodayRows next={next} now={now} zone={zone} />
+                  <Card>
+                    <TodayRows next={next} now={now} zone={zone} />
+                  </Card>
                 </>
               ) : (
                 <>
                   {monthNav}
-                  <MonthList days={days} today={today} zone={zone} />
+                  <Card>
+                    <MonthList days={days} today={today} zone={zone} />
+                  </Card>
+                  <Button
+                    kind="secondary"
+                    block
+                    title={t('prayer.thisMonth')}
+                    onPress={() => setChosen(undefined)}
+                    testID="prayer-month-back"
+                  />
                 </>
               )}
             </>

@@ -111,6 +111,7 @@ it('declares a screen for each route of the shell, as the navigator renders no u
     'route-calendar',
     'route-tasks',
     'route-notes',
+    'route-prayer',
   ]);
 });
 

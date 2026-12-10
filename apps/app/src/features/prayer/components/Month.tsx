@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
-import { Button, Text, useTheme } from '../../../core/ui';
+import { Badge, Button, Text, useTheme } from '../../../core/ui';
 import { DAY_TIMES } from '../model';
 import type { Prayer, PrayerDay } from '../model';
 
@@ -173,7 +173,10 @@ export function MonthTable({
   );
 }
 
-/** The month for a phone: the six names once, then a block per day with its date and hijri date over its six times. */
+/**
+ * The month for a phone: the six names once, then a block per day with its date and hijri date over its six times,
+ * today's on the soft accent band with a Today badge.
+ */
 export function MonthList({
   days,
   today,
@@ -184,19 +187,18 @@ export function MonthList({
   zone: string;
 }) {
   const { t, format } = useI18n();
-  const { colors, space, radius } = useTheme();
-  const time = (d: PrayerDay, p: Prayer) => {
+  const { colors, space, radius, control } = useTheme();
+  const time = (d: PrayerDay, p: Prayer, isToday: boolean) => {
     const text = format.clockAt(d.times[p], zone);
     return (
       <Text
         key={p}
-        variant="caption"
-        tone={p === 'sunrise' ? 'textMuted' : 'text'}
+        tone={isToday ? 'onAccentSoft' : p === 'sunrise' ? 'textMuted' : 'text'}
         accessibilityLabel={t('prayer.timeLabel', {
           prayer: t(`prayer.${p}`),
           time: text,
         })}
-        style={{ flex: 1 }}
+        style={{ flex: 1, textAlign: 'center' }}
       >
         {text}
       </Text>
@@ -205,41 +207,78 @@ export function MonthList({
   return (
     <View testID="prayer-month-list">
       <View
-        style={{ flexDirection: 'row', paddingVertical: space.xs }}
+        style={{
+          flexDirection: 'row',
+          // The same inset as a day's block, so each name sits over its column of times.
+          padding: space.xs,
+          borderBottomWidth: control.hairline,
+          borderBottomColor: colors.border,
+        }}
         aria-hidden
       >
         {DAY_TIMES.map((p) => (
           <Text
             key={p}
             variant="caption"
-            weight="medium"
+            weight="bold"
             tone="textMuted"
-            style={{ flex: 1 }}
+            style={{ flex: 1, textAlign: 'center' }}
           >
             {t(`prayer.${p}`)}
           </Text>
         ))}
       </View>
-      {days.map((d) => (
-        <View
-          key={d.date}
-          testID={`prayer-day-${d.date}`}
-          style={{
-            gap: space.xs,
-            paddingVertical: space.xs,
-            borderRadius: radius.sm,
-            backgroundColor:
-              d.date === today ? colors.accentSoft : 'transparent',
-          }}
-        >
-          <Text variant="caption" weight="medium" tone="textMuted">
-            {`${format.weekdayDay(d.date)} · ${format.hijriDay(d.date)}`}
-          </Text>
-          <View style={{ flexDirection: 'row' }}>
-            {DAY_TIMES.map((p) => time(d, p))}
+      {days.map((d, i) => {
+        const isToday = d.date === today;
+        // Today's block is a band of its own, so neither it nor the day above it draws a divider into it.
+        const divided =
+          !isToday && i < days.length - 1 && days[i + 1].date !== today;
+        return (
+          <View
+            key={d.date}
+            testID={`prayer-day-${d.date}`}
+            style={{
+              padding: space.xs,
+              borderRadius: isToday ? radius.md : 0,
+              borderBottomWidth: divided ? control.hairline : 0,
+              borderBottomColor: colors.border,
+              backgroundColor: isToday ? colors.accentSoft : 'transparent',
+            }}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.xs,
+              }}
+            >
+              <Text variant="caption" style={{ flexShrink: 1 }}>
+                <Text
+                  variant="caption"
+                  weight="bold"
+                  tone={isToday ? 'onAccentSoft' : 'text'}
+                >
+                  {format.weekdayDay(d.date)}
+                </Text>
+                <Text
+                  variant="caption"
+                  tone={isToday ? 'onAccentSoft' : 'textMuted'}
+                >
+                  {` · ${format.hijriDay(d.date)}`}
+                </Text>
+              </Text>
+              {isToday ? (
+                <View style={{ marginStart: 'auto' }}>
+                  <Badge tone="accent" label={t('prayer.today')} />
+                </View>
+              ) : null}
+            </View>
+            <View style={{ flexDirection: 'row' }}>
+              {DAY_TIMES.map((p) => time(d, p, isToday))}
+            </View>
           </View>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

@@ -62,6 +62,14 @@ export type Destination = {
   addKey: TranslationKey | null;
 };
 
+/**
+ * The screens a Module opens from its card, which are not destinations: each shows inside the shell with Home
+ * current in the top bar and tab bar, and Back returns to Home. `name` is its route file in the shell group.
+ */
+export const MODULE_SCREENS: readonly { module: ModuleKey; name: string }[] = [
+  { module: 'prayer_times', name: 'prayer' },
+];
+
 export const DESTINATIONS: readonly Destination[] = [
   {
     key: 'home',

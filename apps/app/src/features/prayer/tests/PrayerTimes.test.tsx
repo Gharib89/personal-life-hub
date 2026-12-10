@@ -370,4 +370,15 @@ describe('the Prayer Times screen on a phone', () => {
     await press('prayer-month-next');
     expect(textOf('prayer-month-title')).toBe('January 2027');
   });
+
+  it('marks today in the month with a Today badge, and Back to this month returns to it', async () => {
+    await page({ width: 390 });
+    await press('prayer-view-month');
+    expect(textOf('prayer-day-2026-12-10')).toContain('Today');
+    expect(textOf('prayer-day-2026-12-09')).not.toContain('Today');
+
+    await press('prayer-month-next');
+    await press('prayer-month-back');
+    expect(textOf('prayer-month-title')).toBe('December 2026');
+  });
 });

@@ -34,18 +34,23 @@ export function NextPrayerCard({
           style={{
             flexDirection: 'row',
             alignItems: 'baseline',
-            flexWrap: 'wrap',
+            justifyContent: 'space-between',
             gap: space.sm,
           }}
         >
-          <Text testID="prayer-next-name" variant={variant} tone="onInverse">
+          <Text
+            testID="prayer-next-name"
+            variant={variant}
+            tone="onInverse"
+            style={{ flexShrink: 1 }}
+          >
             {until?.name ?? ''}
           </Text>
           <Text testID="prayer-next-time" variant={variant} tone="onInverse">
             {format.clockAt(next.at, zone)}
           </Text>
         </View>
-        <Text testID="prayer-next-in" tone="onInverse">
+        <Text testID="prayer-next-in" tone="highlight">
           {until?.until ?? ''}
         </Text>
       </View>
@@ -55,7 +60,7 @@ export function NextPrayerCard({
 
 /**
  * The day's six times in order, Sunrise included: a time that has passed, and Sunrise, muted; the next prayer
- * in medium weight with a Next badge. Tomorrow's Fajr, after Isha, is not on today's list, so none is next.
+ * in medium weight on the soft accent band, with a Next badge beside its name. Tomorrow's Fajr, after Isha, is not on today's list, so none is next.
  */
 export function TodayRows({
   next,
@@ -67,13 +72,14 @@ export function TodayRows({
   zone: string;
 }) {
   const { t, format } = useI18n();
-  const { space } = useTheme();
+  const { colors, space, radius, control } = useTheme();
   return (
     <View testID="prayer-today-rows">
       {DAY_TIMES.map((p) => {
         const at = next.today.times[p];
         const isNext = !next.tomorrow && p === next.prayer;
         const muted = p === 'sunrise' || at <= now;
+        const tone = isNext ? 'onAccentSoft' : muted ? 'textMuted' : 'text';
         return (
           <View
             key={p}
@@ -82,26 +88,29 @@ export function TodayRows({
               flexDirection: 'row',
               alignItems: 'center',
               gap: space.sm,
-              paddingVertical: space.xs,
+              minHeight: control.height,
+              paddingHorizontal: space.sm,
+              borderRadius: radius.md,
+              backgroundColor: isNext ? colors.accentSoft : 'transparent',
             }}
           >
-            <Text
-              weight={isNext ? 'medium' : 'regular'}
-              tone={muted && !isNext ? 'textMuted' : 'text'}
-              style={{ flex: 1 }}
-            >
+            <Text weight={isNext ? 'medium' : 'regular'} tone={tone}>
               {t(`prayer.${p}`)}
             </Text>
             {isNext ? (
-              <Badge
-                testID="prayer-next-badge"
-                tone="accent"
-                label={t('prayer.nextBadge')}
-              />
+              // The Badge aligns itself to the row's top; its own box lets the row centre it.
+              <View>
+                <Badge
+                  testID="prayer-next-badge"
+                  tone="accent"
+                  label={t('prayer.nextBadge')}
+                />
+              </View>
             ) : null}
             <Text
               weight={isNext ? 'medium' : 'regular'}
-              tone={muted && !isNext ? 'textMuted' : 'text'}
+              tone={tone}
+              style={{ marginStart: 'auto' }}
             >
               {format.clockAt(at, zone)}
             </Text>

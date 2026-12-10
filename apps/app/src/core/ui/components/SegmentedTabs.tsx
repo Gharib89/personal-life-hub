@@ -9,11 +9,14 @@ export function SegmentedTabs({
   options,
   value,
   onChange,
+  fill,
   testID,
 }: {
   options: Option[];
   value: string;
   onChange: (value: string) => void;
+  /** Stretches across its container, the tabs sharing its width equally. */
+  fill?: boolean;
   testID?: string;
 }) {
   const { colors, radius, control } = useTheme();
@@ -23,7 +26,7 @@ export function SegmentedTabs({
       role="tablist"
       style={{
         flexDirection: 'row',
-        alignSelf: 'flex-start',
+        alignSelf: fill ? 'stretch' : 'flex-start',
         backgroundColor: colors.surfaceAlt,
         borderRadius: radius.md,
         padding: control.segmentedInset,
@@ -35,6 +38,7 @@ export function SegmentedTabs({
           label={o.label}
           active={o.value === value}
           onPress={() => onChange(o.value)}
+          fill={fill}
           testID={testID ? `${testID}-${o.value}` : undefined}
         />
       ))}
@@ -46,11 +50,13 @@ function Segment({
   label,
   active,
   onPress,
+  fill,
   testID,
 }: {
   label: string;
   active: boolean;
   onPress: () => void;
+  fill?: boolean;
   testID?: string;
 }) {
   const { colors, space, radius, elevation, control } = useTheme();
@@ -63,7 +69,9 @@ function Segment({
       onPress={onPress}
       {...handlers}
       style={{
+        flex: fill ? 1 : undefined,
         justifyContent: 'center',
+        alignItems: fill ? 'center' : undefined,
         paddingHorizontal: space.md,
         minHeight: control.height,
         minWidth: control.height,
