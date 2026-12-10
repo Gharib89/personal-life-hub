@@ -57,7 +57,8 @@ apps/backend/|backend|*.ts *.tsx *.js *.jsx *.mjs *.cjs *.mts *.cts package.json
 e2e/|e2e|*.ts||pnpm exec playwright test --list|'
 # Extra checks on `full` only, one per line: <name>|<command>, from the root.
 FULL_ROWS='br-coverage|node --test scripts/br-coverage.test.mts
-migration-versions|node --test scripts/migration-versions.test.mts'
+migration-versions|node --test scripts/migration-versions.test.mts
+named-in-body|node --test scripts/named-in-body.test.mts'
 # FULL_ROWS names the cloud cannot run (the profile's Local-only: parts),
 # space-separated: `skipped` unrun when CLAUDE_CODE_REMOTE=true.
 LOCAL_ONLY=''
