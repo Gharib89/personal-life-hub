@@ -86,15 +86,15 @@ while IFS='|' read -r name done_test cmd; do
 done <<EOF
 $STEPS
 EOF
-# The database the backend tests use, so both database checks read one URL:
-# TEST_DATABASE_URL, else the local Supabase's, which the root package.json's
-# db:start script starts. The small lane runs no backend test, so it needs none.
-db_url=${TEST_DATABASE_URL:-postgresql://postgres:postgres@127.0.0.1:54322/postgres}
-db_at=${db_url#*://}; db_at=${db_at##*@}; db_at=${db_at%%[/?]*}
-case $db_at in *:*) db_host=${db_at%:*} db_port=${db_at##*:} ;; *) db_host=$db_at db_port=5432 ;; esac
-if [ "$lane" = full ] && ! (: <"/dev/tcp/$db_host/$db_port") 2>/dev/null; then
-  if [ -z "${TEST_DATABASE_URL:-}" ]; then need "the local Supabase Postgres on $db_at" "pnpm db:start"
-  else need "Postgres on $db_at, TEST_DATABASE_URL's"; fi
+# The database the backend tests use: TEST_DATABASE_URL, else the local
+# Supabase's, which the root package.json's db:start script starts. Only that
+# default is probed here; a TEST_DATABASE_URL may name any host or a socket,
+# which the migrations check's pg connect reaches with its own timeout and
+# cause. The small lane runs no backend test, so it needs no database.
+db_local=127.0.0.1:54322
+db_url=${TEST_DATABASE_URL:-postgresql://postgres:postgres@$db_local/postgres}
+if [ "$lane" = full ] && [ -z "${TEST_DATABASE_URL:-}" ] && ! (: <"/dev/tcp/${db_local%:*}/${db_local#*:}") 2>/dev/null; then
+  need "the local Supabase Postgres on $db_local" "pnpm db:start"
 fi
 prereq_exit
 
