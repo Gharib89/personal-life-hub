@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useI18n, useLanguageSwitch } from '../../../core/i18n';
 import type { Language } from '../../../core/i18n';
@@ -8,6 +8,9 @@ import type { Draft, PreferencesRecord } from '../model';
 
 type Outcome =
   { state: 'saved' } | { state: 'failed'; retry: () => Promise<void> };
+
+/** The Draft fields a text field edits, saved when the User leaves the field. */
+type TextFieldName = 'displayName' | 'timeZone' | 'currency';
 
 /**
  * Each change saves as it is made (DESIGN.md, Save status). A choice or a switch saves at once; a text field keeps
@@ -25,18 +28,27 @@ export function useAutosave(
   const languageSwitch = useLanguageSwitch();
   const [draft, setDraft] = useState<Partial<Draft>>({});
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
+  // Each row's latest save, so an older one's retry, from its Toast or its row, does nothing once a newer save of
+  // the row has run.
+  const latest = useRef(new Map<string, number>());
+  const saves = useRef(0);
+  // The text each text field is saving, so leaving a field twice before its save lands (Enter, then the blur it
+  // causes) saves it once.
+  const saving = useRef(new Map<TextFieldName, string>());
   // The language shown is the one the app is in: on mobile a language saved on another device applies only from
   // the next start, so until then choosing it is a switch that reloads.
   const row: Draft = { ...toDraft(prefs), language: inEffect };
   const shown: Draft = { ...row, ...draft };
 
-  const settle = (key: string, outcome: Outcome) =>
+  const settle = (key: string, outcome: Outcome | null) =>
     setOutcomes((current) => {
       // Saved shows beside the last save only; every Not saved stays until its retry succeeds.
       const kept = Object.fromEntries(
-        Object.entries(current).filter(([, o]) => o.state === 'failed'),
+        Object.entries(current).filter(
+          ([k, o]) => k !== key && o.state === 'failed',
+        ),
       );
-      return { ...kept, [key]: outcome };
+      return outcome ? { ...kept, [key]: outcome } : kept;
     });
 
   async function attempt(
@@ -44,10 +56,15 @@ export function useAutosave(
     write: () => Promise<void>,
     onSaved?: () => unknown,
   ): Promise<void> {
+    const id = ++saves.current;
+    latest.current.set(key, id);
+    const current = () => latest.current.get(key) === id;
     try {
       await write();
     } catch (err: unknown) {
-      const retry = () => attempt(key, write, onSaved);
+      if (!current()) return;
+      const retry = () =>
+        current() ? attempt(key, write, onSaved) : Promise.resolve();
       settle(key, { state: 'failed', retry });
       toast.show({
         message: t('preferences.saveFailed', { reason: message(err) }),
@@ -55,9 +72,19 @@ export function useAutosave(
       });
       return;
     }
-    settle(key, { state: 'saved' });
+    if (current()) settle(key, { state: 'saved' });
     await onSaved?.();
   }
+
+  // Keep anything typed while a write was pending: drop only the fields `edits` wrote, as it wrote them.
+  const dropWritten = (edits: Partial<Draft>) =>
+    setDraft((current) =>
+      Object.fromEntries(
+        Object.entries(current).filter(
+          ([field, value]) => edits[field as keyof Draft] !== value,
+        ),
+      ),
+    );
 
   /** Saves `edits` for the row `key`, showing them until the save lands, and keeping them if it fails. */
   function commit(key: string, edits: Partial<Draft>): Promise<void> {
@@ -65,29 +92,37 @@ export function useAutosave(
     return attempt(
       key,
       () => save(edits),
-      // Keep anything typed while the write was pending: drop only the fields this save wrote, as it wrote them.
-      () =>
-        setDraft((current) =>
-          Object.fromEntries(
-            Object.entries(current).filter(
-              ([field, value]) => edits[field as keyof Draft] !== value,
-            ),
-          ),
-        ),
+      () => dropWritten(edits),
     );
+  }
+
+  function leave(key: string, field: TextFieldName) {
+    const value = draft[field];
+    if (value === undefined || saving.current.get(field) === value) return;
+    if (value === row[field]) {
+      // Typed back to what is saved: nothing to save, and a Not saved for the earlier text no longer applies.
+      latest.current.delete(key);
+      dropWritten({ [field]: value });
+      settle(key, null);
+      return;
+    }
+    saving.current.set(field, value);
+    void commit(key, { [field]: value }).finally(() => {
+      if (saving.current.get(field) === value) saving.current.delete(field);
+    });
   }
 
   return {
     shown,
-    /** A text field's typing, saved by `leave`. */
-    type: (edits: Partial<Draft>) =>
-      setDraft((current) => ({ ...current, ...edits })),
-    /** Saves a text field the User leaves, when its text differs from the row's. */
-    leave: (key: string, field: keyof Draft) => {
-      const value = draft[field];
-      if (value === undefined || value === row[field]) return;
-      void commit(key, { [field]: value });
-    },
+    /** A text field's props: its text, typed into the draft and saved when the User leaves it or presses Enter. */
+    textField: (key: string, field: TextFieldName) => ({
+      testID: key,
+      value: shown[field],
+      onChangeText: (text: string) =>
+        setDraft((current) => ({ ...current, [field]: text })),
+      onBlur: () => leave(key, field),
+      onSubmitEditing: () => leave(key, field),
+    }),
     commit: (key: string, edits: Partial<Draft>) => void commit(key, edits),
     /** A new language: on mobile it asks first, since it reloads the app, and applies only once it is saved. */
     chooseLanguage: async (language: Language) => {

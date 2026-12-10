@@ -39,7 +39,8 @@ const card = ({
  * sections sits beside the chosen section's page, the first section's while none is chosen. Below it the list shows
  * alone until a section is chosen, then that section's page shows alone; the screen's own back leads to the list
  * again by setting `active` to null. A `header`, such as the screen's back button and title, heads the list: in the
- * list's column beside the page, or above the list alone; a page shown alone draws its own.
+ * list's column beside the page, or above the list alone; a page shown alone draws its own, so `renderPage` is told
+ * whether its page shows alone.
  */
 export function SettingsLayout({
   title,
@@ -55,7 +56,7 @@ export function SettingsLayout({
   sections: SettingsSection[];
   active: string | null;
   onSelect: (key: string) => void;
-  renderPage: (key: string) => ReactNode;
+  renderPage: (key: string, alone: boolean) => ReactNode;
 }) {
   const theme = useTheme();
   const { space, control, grid } = theme;
@@ -63,7 +64,7 @@ export function SettingsLayout({
   const shown = active ?? (wide ? (sections[0]?.key ?? null) : null);
 
   if (!wide) {
-    if (shown) return <>{renderPage(shown)}</>;
+    if (shown) return <>{renderPage(shown, true)}</>;
     return (
       <View style={{ gap: space.lg }}>
         {header}
@@ -114,7 +115,7 @@ export function SettingsLayout({
         </View>
       </View>
       <View style={{ flex: 1, maxWidth: control.settings.pageMaxWidth }}>
-        {shown ? renderPage(shown) : null}
+        {shown ? renderPage(shown, false) : null}
       </View>
     </View>
   );

@@ -19,6 +19,12 @@ const router = vi.hoisted(() => ({
   push: vi.fn(),
 }));
 vi.mock('expo-router', () => ({ useRouter: () => router }));
+// Sign-out needs a signed-in Supabase session, which these tests do not have; the rest of core/auth runs.
+const signOut = vi.hoisted(() => vi.fn(async () => {}));
+vi.mock('../../../core/auth', async (original) => ({
+  ...(await original<typeof import('../../../core/auth')>()),
+  signOut,
+}));
 
 // A write and the reactive read that follows it take longer than vi.waitFor's default second when the suite's
 // workers load the machine together.
@@ -134,6 +140,7 @@ afterEach(async () => {
   router.back.mockClear();
   router.replace.mockClear();
   router.push.mockClear();
+  signOut.mockClear();
   vi.useRealTimers();
   await screen.unmount();
 });
@@ -204,6 +211,23 @@ describe('PreferencesScreen sections', () => {
     await openSection('Units and money');
     expect(byTestId('unit')).not.toBeNull();
     expect(byTestId('display-name')).toBeNull();
+  });
+
+  it("on desktop heads the chosen section's page one level under the screen's title", () => {
+    const headings = [
+      ...screen.container.querySelectorAll<HTMLElement>('[role="heading"]'),
+    ].map((el) => [el.textContent, el.getAttribute('aria-level')]);
+    // The page's FormSections follow, headed by the kit.
+    expect(headings.slice(0, 2)).toEqual([
+      ['Preferences', '1'],
+      ['Profile', '2'],
+    ]);
+  });
+
+  it('shows the greeting Home makes with the display name', () => {
+    expect(byTestId('row-display-name')?.textContent).toContain(
+      'Home greets you with it: "Good morning, Ann".',
+    );
   });
 
   it('on a phone lists the sections with a summary of each, and opens one alone with its own Back to the list', async () => {
@@ -281,6 +305,42 @@ describe('PreferencesScreen saves each change as it is made', () => {
       expect(await column('display_name')).toBe('Alice'),
     );
     await eventually(() => expect(status('row-display-name')).toBe('Saved'));
+  });
+
+  it('saves a text field once when Enter and then the blur it causes both leave it', async () => {
+    const execute = vi.spyOn(db, 'execute');
+    const updates = () =>
+      execute.mock.calls.filter(([sql]) => sql.startsWith('UPDATE')).length;
+    await typeInto(input('display-name'), 'Alice');
+    await act(async () => {
+      input('display-name').dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+      );
+    });
+    await leave(input('display-name'));
+
+    await eventually(async () =>
+      expect(await column('display_name')).toBe('Alice'),
+    );
+    expect(updates()).toBe(1);
+  });
+
+  it('drops Not saved when the field is typed back to its saved value, and its old Try again then does nothing', async () => {
+    const write = failWrites(new Error('disk full'));
+    await typeInto(input('display-name'), 'Alice');
+    await leave(input('display-name'));
+    await eventually(() =>
+      expect(status('row-display-name')).toBe('Not savedTry again'),
+    );
+
+    write.mockRestore();
+    await typeInto(input('display-name'), 'Ann');
+    await leave(input('display-name'));
+    await eventually(() => expect(status('row-display-name')).toBeNull());
+
+    await press(toastAction());
+    expect(await column('display_name')).toBe('Ann');
+    expect(input('display-name').value).toBe('Ann');
   });
 
   it('retries the failed change from the Toast too', async () => {
@@ -365,8 +425,18 @@ describe('PreferencesScreen Account', () => {
     }
   });
 
-  it('keeps Sign out', () => {
+  it('keeps Sign out', async () => {
     expect(byTestId('sign-out')?.textContent).toBe('Sign out');
+    await press(byTestId('sign-out'));
+    expect(signOut).toHaveBeenCalledOnce();
+  });
+
+  it('says in a Toast when signing out fails, as it does offline', async () => {
+    signOut.mockRejectedValueOnce(new Error('offline'));
+    await press(byTestId('sign-out'));
+    await eventually(() =>
+      expect(toast()?.textContent).toContain("Couldn't sign out: offline"),
+    );
   });
 });
 
@@ -498,12 +568,16 @@ describe('PreferencesScreen language and dates', () => {
   });
 
   it('shows every string in Arabic, with Arabic digits, when the language Preference is Arabic', async () => {
-    await changeRow("UPDATE preferences SET language = 'ar'");
+    // Hijri dates on, so today's date under the switch puts digits on the page.
+    await changeRow(
+      "UPDATE preferences SET language = 'ar', hijri_display = 1",
+    );
     await eventually(() =>
       expect(screen.container.textContent).toContain('التفضيلات'),
     );
     // Text inputs hold the User's own values, which stay as typed; everything the screen writes is Arabic.
     expect(screen.container.textContent).not.toMatch(/[A-Za-z0-9]/);
+    expect(byTestId('row-hijri')?.textContent).toMatch(/[٠-٩]/);
   });
 
   it('switches the web to Arabic as it is chosen, right to left, with no reload', async () => {

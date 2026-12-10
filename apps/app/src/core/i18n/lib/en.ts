@@ -33,7 +33,7 @@ export const en = {
   'preferences.profile': 'Profile',
   'preferences.you': 'You',
   'preferences.displayName': 'Display name',
-  'preferences.displayNameCaption': 'Home greets you with it.',
+  'preferences.displayNameCaption': 'Home greets you with it: "{greeting}".',
   'preferences.email': 'Email',
   'preferences.emailCaption': 'You sign in with it.',
   'preferences.region': 'Language and region',

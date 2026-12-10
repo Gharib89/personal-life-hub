@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { View } from 'react-native';
-import { signOut, useSessionState } from '../../../core/auth';
+import { signOut } from '../../../core/auth';
 import { useI18n, useMinuteClock } from '../../../core/i18n';
 import type { Language } from '../../../core/i18n';
 import {
@@ -19,36 +18,46 @@ import {
   Switch,
   Text,
   useTheme,
+  useToast,
 } from '../../../core/ui';
+import { hijriAdjustments } from '../model';
 import type { TaskListOption } from '../model';
 import { AiSwitch } from './AiSwitch';
 import type { Autosave } from './useAutosave';
 
 const LANGUAGES: Language[] = ['en', 'ar'];
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6];
-// A day either way covers a local moon sighting that differs from Umm al-Qura's count.
-const ADJUSTMENTS = [-1, 0, 1];
 
-export function ProfileSection({ form }: { form: Autosave }) {
+export function ProfileSection({
+  form,
+  email,
+}: {
+  form: Autosave;
+  email: string | undefined;
+}) {
   const { t } = useI18n();
-  const email = useSessionState().session?.user.email;
+  const name = form.shown.displayName.trim();
   return (
     <FormSection title={t('preferences.you')}>
       <SettingsRow
         testID="row-display-name"
         label={t('preferences.displayName')}
-        caption={t('preferences.displayNameCaption')}
+        // The greeting Home shows with the name, the morning one standing for any time of day.
+        caption={t('preferences.displayNameCaption', {
+          greeting: name
+            ? t('dashboard.greetingName', {
+                greeting: t('dashboard.morning'),
+                name,
+              })
+            : t('dashboard.morning'),
+        })}
         status={form.status('display-name')}
         wide
       >
         <Field
-          testID="display-name"
           label={t('preferences.displayName')}
           hideLabel
-          value={form.shown.displayName}
-          onChangeText={(v) => form.type({ displayName: v })}
-          onBlur={() => form.leave('display-name', 'displayName')}
-          onSubmitEditing={() => form.leave('display-name', 'displayName')}
+          {...form.textField('display-name', 'displayName')}
           autoCapitalize="words"
         />
       </SettingsRow>
@@ -76,12 +85,7 @@ export function RegionSection({
   const router = useRouter();
   const now = useMinuteClock();
   const { shown } = form;
-  const adjustment = Number(shown.hijriAdjustment);
-  // A two-day shift an earlier version saved stays an option until it is changed, as a Time picker keeps a time
-  // between its half hours.
-  const adjustments = ADJUSTMENTS.includes(adjustment)
-    ? ADJUSTMENTS
-    : [...ADJUSTMENTS, adjustment].sort((a, b) => a - b);
+  const adjustments = hijriAdjustments(Number(shown.hijriAdjustment));
   const shift = (n: number) =>
     n === 0
       ? t('preferences.hijriNone')
@@ -124,13 +128,9 @@ export function RegionSection({
           wide
         >
           <Field
-            testID="time-zone"
             label={t('preferences.timeZone')}
             hideLabel
-            value={shown.timeZone}
-            onChangeText={(v) => form.type({ timeZone: v })}
-            onBlur={() => form.leave('time-zone', 'timeZone')}
-            onSubmitEditing={() => form.leave('time-zone', 'timeZone')}
+            {...form.textField('time-zone', 'timeZone')}
           />
         </SettingsRow>
         <SettingsRow
@@ -250,13 +250,9 @@ export function UnitsSection({ form }: { form: Autosave }) {
           wide
         >
           <Field
-            testID="currency"
             label={t('preferences.currency')}
             hideLabel
-            value={form.shown.currency}
-            onChangeText={(v) => form.type({ currency: v })}
-            onBlur={() => form.leave('currency', 'currency')}
-            onSubmitEditing={() => form.leave('currency', 'currency')}
+            {...form.textField('currency', 'currency')}
             autoCapitalize="characters"
           />
         </SettingsRow>
@@ -374,8 +370,7 @@ function ComingSoonRow({
 
 export function AccountSection() {
   const { t } = useI18n();
-  // An offline sign-out fails and keeps the session; say so rather than doing nothing.
-  const [signOutError, setSignOutError] = useState<string | null>(null);
+  const toast = useToast();
   return (
     <>
       <FormSection title={t('preferences.connectedAccounts')}>
@@ -406,18 +401,19 @@ export function AccountSection() {
             testID="sign-out"
             kind="secondary"
             title={t('preferences.signOut')}
-            onPress={() => {
-              setSignOutError(null);
-              signOut().catch((err: unknown) => setSignOutError(message(err)));
-            }}
+            // An offline sign-out fails and keeps the session; say so rather than doing nothing.
+            onPress={() =>
+              signOut().catch((err: unknown) =>
+                toast.show({
+                  message: t('preferences.signOutFailed', {
+                    reason: message(err),
+                  }),
+                }),
+              )
+            }
           />
         </SettingsRow>
       </FormSection>
-      {signOutError ? (
-        <Banner testID="sign-out-error" tone="error">
-          {t('preferences.signOutFailed', { reason: signOutError })}
-        </Banner>
-      ) : null}
       <FormSection title={t('preferences.accountDeletion')}>
         <ComingSoonRow
           testID="row-delete-account"

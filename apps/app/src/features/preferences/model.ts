@@ -37,6 +37,22 @@ const columns: Record<keyof Draft, Column> = {
   defaultTaskList: 'default_task_list_id',
 };
 
+/** The time zone's place, as "Cairo" for Africa/Cairo or "Buenos Aires" for America/Argentina/Buenos_Aires. */
+export const zonePlace = (timeZone: string) =>
+  (timeZone.split('/').at(-1) ?? '').replaceAll('_', ' ');
+
+/**
+ * The Hijri Adjustments the form offers, in days: one either way covers a local moon sighting that differs from
+ * Umm al-Qura's count. A two-day shift an earlier version saved stays an option until it is changed, as a Time
+ * picker keeps a stored time between its half hours (DESIGN.md).
+ */
+export function hijriAdjustments(current: number): number[] {
+  const offered = [-1, 0, 1];
+  return offered.includes(current)
+    ? offered
+    : [...offered, current].sort((a, b) => a - b);
+}
+
 export const toDraft = (p: PreferencesRecord): Draft => ({
   displayName: p.display_name ?? '',
   timeZone: p.time_zone ?? '',

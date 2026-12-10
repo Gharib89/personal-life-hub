@@ -32,7 +32,7 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.profile': 'الملف الشخصي',
   'preferences.you': 'أنت',
   'preferences.displayName': 'الاسم الظاهر',
-  'preferences.displayNameCaption': 'تحيّيك به الصفحة الرئيسية.',
+  'preferences.displayNameCaption': 'تحيّيك به الصفحة الرئيسية: «{greeting}».',
   'preferences.email': 'البريد الإلكتروني',
   'preferences.emailCaption': 'تسجّل الدخول به.',
   'preferences.region': 'اللغة والمنطقة',

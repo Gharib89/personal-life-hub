@@ -177,15 +177,16 @@ describe('ActionBar', () => {
   });
 });
 
+const atWidth = (width: number) =>
+  vi
+    .spyOn(Dimensions, 'get')
+    .mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
+
 describe('SettingsLayout', () => {
   const SECTIONS = [
     { key: 'profile', label: 'Profile', icon: 'home' as const },
     { key: 'region', label: 'Language and region', icon: 'calendar' as const },
   ];
-  const atWidth = (width: number) =>
-    vi
-      .spyOn(Dimensions, 'get')
-      .mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
   function Settings({ initial = null }: { initial?: string | null }) {
     const [active, setActive] = useState<string | null>(initial);
     return (
@@ -194,7 +195,9 @@ describe('SettingsLayout', () => {
         sections={SECTIONS}
         active={active}
         onSelect={setActive}
-        renderPage={(key) => <Text>{`${key} page`}</Text>}
+        renderPage={(key, alone) => (
+          <Text>{`${key} page${alone ? ' alone' : ''}`}</Text>
+        )}
       />
     );
   }
@@ -228,8 +231,9 @@ describe('SettingsLayout', () => {
     expect(byTestId(root, 'settings-list')).toBeTruthy();
     expect(byText(root, 'profile page')).toBeUndefined();
 
+    // The page is told it shows alone, so it can head itself with Back.
     await click(button(root, 'Language and region'));
-    expect(byText(root, 'region page')).toBeTruthy();
+    expect(byText(root, 'region page alone')).toBeTruthy();
     expect(byTestId(root, 'settings-list')).toBeNull();
   });
 
@@ -242,7 +246,9 @@ describe('SettingsLayout', () => {
         sections={SECTIONS}
         active={active}
         onSelect={setActive}
-        renderPage={(key) => <Text>{`${key} page`}</Text>}
+        renderPage={(key, alone) => (
+          <Text>{`${key} page${alone ? ' alone' : ''}`}</Text>
+        )}
       />
     );
   }
@@ -261,7 +267,7 @@ describe('SettingsLayout', () => {
     expect(byText(root, 'Preferences header')).toBeTruthy();
 
     await click(button(root, 'Profile'));
-    expect(byText(root, 'profile page')).toBeTruthy();
+    expect(byText(root, 'profile page alone')).toBeTruthy();
     expect(byText(root, 'Preferences header')).toBeUndefined();
   });
 });
@@ -326,10 +332,6 @@ describe('SettingsRow and FormSection', () => {
     expect(byText(row, 'Saturday').parentElement).not.toBe(label.parentElement);
   });
 
-  const atWidth = (width: number) =>
-    vi
-      .spyOn(Dimensions, 'get')
-      .mockReturnValue({ width, height: 800, scale: 1, fontScale: 1 });
   const wideRow = () =>
     render(
       <SettingsRow label="Language" wide testID="row">
