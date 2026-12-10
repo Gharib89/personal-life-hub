@@ -12,7 +12,8 @@
 #           check.sh's own stderr unless check.sh answered a clean pass, and
 #           one line per missing prerequisite naming it and, where there is
 #           one, the command that fixes it (the database's migrations are
-#           checked only once the tools and the database itself are present)
+#           checked only once the tools and the database itself are present
+#           and the deps install has passed)
 #   exit:   0 every gate passed · 1 a gate failed · 2 tooling, a missing
 #           prerequisite among it: stdout is then {"error"} naming the first
 #   gate status: pass | fail | deferred-to-ci | unavailable
@@ -53,7 +54,8 @@ log=$(mktemp) err=$(mktemp) deps_log=$(mktemp); trap 'rm -f "$log" "$err" "$deps
 # Checked before any gate is written, so a machine missing one learns which and
 # how to fix it instead of reading a test gate's log tail. Each missing one
 # prints a line naming its fix; the first is the {"error"}. No tool is
-# installed and no service started; only the deps install below runs here.
+# installed and no service started; the deps install after the tool checks is
+# the one install that runs before the gates.
 first=""
 need() {   # need <what is missing> [<the command that fixes it>]
   local line="$1${2:+: run $2}"
@@ -63,9 +65,6 @@ need() {   # need <what is missing> [<the command that fixes it>]
 prereq_exit() {
   [ -z "$first" ] || { jq -cn --arg e "prerequisite missing: $first" '{error: $e}'; exit 2; }
 }
-pnpm_pin=$(jq -r '.packageManager // "" | select(startswith("pnpm@")) | ltrimstr("pnpm@") | sub("\\+.*"; "")' package.json)
-[ -z "$pnpm_pin" ] || [ "$(pnpm --version 2>/dev/null)" = "$pnpm_pin" ] \
-  || need "pnpm $pnpm_pin, the root package.json's packageManager" "npm install -g pnpm@$pnpm_pin"
 # The cloud setup's rows are the one place these tools' pins, done tests and
 # install commands live; its configuration block only assigns STEPS. A row
 # missing from it is an error, not a pass. The small lane runs no backend test,
@@ -78,6 +77,9 @@ for name in $rows; do
     jq -cn --arg n "$name" '{error: ".claude/hooks/cloud-setup.sh has no \($n) row for the local gate to check"}'; exit 2 ;;
   esac
 done
+pnpm_pin=$(jq -r '.packageManager // "" | select(startswith("pnpm@")) | ltrimstr("pnpm@") | sub("\\+.*"; "")' package.json)
+[ -z "$pnpm_pin" ] || [ "$(pnpm --version 2>/dev/null)" = "$pnpm_pin" ] \
+  || need "pnpm $pnpm_pin, the root package.json's packageManager" "npm install -g pnpm@$pnpm_pin"
 while IFS='|' read -r name done_test cmd; do
   case $name in
     actionlint | gitleaks | zizmor)
