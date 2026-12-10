@@ -12,7 +12,7 @@ import {
 import { I18nProvider } from '../../i18n/I18nProvider';
 import { useDatabase } from '../../sync';
 import { SyncProvider } from '../../sync/SyncProvider';
-import { DatePicker, QuickAdd, TextArea, TimePicker } from '../index';
+import { DatePicker, Field, QuickAdd, TimePicker } from '../index';
 
 vi.mock('expo', () => ({ reloadAppAsync: vi.fn(async () => {}) }));
 
@@ -79,7 +79,7 @@ const setPreferences = async (language: string, firstDay: number) => {
   );
 };
 
-const english = localeFormat({
+const deviceFormat = localeFormat({
   language: deviceLanguage(),
   timeZone: 'UTC',
   hijri: false,
@@ -157,7 +157,7 @@ describe('DatePicker', () => {
     );
     await vi.waitFor(() =>
       expect(
-        texts('[role="columnheader"]').every((n) => /[؀-ۿ]/.test(n ?? '')),
+        texts('[role="columnheader"]').every((n) => /^[؀-ۿ]$/.test(n ?? '')),
       ).toBe(true),
     );
     expect(byTestId('d-day-2026-12-09').textContent).toBe('٩');
@@ -194,13 +194,13 @@ describe('DatePicker', () => {
     await press('PageDown');
     expectFocus('2027-01-12');
     expect(byTestId('d-month').textContent).toBe(
-      english.monthYear('2027-01-12'),
+      deviceFormat.monthYear('2027-01-12'),
     );
     await press('PageUp');
     await press('PageUp');
     expectFocus('2026-11-12');
     expect(byTestId('d-month').textContent).toBe(
-      english.monthYear('2026-11-12'),
+      deviceFormat.monthYear('2026-11-12'),
     );
   });
 
@@ -210,7 +210,7 @@ describe('DatePicker', () => {
     await press('ArrowRight');
     expect(document.activeElement).toBe(byTestId('d-day-2027-01-01'));
     expect(byTestId('d-month').textContent).toBe(
-      english.monthYear('2027-01-01'),
+      deviceFormat.monthYear('2027-01-01'),
     );
   });
 
@@ -218,12 +218,12 @@ describe('DatePicker', () => {
     await open();
     await click(byTestId('d-next'));
     expect(byTestId('d-month').textContent).toBe(
-      english.monthYear('2027-01-01'),
+      deviceFormat.monthYear('2027-01-01'),
     );
     await click(byTestId('d-prev'));
     await click(byTestId('d-prev'));
     expect(byTestId('d-month').textContent).toBe(
-      english.monthYear('2026-11-01'),
+      deviceFormat.monthYear('2026-11-01'),
     );
   });
 
@@ -279,7 +279,7 @@ describe('DatePicker', () => {
     const day = byTestId(`d-day-${today}`);
     expect(day.getAttribute('aria-selected')).toBe('true');
     expect(day.getAttribute('aria-current')).toBe('date');
-    expect(day.getAttribute('aria-label')).toBe(english.day(today));
+    expect(day.getAttribute('aria-label')).toBe(deviceFormat.day(today));
     const other = byTestId(`d-day-${today.slice(0, 8)}01`);
     expect(other.getAttribute('aria-selected')).toBe('false');
     expect(other.getAttribute('aria-current')).toBeNull();
@@ -351,12 +351,66 @@ describe('TimePicker', () => {
     expect(byTestId('t-option-07:00').textContent).toContain('٠٧:٠٠');
     expect(byTestId('t-option-').textContent).toContain('بلا وقت');
   });
+
+  it('shows and lists a stored time between the half hours', async () => {
+    await render(
+      withPreferences(
+        <TimePicker
+          label="الوقت"
+          value="07:15"
+          onChange={vi.fn()}
+          testID="t"
+        />,
+      ),
+    );
+    await setPreferences('ar', 6);
+    await vi.waitFor(() =>
+      expect(byTestId('t').textContent).toContain('٠٧:١٥'),
+    );
+    await click(byTestId('t'));
+    const values = [...document.querySelectorAll('[role="option"]')].map((o) =>
+      o.getAttribute('data-testid'),
+    );
+    expect(values.slice(15, 18)).toEqual([
+      't-option-07:00',
+      't-option-07:15',
+      't-option-07:30',
+    ]);
+  });
+
+  it('opens, moves and chooses from the keyboard', async () => {
+    // react-native-web presses on Enter's keydown and keyup together.
+    const enter = () =>
+      act(async () => {
+        for (const type of ['keydown', 'keyup'])
+          document.activeElement?.dispatchEvent(
+            new KeyboardEvent(type, { key: 'Enter', bubbles: true }),
+          );
+      });
+    const onChange = vi.fn();
+    await render(
+      <TimePicker
+        label="Due time"
+        value={null}
+        onChange={onChange}
+        testID="t"
+      />,
+    );
+    const field = byTestId('t');
+    act(() => field.focus());
+    await enter();
+    expect(document.querySelector('[role="listbox"]')).not.toBeNull();
+    const option = byTestId('t-option-07:00');
+    act(() => option.focus());
+    await enter();
+    expect(onChange).toHaveBeenCalledExactlyOnceWith('07:00');
+  });
 });
 
-describe('TextArea', () => {
+describe('Field with multiline', () => {
   // The growth itself is the browser's, so e2e/kit.spec.ts measures it; this pins what asks for it.
   it('sizes to its content between its least and greatest height', async () => {
-    await render(<TextArea label="Notes" testID="n" />);
+    await render(<Field label="Notes" multiline testID="n" />);
     const style = byTestId('n').getAttribute('style') ?? '';
     expect(style).toContain('field-sizing: content');
     expect(style).toContain('min-height: 88px');

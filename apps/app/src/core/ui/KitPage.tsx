@@ -33,7 +33,6 @@ import {
   Switch,
   TabBar,
   Text,
-  TextArea,
   TimePicker,
   Toast,
   TopBar,
@@ -410,7 +409,12 @@ export default function KitPage() {
         </Section>
 
         <Section title="Text box">
-          <TextArea label="Notes" placeholder="Add notes" testID="kit-notes" />
+          <Field
+            label="Notes"
+            placeholder="Add notes"
+            multiline
+            testID="kit-notes"
+          />
         </Section>
 
         <Section title="Quick add">

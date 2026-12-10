@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
-import { TextInput, View } from 'react-native';
-import type { TextInputProps } from 'react-native';
+import { Platform, TextInput, View } from 'react-native';
+import type { TextInputProps, TextStyle } from 'react-native';
 import { useAnnounce } from '../lib/announce';
 import { useFocusRing } from '../lib/focus';
 import { fontFamily, useTheme } from '../lib/theme';
@@ -28,7 +28,11 @@ export function Labelled({
   );
 }
 
-/** A labelled text input. Its look is the kit's, so it takes no `style`. */
+/**
+ * A labelled text input. Its look is the kit's, so it takes no `style`. With `multiline` it is the Text box
+ * (DESIGN.md): about three lines tall, growing with its text to `control.textAreaMaxHeight` and scrolling past that,
+ * with sentence capitals and autocorrect on.
+ */
 export function Field({
   label,
   icon,
@@ -63,8 +67,8 @@ export function Field({
       >
         {icon ? <Icon name={icon} tone="textMuted" /> : null}
         <TextInput
-          autoCapitalize="none"
-          autoCorrect={false}
+          autoCapitalize={input.multiline ? 'sentences' : 'none'}
+          autoCorrect={!!input.multiline}
           accessibilityLabel={label}
           placeholderTextColor={colors.textMuted}
           {...input}
@@ -93,31 +97,38 @@ export function Field({
             color: colors.text,
             // The box sets the height; the input fills it, so all of it takes a tap.
             alignSelf: 'stretch',
+            ...(input.multiline
+              ? {
+                  minHeight: control.textAreaMinHeight,
+                  maxHeight: control.textAreaMaxHeight,
+                  paddingVertical: space.sm,
+                  textAlignVertical: 'top' as const,
+                  // A native multi-line input grows with its text by itself; the web's textarea grows, and shrinks
+                  // again, only by CSS. A browser without field-sizing keeps the least height and scrolls.
+                  ...(Platform.OS === 'web'
+                    ? ({ fieldSizing: 'content' } as TextStyle)
+                    : null),
+                }
+              : null),
             // The box draws the focus outline, so the browser's own outline on the input would double it.
             outlineWidth: 0,
             textAlign: 'auto',
           }}
         />
       </View>
-      <FieldError error={error} id={errorId} />
+      {error ? (
+        <View
+          nativeID={errorId}
+          role="alert"
+          aria-live="assertive"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
+        >
+          <Icon name="alert" tone="danger" />
+          <Text variant="caption" tone="danger">
+            {error}
+          </Text>
+        </View>
+      ) : null}
     </Labelled>
   );
-}
-
-/** The error under a text control: an alert the screen reader hears, tied to the control by `id`. Nothing without one. */
-export function FieldError({ error, id }: { error?: string; id: string }) {
-  const { space } = useTheme();
-  return error ? (
-    <View
-      nativeID={id}
-      role="alert"
-      aria-live="assertive"
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
-    >
-      <Icon name="alert" tone="danger" />
-      <Text variant="caption" tone="danger">
-        {error}
-      </Text>
-    </View>
-  ) : null;
 }

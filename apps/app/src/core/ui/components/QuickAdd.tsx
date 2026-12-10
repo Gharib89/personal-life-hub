@@ -13,14 +13,11 @@ import { Button } from './Button';
  */
 export function QuickAdd({
   label,
-  addLabel,
   onAdd,
   testID,
 }: {
   /** The field's placeholder and accessible name, such as "Add a Task". */
   label: string;
-  /** The button's label; the language's "Add" without it. */
-  addLabel?: string;
   onAdd: (text: string) => void;
   testID?: string;
 }) {
@@ -78,7 +75,7 @@ export function QuickAdd({
       />
       <Button
         testID={testID ? `${testID}-add` : undefined}
-        title={addLabel ?? t('quickAdd.add')}
+        title={t('quickAdd.add')}
         icon="plus"
         flushEnd
         onPress={submit}

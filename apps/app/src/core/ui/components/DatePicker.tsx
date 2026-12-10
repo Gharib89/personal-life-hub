@@ -8,8 +8,8 @@ import { useTheme } from '../lib/theme';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { Labelled } from './Field';
-import { Icon } from './Icon';
 import { Row } from './Row';
+import { PickerField } from './Select';
 import { Sheet } from './Sheet';
 import { Text } from './Text';
 
@@ -71,9 +71,8 @@ export function DatePicker({
   onChange: (value: string | null) => void;
   testID?: string;
 }) {
-  const { colors, space, radius, control } = useTheme();
+  const { space } = useTheme();
   const { t, format, firstDay } = useI18n();
-  const { handlers, ring } = useFocusRing();
   const rtl = useIsRTL();
   const today = format.isoDay(useMinuteClock());
   const [open, setOpen] = useState(false);
@@ -136,41 +135,26 @@ export function DatePicker({
     [focused, draft, today].find((d) => d && sameMonth(d, shown)) ?? first;
   const month = format.monthYear(first);
   const goto = (months: number) => setShown(addMonths(first, months));
+  const shownValue = value ? format.dayShort(value) : t('picker.noDate');
+  const id = (part: string) => (testID ? `${testID}-${part}` : undefined);
 
   return (
     <Labelled label={label}>
-      <Pressable
+      <PickerField
         testID={testID}
         role="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label={`${label}: ${value ? format.dayShort(value) : t('picker.noDate')}`}
+        aria-label={`${label}: ${shownValue}`}
         onPress={() => {
           setDraft(value);
           show(value ?? today);
           setOpen(true);
         }}
-        {...handlers}
-        style={{
-          backgroundColor: colors.surface,
-          borderWidth: control.hairline,
-          borderRadius: radius.md,
-          borderColor: open ? colors.accent : colors.border,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: space.sm,
-          paddingHorizontal: space.md,
-          minHeight: control.height,
-          minWidth: control.height,
-          ...ring,
-        }}
-      >
-        <Icon name="calendar" tone="textMuted" />
-        <Text numberOfLines={1} style={{ flexShrink: 1, flexGrow: 1 }}>
-          {value ? format.dayShort(value) : t('picker.noDate')}
-        </Text>
-        <Icon name="chevronDown" tone="textMuted" />
-      </Pressable>
+        open={open}
+        icon="calendar"
+        text={shownValue}
+      />
       <Sheet
         visible={open}
         title={label}
@@ -184,13 +168,13 @@ export function DatePicker({
             }}
           >
             <Button
-              testID={testID ? `${testID}-cancel` : undefined}
+              testID={id('cancel')}
               title={t('picker.cancel')}
               kind="secondary"
               onPress={close}
             />
             <Button
-              testID={testID ? `${testID}-done` : undefined}
+              testID={id('done')}
               title={t('picker.done')}
               onPress={() => {
                 onChange(draft);
@@ -209,22 +193,18 @@ export function DatePicker({
             }}
           >
             <Button
-              testID={testID ? `${testID}-prev` : undefined}
+              testID={id('prev')}
               title={format.monthYear(addMonths(first, -1))}
               icon="back"
               iconOnly
               kind="ghost"
               onPress={() => goto(-1)}
             />
-            <Text
-              testID={testID ? `${testID}-month` : undefined}
-              variant="heading"
-              aria-live="polite"
-            >
+            <Text testID={id('month')} variant="heading" aria-live="polite">
               {month}
             </Text>
             <Button
-              testID={testID ? `${testID}-next` : undefined}
+              testID={id('next')}
               title={format.monthYear(addMonths(first, 1))}
               icon="chevron"
               iconOnly
@@ -232,11 +212,7 @@ export function DatePicker({
               onPress={() => goto(1)}
             />
           </View>
-          <View
-            testID={testID ? `${testID}-grid` : undefined}
-            role="grid"
-            aria-label={month}
-          >
+          <View testID={id('grid')} role="grid" aria-label={month}>
             <View role="row" style={{ flexDirection: 'row' }}>
               {Array.from({ length: 7 }, (_, i) => (
                 <Text
@@ -269,7 +245,7 @@ export function DatePicker({
                         if (el) days.current.set(iso, el);
                         else days.current.delete(iso);
                       }}
-                      testID={testID ? `${testID}-day-${iso}` : undefined}
+                      testID={id(`day-${iso}`)}
                     />
                   );
                 })}
@@ -281,19 +257,19 @@ export function DatePicker({
               label={t('picker.today')}
               selected={draft === today}
               onPress={() => choose(today)}
-              testID={testID ? `${testID}-today` : undefined}
+              testID={id('today')}
             />
             <Chip
               label={t('picker.tomorrow')}
               selected={draft === addDays(today, 1)}
               onPress={() => choose(addDays(today, 1))}
-              testID={testID ? `${testID}-tomorrow` : undefined}
+              testID={id('tomorrow')}
             />
             <Chip
               label={t('picker.noDate')}
               selected={draft === null}
               onPress={() => choose(null)}
-              testID={testID ? `${testID}-none` : undefined}
+              testID={id('none')}
             />
           </Row>
         </View>
@@ -333,6 +309,7 @@ function Day({
       role={gridcell}
       aria-label={format.day(iso)}
       aria-selected={selected}
+      // React Native's props type omits aria-current; react-native-web passes it through to the DOM.
       {...(isToday ? ({ 'aria-current': 'date' } as object) : null)}
       tabIndex={tabbable ? 0 : -1}
       onPress={onPress}
