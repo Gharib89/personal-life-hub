@@ -431,6 +431,30 @@ describe('Field with multiline', () => {
   });
 });
 
+describe('Field with hideLabel and suffix', () => {
+  it('drops the caption but keeps the label as the input’s accessible name, with `hideLabel`', async () => {
+    await render(<Field label="Add a Subtask" hideLabel testID="h" />);
+    expect(byTestId('h').getAttribute('aria-label')).toBe('Add a Subtask');
+    expect(texts('*')).not.toContain('Add a Subtask');
+    await unmount?.();
+    await render(<Field label="Add a Subtask" testID="h" />);
+    expect(texts('*')).toContain('Add a Subtask');
+  });
+
+  it('shows a muted unit after the input, which then sizes to its content', async () => {
+    await render(
+      <>
+        <Field label="Every" suffix="days" value="2" testID="e" />
+        <Field label="Plain" testID="p" />
+      </>,
+    );
+    expect(texts('*')).toContain('days');
+    expect(byTestId('e').style.flexGrow).not.toBe('1');
+    expect(byTestId('e').style.minWidth).toBe('32px');
+    expect(byTestId('p').style.flexGrow).toBe('1');
+  });
+});
+
 describe('QuickAdd', () => {
   const setup = async () => {
     const onAdd = vi.fn();

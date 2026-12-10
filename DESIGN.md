@@ -164,7 +164,7 @@ All components read the tokens through `useTheme`.
     - highlight: `highlight` with `onHighlight`, for Add.
   - Pressed is 0.8 opacity, and hover on web is 0.92.
   - Busy: while the promise its action returns runs, or while the caller marks it busy, the platform spinner in the label's colour takes the icon's place, a screen reader hears it as busy, and further presses do nothing.
-- **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`.
+- **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`. With `hideLabel` the caption is dropped where the context says what the field is, and the label stays its accessible name. A `suffix` is a muted `body` unit after the input, such as "days" after a number: the input then sizes to its content, 32 px at least, so the unit follows the number.
 - **Text box:** a multi-line text input for longer text, such as a Task's notes: the Text input with `multiline`, in its look with the label above it, with sentence capitals and autocorrect on. It starts 88 px tall (`control.textAreaMinHeight`), about three lines, grows with its text up to 220 px (`control.textAreaMaxHeight`) and scrolls past that, and shrinks again as text is deleted. On the web the browser sizes it to its text (CSS `field-sizing`); a browser without that keeps it 88 px and scrolls. A Field error shows under it as under a Text input.
 - **Quick add:** a one-line field that adds an item when Enter is pressed, such as "Add a Task" above a list. One `surface` box with a 1 px `border`, `radius.md` and the control height, holding the input (its placeholder, such as "Add a Task", is also its accessible name) and a primary "Add" Button with a `plus` icon flush on its end edge, square on its start side and over the box's border. Enter or Add adds the trimmed text, then the field clears and keeps focus for the next item; blank text adds nothing.
 - **Field error:** under the input, an alert icon and the error in `caption` `danger`, and the input's border turns `danger`. The error is announced as it appears, the input is marked invalid, and the error is the input's description to a screen reader (its hint on Android and iOS).
@@ -190,6 +190,7 @@ All components read the tokens through `useTheme`.
   - A `surfaceAlt` track with `radius.md` and 3 px padding.
   - Each tab is 44 px tall; the active tab is `surface` with a hairline shadow and `caption` 600.
   - Inactive tabs are `caption` 500 `textMuted`.
+  - It sizes to its tabs; with `fill` it stretches to its container's width and each tab takes an equal share, as under a form's caption label. An optional `label` names the group for a screen reader.
 - **Badge:** pill-shaped, `caption` 500.
   - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour).
 - **Banner:** `radius.md`, `space.md` padding, a 4 px start border, and a leading icon.
@@ -210,7 +211,7 @@ All components read the tokens through `useTheme`.
   - The title in `title`, then the body, with `space.lg` padding and `space.md` gaps, then its ActionBar.
   - Only an action, Escape on the web or the system back closes it; the scrim does not, so a stray tap never answers the question.
   - On the web focus moves to its first control as it opens, stays inside it, and returns to the control that opened it when it closes.
-- **ActionBar:** a row of actions along the foot of a Dialog or a form, on `surface` under a 1 px `border` hairline, with `space.md` by `space.lg` padding and `space.sm` gaps. The other actions come first and the primary last, at the end edge in reading direction: on the right in English and on the left in Arabic.
+- **ActionBar:** a row of actions along the foot of a Dialog or a form, on `surface` under a 1 px `border` hairline, with `space.md` by `space.lg` padding and `space.sm` gaps. The other actions come first and the primary last, at the end edge in reading direction: on the right in English and on the left in Arabic. A form on a phone uses the `fill` look: the primary takes the row's free width and the side padding narrows to `space.md`.
 - **SettingsLayout:** settings split into sections.
   - From 1024 px a 280 px list of the sections sits beside the chosen section's page, which is at most 640 px wide, `space.lg` apart. Each section in the list is an icon in `textMuted` and its label in `text`, 44 px tall with `radius.md` corners, 2 px apart; the chosen one is `onAccentSoft` on `accentSoft`. Pressed is 0.8 opacity, and hover on web is 0.92, as on a Button. With none chosen the first one's page shows.
   - Below 1024 px the list shows alone, as list rows in a card with each section's summary under its label and a chevron. Choosing one shows its page alone, and the screen's back returns to the list.
