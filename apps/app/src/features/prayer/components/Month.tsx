@@ -125,7 +125,7 @@ export function MonthTable({
           paddingHorizontal: space.xs,
         }}
       >
-        {cell(1.2, t('prayer.date'), true, 'medium')}
+        {cell(1.8, t('prayer.date'), true, 'medium')}
         {cell(1.6, t('prayer.hijri'), true, 'medium')}
         {DAY_TIMES.map((p) => (
           <View key={p} role="columnheader" style={{ flex: 1 }}>
@@ -152,17 +152,19 @@ export function MonthTable({
             {isToday ? (
               <View
                 style={{
-                  flex: 1.2,
+                  flex: 1.8,
                   flexDirection: 'row',
                   alignItems: 'center',
                   gap: space.xs,
                 }}
               >
                 {cell(undefined, format.weekdayDay(d.date), false, 'medium')}
-                <Badge tone="highlight" label={t('prayer.today')} />
+                <View>
+                  <Badge tone="highlight" label={t('prayer.today')} />
+                </View>
               </View>
             ) : (
-              cell(1.2, format.weekdayDay(d.date))
+              cell(1.8, format.weekdayDay(d.date))
             )}
             {cell(1.6, format.hijriDay(d.date), true)}
             {DAY_TIMES.map((p) => (
