@@ -33,7 +33,7 @@ cd "$(git rev-parse --show-toplevel)"
 # pin and a second install would be a second definition.
 SCANNER=gitleaks
 # shellcheck disable=SC2016 # $HOME expands when the line is eval'd below
-SCANNER_INSTALL='if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else scripts/install-release.sh gitleaks 8.30.1; fi'
+SCANNER_INSTALL='if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else .claude/hooks/install-release.sh gitleaks v8.30.1; fi'
 # <<< setup-skills configuration
 
 # apt_install <package>...: sudo unless root; a fresh image may carry no
