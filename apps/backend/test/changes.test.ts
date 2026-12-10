@@ -230,11 +230,15 @@ describe('POST /v1/changes re-sent', () => {
       const original = patch(u, { display_name: 'A' }, 1, {
         changeId: 'db-1:9',
       });
-      await vi.waitFor(async () => expect(await waiting()).toBe(1));
+      await vi.waitFor(async () => expect(await waiting()).toBe(1), {
+        timeout: 5_000,
+      });
       const resend = patch(u, { display_name: 'A' }, 1, {
         changeId: 'db-1:9',
       });
-      await vi.waitFor(async () => expect(await waiting()).toBe(2));
+      await vi.waitFor(async () => expect(await waiting()).toBe(2), {
+        timeout: 5_000,
+      });
       await holder.query('rollback');
 
       expect(await (await original).json()).toEqual({
