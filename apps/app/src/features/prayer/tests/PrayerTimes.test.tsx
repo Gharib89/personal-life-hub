@@ -304,15 +304,17 @@ describe('the Prayer Times screen on a wide window', () => {
     expect(byTestId('prayer-rule')).toBeNull();
   });
 
-  it('shows the month: every day with its hijri date, any month by the arrows, and Today back', async () => {
+  it('shows the month from today on with its hijri dates, any whole month by the arrows, and Today back', async () => {
     await page();
     expect(textOf('prayer-month-title')).toBe('December 2026');
     expect(textOf('prayer-month-hijri')).toBe('Jumada II – Rajab 1448');
+    // This month starts at today: the days already gone are left out.
     expect(
       screen?.container.querySelectorAll('[data-testid^="prayer-day-"]'),
-    ).toHaveLength(31);
-    expect(textOf('prayer-day-2026-12-01')).toContain('Tue 1');
-    expect(textOf('prayer-day-2026-12-01')).toContain('21 Jumada II');
+    ).toHaveLength(22);
+    expect(byTestId('prayer-day-2026-12-09')).toBeNull();
+    expect(textOf('prayer-day-2026-12-10')).toContain('Thu 10');
+    expect(textOf('prayer-day-2026-12-10')).toContain('1 Rajab');
     expect(byTestId('prayer-month-table')?.getAttribute('aria-label')).toBe(
       'Prayer times, December 2026',
     );
@@ -323,7 +325,9 @@ describe('the Prayer Times screen on a wide window', () => {
     await press('prayer-month-previous');
     await press('prayer-month-previous');
     expect(textOf('prayer-month-title')).toBe('November 2026');
-    expect(byTestId('prayer-day-2026-11-30')).not.toBeNull();
+    expect(
+      screen?.container.querySelectorAll('[data-testid^="prayer-day-"]'),
+    ).toHaveLength(30);
 
     await press('prayer-month-today');
     expect(textOf('prayer-month-title')).toBe('December 2026');
@@ -358,24 +362,21 @@ describe('the Prayer Times screen on a phone', () => {
     expect(byTestId('prayer-next-card')).toBeNull();
     expect(
       screen?.container.querySelectorAll('[data-testid^="prayer-day-"]'),
-    ).toHaveLength(31);
-    expect(textOf('prayer-day-2026-12-01')).toContain('Tue 1 · 21 Jumada II');
-    expect(
-      byTestId('prayer-day-2026-12-01')?.querySelector(
-        '[aria-label="Fajr 05:02"]',
-      ),
-    ).not.toBeNull();
+    ).toHaveLength(22);
+    expect(byTestId('prayer-day-2026-12-01')).toBeNull();
+    expect(textOf('prayer-day-2026-12-11')).toContain('Fri 11 · 2 Rajab');
     expect(textOf('prayer-month-title')).toBe('December 2026');
 
     await press('prayer-month-next');
     expect(textOf('prayer-month-title')).toBe('January 2027');
+    expect(byTestId('prayer-day-2027-01-01')).not.toBeNull();
   });
 
   it('marks today in the month with a Today badge, and Back to this month returns to it', async () => {
     await page({ width: 390 });
     await press('prayer-view-month');
     expect(textOf('prayer-day-2026-12-10')).toContain('Today');
-    expect(textOf('prayer-day-2026-12-09')).not.toContain('Today');
+    expect(textOf('prayer-day-2026-12-11')).not.toContain('Today');
 
     await press('prayer-month-next');
     await press('prayer-month-back');

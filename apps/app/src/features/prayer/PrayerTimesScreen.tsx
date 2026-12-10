@@ -44,6 +44,12 @@ export default function PrayerTimesScreen() {
   const today = next?.today.date;
   const shown = chosen ?? today?.slice(0, 7);
   const days = shown ? month(shown) : [];
+  // This month lists only today and the days ahead; any other month lists whole. The nav keeps the whole month,
+  // so its heading and hijri span still name all of it.
+  const listed =
+    today && shown === today.slice(0, 7)
+      ? days.filter((d) => d.date >= today)
+      : days;
   const zone = location?.time_zone ?? 'UTC';
   const monthNav = (
     <MonthNav
@@ -116,7 +122,7 @@ export default function PrayerTimesScreen() {
                 <>
                   {monthNav}
                   <Card>
-                    <MonthList days={days} today={today} zone={zone} />
+                    <MonthList days={listed} today={today} zone={zone} />
                   </Card>
                   <Button
                     kind="secondary"
@@ -153,7 +159,7 @@ export default function PrayerTimesScreen() {
               <View style={{ flex: 1 }}>
                 <Card>
                   {monthNav}
-                  <MonthTable days={days} today={today} zone={zone} />
+                  <MonthTable days={listed} today={today} zone={zone} />
                 </Card>
               </View>
             </View>
