@@ -161,6 +161,8 @@ export const en = {
   'prayer.method.mwl': 'Muslim World League',
   'locations.title': 'Saved Locations',
   'locations.back': 'Back',
+  'locations.caption': 'Prayer Times and Weather read your Default Location.',
+  'locations.yours': 'Your places',
   'locations.waiting': 'Waiting for the first sync...',
   'locations.empty': 'No Saved Locations yet',
   'locations.emptyHint': 'Search for a place or use your position to add one.',

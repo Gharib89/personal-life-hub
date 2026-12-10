@@ -48,7 +48,8 @@ export function ListRow({
           </Text>
         ) : null}
       </View>
-      {trailing}
+      {/* Its own box, so the row centres it: a Badge aligns itself to the start of whatever holds it. */}
+      {trailing ? <View>{trailing}</View> : null}
       {chevron ? <Icon name="chevron" tone="textMuted" /> : null}
     </>
   );

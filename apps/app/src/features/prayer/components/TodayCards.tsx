@@ -98,7 +98,7 @@ export function TodayRows({
               {t(`prayer.${p}`)}
             </Text>
             {isNext ? (
-              // The Badge aligns itself to the row's top; its own box lets the row centre it.
+              // A Badge aligns itself to the start of whatever holds it; its own box lets the row centre it.
               <View>
                 <Badge
                   testID="prayer-next-badge"

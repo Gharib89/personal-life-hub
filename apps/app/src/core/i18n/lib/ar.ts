@@ -155,6 +155,8 @@ export const ar: Record<TranslationKey, string> = {
   'prayer.method.mwl': 'رابطة العالم الإسلامي',
   'locations.title': 'المواقع المحفوظة',
   'locations.back': 'رجوع',
+  'locations.caption': 'تقرأ مواقيت الصلاة والطقس موقعك الافتراضي.',
+  'locations.yours': 'أماكنك',
   'locations.waiting': 'في انتظار المزامنة الأولى...',
   'locations.empty': 'لا توجد مواقع محفوظة بعد',
   'locations.emptyHint': 'ابحث عن مكان أو استخدم موقعك الحالي لإضافة موقع.',
