@@ -3,7 +3,7 @@ name: grill-with-artifact
 description: "Grill a plan or design on a private artifact page. Use when the human names grill-with-artifact, asks to grill on a page or an artifact, or a wayfinder ticket's Notes call for it."
 argument-hint: "[topic]"
 metadata:
-  version: 0.9.0
+  version: 0.9.1
 ---
 
 # grill-with-artifact
@@ -14,7 +14,7 @@ job" and every glossary and ADR write. With either one not installed, print
 these for the human and stop:
 
 ```sh
-npx skills@1.8.1 add mattpocock/skills#f72828b1963140a33111a18bb3c4c64ebac305bc --skill grilling --agent claude-code -y
+npx skills@1.8.1 add mattpocock/skills#1fffdf0c54d934d4cde43044cdf7477ec5284dfd --skill grilling --agent claude-code -y
 npx skills@1.8.1 add mattpocock/skills#f72828b1963140a33111a18bb3c4c64ebac305bc --skill domain-modeling --agent claude-code -y
 ```
 
