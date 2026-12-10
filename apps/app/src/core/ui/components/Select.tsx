@@ -25,7 +25,8 @@ export function PickerField({
   open: boolean;
   icon?: IconName;
   text: string;
-} & Omit<PressableProps, 'style' | 'children'>) {
+  // The focus ring owns onFocus and onBlur.
+} & Omit<PressableProps, 'style' | 'children' | 'onFocus' | 'onBlur'>) {
   const { colors, space, radius, control } = useTheme();
   const { handlers, ring } = useFocusRing();
   return (

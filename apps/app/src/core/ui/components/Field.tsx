@@ -95,7 +95,7 @@ export function Field({
             fontFamily: fontFamily('regular', input.value),
             fontSize: typeScale.body.fontSize,
             color: colors.text,
-            // The box sets the height; the input fills it, so all of it takes a tap.
+            // The input fills the box's height, so all of it takes a tap.
             alignSelf: 'stretch',
             ...(input.multiline
               ? {

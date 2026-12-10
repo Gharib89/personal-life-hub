@@ -378,7 +378,7 @@ describe('TimePicker', () => {
     ]);
   });
 
-  it('opens, moves and chooses from the keyboard', async () => {
+  it('opens and chooses from the keyboard', async () => {
     // react-native-web presses on Enter's keydown and keyup together.
     const enter = () =>
       act(async () => {
@@ -415,6 +415,19 @@ describe('Field with multiline', () => {
     expect(style).toContain('field-sizing: content');
     expect(style).toContain('min-height: 88px');
     expect(style).toContain('max-height: 220px');
+  });
+
+  it('writes with sentence capitals and autocorrect, as a one-line field does not', async () => {
+    await render(
+      <>
+        <Field label="Notes" multiline testID="n" />
+        <Field label="Email" testID="e" />
+      </>,
+    );
+    expect(byTestId('n').getAttribute('autocapitalize')).toBe('sentences');
+    expect(byTestId('n').getAttribute('autocorrect')).toBe('on');
+    expect(byTestId('e').getAttribute('autocapitalize')).toBe('none');
+    expect(byTestId('e').getAttribute('autocorrect')).toBe('off');
   });
 });
 
