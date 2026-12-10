@@ -1,8 +1,7 @@
 import { View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
-import { Badge, Icon, useTheme } from '../../../core/ui';
+import { Badge, Icon, MenuRow, useTheme } from '../../../core/ui';
 import type { Destination, DestinationKey } from '../model';
-import { MenuRow } from './MenuRow';
 
 /**
  * What Add can create, one row per destination that has something to create. A destination whose feature exists

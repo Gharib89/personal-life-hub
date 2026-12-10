@@ -315,17 +315,30 @@ describe('DashboardScreen', () => {
     await eventually(() => expect(inDocument('remove-tasks')).not.toBeNull());
     const panel = document.querySelector('[data-testid="menu-panel"]');
     expect(panel?.getAttribute('aria-label')).toBe('Tasks');
-    for (const item of [
-      'earlier',
-      'later',
-      'wider',
-      'narrower',
-      'taller',
-      'shorter',
-      'hide',
-      'remove',
-    ])
-      expect(inDocument(`${item}-tasks`)).not.toBeNull();
+    expect(
+      [...(panel?.querySelectorAll('[data-testid$="-tasks"]') ?? [])].map(
+        (el) => el.getAttribute('data-testid'),
+      ),
+    ).toEqual(
+      [
+        'earlier',
+        'later',
+        'wider',
+        'narrower',
+        'taller',
+        'shorter',
+        'hide',
+        'remove',
+      ].map((item) => `${item}-tasks`),
+    );
+    // Remove is the one destructive choice, so only its label takes the danger colour (DESIGN.md, Menu).
+    const labelColour = (id: string) =>
+      getComputedStyle(
+        [...(inDocument(id)?.querySelectorAll('*') ?? [])].find(
+          (el) => el.children.length === 0,
+        ) as Element,
+      ).color;
+    expect(labelColour('remove-tasks')).not.toBe(labelColour('hide-tasks'));
     expect(inDocument('menu-tasks')?.getAttribute('aria-expanded')).toBe(
       'true',
     );

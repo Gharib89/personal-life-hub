@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
-import { Pressable } from 'react-native';
-import { Icon, Text, useTheme } from '../../../core/ui';
-import type { IconName } from '../../../core/ui';
+import { Pressable, View } from 'react-native';
+import { useFocusRing } from '../lib/focus';
+import { useTheme } from '../lib/theme';
+import type { IconName } from './Icon';
+import { Icon } from './Icon';
+import { Text } from './Text';
 
 /**
- * One row of a Menu or Sheet of choices: an optional icon, a label, and whatever trails it. A disabled row stays
- * in the list, dimmed, so the User sees the choice exists. `danger` writes the label in the danger colour.
+ * One row of a Menu or Sheet of choices (DESIGN.md, Menu): an optional icon, a label, and whatever trails it. A
+ * disabled row stays in the list, dimmed, so the User sees the choice exists. `danger` writes the label in the
+ * danger colour.
  */
 export function MenuRow({
   label,
@@ -25,12 +29,14 @@ export function MenuRow({
   testID?: string;
 }) {
   const { space, control, opacity } = useTheme();
+  const { handlers, ring } = useFocusRing();
   return (
     <Pressable
       testID={testID}
       role="button"
       disabled={disabled}
       onPress={onPress}
+      {...handlers}
       style={(state) => {
         const { pressed, hovered } = state as typeof state & {
           hovered?: boolean;
@@ -47,6 +53,7 @@ export function MenuRow({
               : hovered
                 ? opacity.hovered
                 : 1,
+          ...ring,
         };
       }}
     >
@@ -56,5 +63,15 @@ export function MenuRow({
       </Text>
       {trailing}
     </Pressable>
+  );
+}
+
+/** The hairline between two groups of Menu rows. */
+export function MenuDivider() {
+  const { colors, control } = useTheme();
+  return (
+    <View
+      style={{ height: control.hairline, backgroundColor: colors.border }}
+    />
   );
 }

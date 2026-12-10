@@ -16,6 +16,8 @@ import {
   Card,
   Icon,
   Menu,
+  MenuDivider,
+  MenuRow,
   Text,
   useIsRTL,
   useTheme,
@@ -35,7 +37,6 @@ import type {
   ModuleKey,
   ShownModule,
 } from '../model';
-import { MenuRow } from './MenuRow';
 
 type Drag = { x: number; y: number };
 
@@ -253,14 +254,7 @@ export function ModuleCard({
       >
         {MENU.map((group, g) => (
           <View key={g} style={{ gap: space.xs }}>
-            {g > 0 ? (
-              <View
-                style={{
-                  height: control.hairline,
-                  backgroundColor: colors.border,
-                }}
-              />
-            ) : null}
+            {g > 0 ? <MenuDivider /> : null}
             {group.map(({ step, id, danger }) => (
               <MenuRow
                 key={step}

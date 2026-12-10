@@ -7,6 +7,7 @@ export const message = (err: unknown) =>
 
 export { useTheme, fontFamily } from './lib/theme';
 export { useIsRTL } from './lib/direction';
+export { useFocusRing } from './lib/focus';
 export type { Theme } from './lib/theme';
 export {
   columnWidth,
@@ -39,6 +40,7 @@ export { TopBar } from './components/TopBar';
 export type { NavItem } from './components/TopBar';
 export { TabBar } from './components/TabBar';
 export { Menu } from './components/Menu';
+export { MenuDivider, MenuRow } from './components/MenuRow';
 export { Fab } from './components/Fab';
 export { Badge, Banner } from './components/Badges';
 export type { BadgeTone, BannerTone } from './components/Badges';

@@ -115,10 +115,11 @@ describe('TasksModule', () => {
     await task('t4', 'Finished', '2026-12-07', 'completed_at', [
       '2026-12-07T08:00:00Z',
     ]);
-    await eventually(() =>
-      expect(byTestId('task-row-Pay rent')).not.toBeNull(),
-    );
-    expect(byTestId('task-row-Call Sara')).not.toBeNull();
+    // The rows arrive with the watch query, which can draw one before the other.
+    await eventually(() => {
+      expect(byTestId('task-row-Pay rent')).not.toBeNull();
+      expect(byTestId('task-row-Call Sara')).not.toBeNull();
+    });
     expect(byTestId('task-row-Tomorrow thing')).toBeNull();
     expect(byTestId('task-row-Finished')).toBeNull();
     expect(byTestId('tasks-due-count')?.textContent).toBe('2 due today');
@@ -174,6 +175,22 @@ describe('TasksModule', () => {
     expect(
       (byTestId('task-editor-title') as HTMLInputElement | null)?.value,
     ).toBe('Pay rent');
+  });
+
+  it('outlines a Task row focused from the keyboard (DESIGN.md, Controls)', async () => {
+    await task('t1', 'Pay rent', '2026-12-07');
+    await eventually(() =>
+      expect(byTestId('task-row-Pay rent')).not.toBeNull(),
+    );
+    // Attached for the test, since an element outside the document cannot take focus.
+    document.body.appendChild(screen.container);
+    try {
+      const row = byTestId('task-row-Pay rent') as HTMLElement;
+      await act(async () => row.focus());
+      expect(row.style.outlineWidth).toBe('2px');
+    } finally {
+      screen.container.remove();
+    }
   });
 
   it('opens the Tasks screen from All Tasks', async () => {

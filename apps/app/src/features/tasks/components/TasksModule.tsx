@@ -10,6 +10,7 @@ import {
   LoadingState,
   Text,
   message,
+  useFocusRing,
   useGridColumns,
   useTheme,
   useToast,
@@ -130,6 +131,7 @@ function ModuleTaskRow({
 }) {
   const { t, format } = useI18n();
   const { space } = useTheme();
+  const { handlers, ring } = useFocusRing();
   const title = task.title ?? '';
   const time = wallClock(task.due_time, format);
   const freq = ruleFreq(task.recurrence);
@@ -175,7 +177,8 @@ function ModuleTaskRow({
         testID={`task-row-${title}`}
         role="button"
         onPress={onOpen}
-        style={{ flex: 1 }}
+        {...handlers}
+        style={{ flex: 1, ...ring }}
       >
         <Text numberOfLines={1}>{title}</Text>
         {meta}

@@ -159,40 +159,48 @@ test.describe('dashboard visuals', () => {
           expect(await violations(page)).toEqual([]);
         });
 
-        if (name === 'desktop')
-          test('matches its Arrange mode and Add chooser screenshots', async ({
-            page,
-            request,
-          }) => {
-            test.slow();
-            await openDashboard(page, request, width);
-            await page.getByTestId('arrange').click();
-            await expect(page.getByTestId('arrange-mode')).toBeVisible();
-            await fitHeight(page, width);
-            await expect(page).toHaveScreenshot(
-              `dashboard-arrange-${scheme}-${name}.png`,
-            );
-            expect(await violations(page, ['color-contrast'])).toEqual([]);
-            await page.getByTestId('done').click();
-            await page.getByTestId('add').click();
-            await expect(page.getByTestId('add-chooser')).toBeVisible();
-            await expect(page).toHaveScreenshot(
-              `dashboard-add-${scheme}-${name}.png`,
-            );
-          });
+        // Phone has its own Arrange row (DESIGN.md, Greeting header) and a floating Add, so each width gets both.
+        test('matches its Arrange mode and Add chooser screenshots', async ({
+          page,
+          request,
+        }) => {
+          test.slow();
+          await openDashboard(page, request, width);
+          await page.getByTestId('arrange').click();
+          await expect(page.getByTestId('arrange-mode')).toBeVisible();
+          await fitHeight(page, width);
+          await expect(page).toHaveScreenshot(
+            `dashboard-arrange-${scheme}-${name}.png`,
+          );
+          expect(await violations(page, ['color-contrast'])).toEqual([]);
+          await page.getByTestId('done').click();
+          await page.getByTestId('add').click();
+          await expect(page.getByTestId('add-chooser')).toBeVisible();
+          await expect(page).toHaveScreenshot(
+            `dashboard-add-${scheme}-${name}.png`,
+          );
+        });
       });
     }
   }
 
   // The web follows the browser's locale, so an Arabic browser shows the Dashboard right to left.
-  test.describe('dashboard, arabic, phone', () => {
-    test.use({ locale: 'ar' });
+  for (const scheme of ['light', 'dark'] as const) {
+    for (const [name, width] of Object.entries(WIDTHS)) {
+      test.describe(`dashboard, arabic, ${scheme}, ${name}`, () => {
+        test.use({ locale: 'ar', colorScheme: scheme });
 
-    test('matches its screenshot', async ({ page, request }) => {
-      await openDashboard(page, request, WIDTHS.phone);
-      await expect(page.getByTestId('greeting')).not.toHaveText('Good morning');
-      await expect(page.locator('[dir=rtl]').first()).toBeAttached();
-      await expect(page).toHaveScreenshot('dashboard-ar-light-phone.png');
-    });
-  });
+        test('matches its screenshot', async ({ page, request }) => {
+          await openDashboard(page, request, width);
+          await expect(page.getByTestId('greeting')).toContainText(
+            'صباح الخير',
+          );
+          await expect(page.locator('[dir=rtl]').first()).toBeAttached();
+          await expect(page).toHaveScreenshot(
+            `dashboard-ar-${scheme}-${name}.png`,
+          );
+        });
+      });
+    }
+  }
 });
