@@ -36,7 +36,6 @@ export const ar: Record<TranslationKey, string> = {
   'preferences.aiFailed': 'تعذّر تغيير المساعدة بالذكاء الاصطناعي: {reason}',
   'shell.brand': 'مورو',
   'shell.search': 'ابحث في الأحداث والمهام والملاحظات',
-  'shell.notifications': 'الإشعارات',
   'shell.emptyTitle': 'لا شيء هنا بعد',
   'shell.emptyBody': 'هذه الشاشة قادمة قريبًا.',
   'dashboard.title': 'الرئيسية',

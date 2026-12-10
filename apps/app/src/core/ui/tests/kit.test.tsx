@@ -353,22 +353,21 @@ describe('navigation', () => {
     { key: 'home', label: 'Home', icon: 'home' as const },
     { key: 'tasks', label: 'Tasks', icon: 'tasks' as const },
   ];
-  const bar = (compact: boolean, onSettings = () => {}) => (
+  const bar = (columns: number, onSettings = () => {}) => (
     <TopBar
       name="Morrow"
       links={items}
       active="tasks"
       onNavigate={() => {}}
-      compact={compact}
+      columns={columns}
       searchLabel="Search Events, Tasks and Notes"
-      bellLabel="Notifications"
       settingsLabel="Settings"
       onSettings={onSettings}
     />
   );
 
-  it('TopBar shows the links and the search field when not compact, the active link in accent on accentSoft', async () => {
-    const root = await render(bar(false));
+  it('TopBar shows the links and the search field at four columns, the active link in accent on accentSoft', async () => {
+    const root = await render(bar(4));
     expect(byTestId(root, 'nav-home').textContent).toBe('Home');
     expect(byTestId(root, 'nav-tasks').textContent).toBe('Tasks');
     expect(byTestId(root, 'search-field').textContent).toBe(
@@ -390,14 +389,28 @@ describe('navigation', () => {
     );
   });
 
-  it('TopBar drops the links and swaps the search field for an icon button when compact', async () => {
-    const root = await render(bar(true));
+  it('TopBar keeps the links but shows search as an icon button at two columns, as on a tablet', async () => {
+    const root = await render(bar(2));
+    expect(byTestId(root, 'nav-home').textContent).toBe('Home');
+    expect(byTestId(root, 'search-field')).toBeNull();
+    expect(byTestId(root, 'search').getAttribute('aria-label')).toBe(
+      'Search Events, Tasks and Notes',
+    );
+  });
+
+  it('TopBar drops the links and swaps the search field for an icon button at one column', async () => {
+    const root = await render(bar(1));
     expect(byTestId(root, 'nav-home')).toBeNull();
     expect(byTestId(root, 'search-field')).toBeNull();
     expect(byTestId(root, 'search').getAttribute('aria-label')).toBe(
       'Search Events, Tasks and Notes',
     );
-    expect(byTestId(root, 'bell')).not.toBeNull();
+  });
+
+  it.each([1, 2, 4])('TopBar has no bell at %i columns', async (columns) => {
+    const root = await render(bar(columns));
+    expect(byTestId(root, 'bell')).toBeNull();
+    expect(root.querySelector('[aria-label="Notifications"]')).toBeNull();
   });
 
   it('TopBar reports a link press and calls the settings handler', async () => {
@@ -409,9 +422,8 @@ describe('navigation', () => {
         links={items}
         active="home"
         onNavigate={onNavigate}
-        compact={false}
+        columns={4}
         searchLabel="Search"
-        bellLabel="Notifications"
         settingsLabel="Settings"
         onSettings={onSettings}
       />,

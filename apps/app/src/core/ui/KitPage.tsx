@@ -343,17 +343,16 @@ export default function KitPage() {
         </Section>
 
         <Section title="TopBar">
-          {[false, true].map((compact) => (
+          {[4, 2, 1].map((columns) => (
             <TopBar
-              key={String(compact)}
+              key={columns}
               name="Morrow"
-              subtitle={compact ? 'Compact' : undefined}
+              subtitle={columns === 4 ? undefined : `${columns} columns`}
               links={NAV}
               active={tab}
               onNavigate={setTab}
-              compact={compact}
+              columns={columns}
               searchLabel="Search"
-              bellLabel="Notifications"
               settingsLabel="Settings"
               onSettings={noop}
             />

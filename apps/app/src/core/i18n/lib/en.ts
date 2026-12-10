@@ -35,7 +35,6 @@ export const en = {
   'preferences.aiFailed': "Couldn't change AI assistance: {reason}",
   'shell.brand': 'Morrow',
   'shell.search': 'Search Events, Tasks and Notes',
-  'shell.notifications': 'Notifications',
   'shell.emptyTitle': 'Nothing here yet',
   'shell.emptyBody': 'This screen is on its way.',
   'dashboard.title': 'Home',
