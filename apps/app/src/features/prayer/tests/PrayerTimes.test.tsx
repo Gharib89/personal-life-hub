@@ -385,6 +385,15 @@ describe('the Prayer Times screen on a phone', () => {
     expect(textOf('prayer-month-title')).toBe('January 2027');
   });
 
+  it("names the day of the listed times: today's date, then Tomorrow and its date after Isha", async () => {
+    await page({ width: 390 });
+    expect(textOf('prayer-rows-day')).toBe('Thursday, December 10, 2026');
+
+    await page({ width: 390, at: '2026-12-10T20:10:00Z' });
+    expect(textOf('prayer-rows-card')).toMatch(/^Tomorrow/);
+    expect(textOf('prayer-rows-day')).toBe('Friday, December 11, 2026');
+  });
+
   it('marks today in the month with a Today badge, and Back to this month returns to it', async () => {
     await page({ width: 390 });
     await press('prayer-view-month');

@@ -108,11 +108,18 @@ export default function PrayerTimesScreen() {
               {view === 'today' ? (
                 <>
                   <NextPrayerCard next={next} now={now} zone={zone} compact />
-                  {/* Under the Today tab, the card names the day only when it lists tomorrow's, after Isha. */}
+                  {/* Under the Today tab, the card is titled only when it lists tomorrow's, after Isha; the date always shows. */}
                   <Card
                     testID="prayer-rows-card"
                     title={next.tomorrow ? t('prayer.tomorrow') : undefined}
                   >
+                    <Text
+                      testID="prayer-rows-day"
+                      variant="caption"
+                      tone="textMuted"
+                    >
+                      {format.day(next.day.date)}
+                    </Text>
                     <TodayRows next={next} now={now} zone={zone} />
                   </Card>
                 </>
