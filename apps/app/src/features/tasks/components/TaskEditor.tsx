@@ -12,6 +12,7 @@ import {
   Text,
   useTheme,
 } from '../../../core/ui';
+import { useTasks } from '../hooks/useTasks';
 import type { Tasks } from '../hooks/useTasks';
 import {
   FREQ_KEY,
@@ -253,5 +254,17 @@ export function TaskEditor({
         disabled={!title.trim() || (!task && !listId)}
       />
     </Sheet>
+  );
+}
+
+/** The editor for a new Task in the Default Task List, due today; it reads Tasks only while it is open. */
+export function NewTaskEditor({ onClose }: { onClose: () => void }) {
+  const tasks = useTasks();
+  return (
+    <TaskEditor
+      tasks={tasks}
+      create={{ listId: tasks.defaultListId, dueDate: tasks.today }}
+      onClose={onClose}
+    />
   );
 }

@@ -7,6 +7,7 @@ import {
   visibleDestinations,
   arrange,
   arrangeStep,
+  arrangeStepChanges,
   dragResize,
   dropMove,
   applyLayoutAction,
@@ -284,6 +285,17 @@ describe('dragResize', () => {
       span: 1,
       rows: 2,
     });
+  });
+});
+
+describe('arrangeStepChanges', () => {
+  it('says a resize the grid or the size bounds refuse changes nothing, so its menu item can be disabled', () => {
+    const wide = { module: 'tasks' as const, span: 4, rows: 3 };
+    expect(arrangeStepChanges('wider', wide, 1)).toBe(false);
+    expect(arrangeStepChanges('narrower', wide, 1)).toBe(false);
+    expect(arrangeStepChanges('taller', wide, 1)).toBe(true);
+    expect(arrangeStepChanges('narrower', wide, 2)).toBe(true);
+    expect(arrangeStepChanges('hide', wide, 1)).toBe(true);
   });
 });
 

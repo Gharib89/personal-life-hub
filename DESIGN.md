@@ -131,7 +131,8 @@ All components read the tokens through `useTheme`.
   - On Home it opens a "Create" chooser: a Sheet below 768 px and an anchored Menu from 768 px. A row whose feature is not built is disabled, with a "Coming soon" badge.
   - On a feature tab Add creates that tab's own thing, and a tab shows no Add until its feature exists.
   - Below 768 px Add floats at the bottom end above the tab bar; Arrange keeps its label.
-- **Menu:** a popover anchored under its trigger and aligned to the trigger's end edge, on `surface` with a 1 px `border`, `radius.md` and card elevation. A transparent scrim behind it closes it.
+  - In Arrange mode Add hides, in the header and as the floating button.
+- **Menu:** a popover anchored under its trigger and aligned to the trigger's end edge, on `surface` with a 1 px `border`, `radius.md` and card elevation. A transparent scrim behind it closes it. Its rows are at least 44 px tall: an optional `accent` icon and a `body` label, in `danger` for a destructive choice, dimmed when disabled, pressed and hovered like a Button, with a hairline `border` between groups.
 - **Preferences header:** a back arrow (a ghost icon button that mirrors in Arabic) and the title. There is no top bar: Preferences opens over the whole shell, and Back returns to the tab it came from.
 - **Greeting header:**
   - The date in `textMuted`, gregorian · hijri.
@@ -141,7 +142,8 @@ All components read the tokens through `useTheme`.
   - The greeting is "Good morning" before 12:00, "Good afternoon" before 17:00 and "Good evening" after, by the User's time zone, followed by the display name when there is one.
 - **Card (the Module frame):**
   - `surface`, a 1 px `border`, `radius.lg`, `space.md` padding and `space.sm` gaps.
-  - A title row with the icon in `accent` and the title in `heading`.
+  - A title row with the icon in `accent` and the title in `heading`, ending in the Module's head (such as the Tasks count and its All Tasks link) where it has one.
+  - A Module not built yet ends its title row in a "Coming soon" badge and shows one `textMuted` line about itself as its body.
   - It fills its grid cell.
   - In Arrange mode the body dims, the title row ends in a `more` icon button opening the Module's actions Menu (move, resize, hide, remove) and a `move` drag handle, a `resize` handle sits at the card's end corner, and a resize drag previews the new size with a 2 px `accent` outline.
   - The inverse tone, for the one feature card per page: on `inverse`, with its icon in `highlight` and its title in `onInverse`. Its children write in `onInverse`, with "now" values in `highlight`.
@@ -178,6 +180,7 @@ All components read the tokens through `useTheme`.
 - **Empty, loading and error states:**
   - Centred, with an icon (inbox, the platform spinner in `accent`, alert in `danger`), a `heading` and a muted line.
   - The error state has a secondary "Try again" button.
+  - A screen waiting for its first sync shows an `info` Banner above its content instead ("Waiting for the first sync..."), and each Module still waiting shows its own loading state.
 - **Sheet:**
   - A 45 % black scrim, and a `surface` panel at most 560 px wide.
   - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.

@@ -438,7 +438,8 @@ describe('DashboardScreen controls by width', () => {
     expect(inDocument('add-chooser')).toBeNull();
 
     await press('add');
-    expect(inDocument('add-chooser')).not.toBeNull();
+    // The menu draws once Add is measured.
+    await eventually(() => expect(inDocument('add-chooser')).not.toBeNull());
     expect(
       document.querySelector('[data-testid="menu-panel"]')?.textContent,
     ).toContain('Create');

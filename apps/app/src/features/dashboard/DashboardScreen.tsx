@@ -25,7 +25,7 @@ import {
   useToast,
 } from '../../core/ui';
 import { useSavedLocations } from '../locations';
-import { TaskEditor, useTasks } from '../tasks';
+import { NewTaskEditor } from '../tasks';
 import { CreateRows } from './components/CreateRows';
 import { Greeting } from './components/Greeting';
 import { ModuleCard } from './components/ModuleCard';
@@ -49,7 +49,6 @@ export default function DashboardScreen() {
   const { t } = useI18n();
   const rtl = useIsRTL();
   const { space, grid, control } = useTheme();
-  const tasks = useTasks();
   const columns = useGridColumns();
   const compact = columns === 1;
   const destinations = visibleDestinations(enabled);
@@ -304,11 +303,7 @@ export default function DashboardScreen() {
         </Menu>
       )}
       {creatingTask ? (
-        <TaskEditor
-          tasks={tasks}
-          create={{ listId: tasks.defaultListId, dueDate: tasks.today }}
-          onClose={() => setCreatingTask(false)}
-        />
+        <NewTaskEditor onClose={() => setCreatingTask(false)} />
       ) : null}
       <Sheet
         visible={choosing}

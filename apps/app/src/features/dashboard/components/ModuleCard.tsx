@@ -23,7 +23,12 @@ import {
 import { SetLocationCard } from '../../locations';
 import { RatesModule } from '../../rates';
 import { TasksModule, TasksModuleHead } from '../../tasks';
-import { ARRANGE_STEPS, arrangeStep, moduleDefinition } from '../model';
+import {
+  ARRANGE_STEPS,
+  arrangeStep,
+  arrangeStepChanges,
+  moduleDefinition,
+} from '../model';
 import type {
   ArrangeStep,
   LayoutAction,
@@ -121,8 +126,12 @@ export function ModuleCard({
   // A line that names the place waits for the Default Saved Location, which arrives after the first one is kept.
   const about = definition.reads && !place ? undefined : ABOUT[module.module];
   const title = t(definition.titleKey);
+  // The steps that change something here: a menu item for any other is disabled, and a screen reader is not offered it.
   const steps = ARRANGE_STEPS.filter(
-    (s) => !(first && s === 'moveEarlier') && !(last && s === 'moveLater'),
+    (s) =>
+      !(first && s === 'moveEarlier') &&
+      !(last && s === 'moveLater') &&
+      arrangeStepChanges(s, module, columns),
   );
 
   const drag = useSharedValue<Drag>({ x: 0, y: 0 });

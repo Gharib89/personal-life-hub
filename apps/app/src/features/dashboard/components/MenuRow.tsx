@@ -31,12 +31,23 @@ export function MenuRow({
       role="button"
       disabled={disabled}
       onPress={onPress}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.sm,
-        minHeight: control.height,
-        opacity: disabled ? opacity.disabled : 1,
+      style={(state) => {
+        const { pressed, hovered } = state as typeof state & {
+          hovered?: boolean;
+        };
+        return {
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: space.sm,
+          minHeight: control.height,
+          opacity: disabled
+            ? opacity.disabled
+            : pressed
+              ? opacity.pressed
+              : hovered
+                ? opacity.hovered
+                : 1,
+        };
       }}
     >
       {icon ? <Icon name={icon} tone="accent" /> : null}
