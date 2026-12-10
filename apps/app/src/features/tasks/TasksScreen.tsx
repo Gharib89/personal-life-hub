@@ -39,7 +39,7 @@ export default function TasksScreen() {
   const [selected, setSelected] = useState<string>('today');
   const [switching, setSwitching] = useState(false);
   const [naming, setNaming] = useState(false);
-  const [showDone, setShowDone] = useState(false);
+  const [showCompleted, setShowCompleted] = useState(false);
   const [editing, setEditing] = useState<string>();
   const [failed, setFailed] = useState<string>();
 
@@ -56,7 +56,7 @@ export default function TasksScreen() {
     : 'today';
   const open = list ? inTaskList(tasks.views.open, list.id) : tasks.views[view];
   const completed = list ? inTaskList(tasks.views.completed, list.id) : [];
-  const shown = showDone ? [...open, ...completed] : open;
+  const shown = showCompleted ? [...open, ...completed] : open;
   const names = new Map(tasks.lists.map((l) => [l.id, l.name ?? '']));
   const editedTask = tasks.tasks.find((x) => x.id === editing);
   // Where a quick-added Task goes: the selected Task List, else the Default Task List, unknown until the
@@ -65,7 +65,7 @@ export default function TasksScreen() {
 
   const choose = (key: string) => {
     setSelected(key);
-    setShowDone(false);
+    setShowCompleted(false);
     setSwitching(false);
   };
 
@@ -159,11 +159,7 @@ export default function TasksScreen() {
               {heading}
             </Text>
           ) : (
-            <TaskSwitcher
-              title={heading}
-              label={t('tasks.chooseView')}
-              onPress={() => setSwitching(true)}
-            />
+            <TaskSwitcher title={heading} onPress={() => setSwitching(true)} />
           )}
           <Text variant="caption" tone="textMuted" testID="tasks-caption">
             {caption}
@@ -196,14 +192,14 @@ export default function TasksScreen() {
           icon="chevronDown"
           align="start"
           title={
-            showDone
+            showCompleted
               ? t('tasks.hideCompleted')
               : t('tasks.showCompleted', {
                   count: format.number(completed.length),
                 })
           }
-          expanded={showDone}
-          onPress={() => setShowDone((on) => !on)}
+          expanded={showCompleted}
+          onPress={() => setShowCompleted((on) => !on)}
         />
       ) : null}
     </View>

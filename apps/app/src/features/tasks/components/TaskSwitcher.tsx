@@ -2,15 +2,15 @@ import { Pressable } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import { Icon, Text, useFocusRing, useTheme } from '../../../core/ui';
 
-// Below 1024 px the header's title is a button that opens the views and Task Lists in a Sheet: the selected one's
-// name in `title` and a chevron, `space.sm` of padding hung outside the column's edge so the text lines up with it.
+/**
+ * Below 1024 px the header's title is a button that opens the views and Task Lists in a Sheet: the selected one's
+ * name in `title` and a chevron, `space.sm` of padding hung outside the column's edge so the text lines up with it.
+ */
 export function TaskSwitcher({
   title,
-  label,
   onPress,
 }: {
   title: string;
-  label: string;
   onPress: () => void;
 }) {
   const { t } = useI18n();
@@ -21,7 +21,10 @@ export function TaskSwitcher({
       testID="tasks-switcher"
       role="button"
       aria-haspopup="dialog"
-      aria-label={t('tasks.switcherLabel', { name: title, action: label })}
+      aria-label={t('tasks.switcherLabel', {
+        name: title,
+        action: t('tasks.chooseView'),
+      })}
       onPress={onPress}
       {...handlers}
       style={(state) => {
