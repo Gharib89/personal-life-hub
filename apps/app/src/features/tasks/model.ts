@@ -50,6 +50,17 @@ export function taskViews(tasks: TaskRecord[], today: string): TaskViews {
   };
 }
 
+/** The Tasks screen's views, in the order its switcher lists them. */
+export const TASK_VIEWS = ['today', 'overdue', 'completed'] as const;
+export type TaskView = (typeof TASK_VIEWS)[number];
+
+/** The translation key naming each view. */
+export const VIEW_KEY: Record<TaskView, TranslationKey> = {
+  today: 'tasks.viewToday',
+  overdue: 'tasks.viewOverdue',
+  completed: 'tasks.viewCompleted',
+};
+
 export type RuleFreq = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 
 /** The recurrence JSON text for a repeat every `interval` `freq`s that never ends; null for none. */

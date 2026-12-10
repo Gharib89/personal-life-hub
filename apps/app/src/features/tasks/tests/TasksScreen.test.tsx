@@ -97,14 +97,28 @@ const eventually = (check: () => unknown) =>
 vi.setConfig({ testTimeout: 20_000 });
 
 const addDisabled = () =>
-  byTestId('task-quick-add-submit')?.getAttribute('aria-disabled') === 'true';
+  byTestId('task-quick-add-add')?.getAttribute('aria-disabled') === 'true';
 
 // Add stays disabled until the screen knows where the Task goes, the Default Task List included.
 const quickAdd = async (title: string) => {
   await typeInto('task-quick-add', title);
   await eventually(() => expect(addDisabled()).toBe(false));
-  await press('task-quick-add-submit');
+  await press('task-quick-add-add');
 };
+
+// Below 1024 px the views and Task Lists sit in the switcher's Sheet, which choosing one closes.
+const choose = async (id: string) => {
+  if (!byTestId(id)) await press('tasks-switcher');
+  await eventually(() => expect(byTestId(id)).not.toBeNull());
+  await press(id);
+};
+// A Menu draws its rows once it has measured its trigger, a moment after it opens.
+const pressShown = async (id: string) => {
+  await eventually(() => expect(byTestId(id)).not.toBeNull());
+  await press(id);
+};
+// A row's meta line as one string.
+const rowText = (title: string) => byTestId(`task-row-${title}`)?.textContent;
 
 const tasksOf = () =>
   db.getAll<{
@@ -127,9 +141,7 @@ beforeEach(async () => {
   await db.execute(
     "INSERT INTO preferences (id, time_zone, default_task_list_id, version) VALUES ('p1', 'UTC', 'l2', 1)",
   );
-  await eventually(() =>
-    expect(byTestId('task-list-chip-Work')).not.toBeNull(),
-  );
+  await eventually(() => expect(byTestId('tasks-waiting')).toBeNull());
   // The database outlives each test, so the screen first renders the previous test's Tasks: wait until the
   // delete has reached it, or a test can press a row of the same title that no longer exists.
   await eventually(() =>
@@ -173,7 +185,7 @@ describe('TasksScreen', () => {
       "INSERT INTO preferences (id, time_zone, default_task_list_id, version) VALUES ('p1', 'UTC', 'l2', 1)",
     );
     await eventually(() => expect(addDisabled()).toBe(false));
-    await press('task-quick-add-submit');
+    await press('task-quick-add-add');
     await eventually(async () =>
       expect((await tasksOf())[0]?.task_list_id).toBe('l2'),
     );
@@ -187,7 +199,7 @@ describe('TasksScreen', () => {
 
     await press('task-checkbox-Buy milk');
     await eventually(() => expect(byTestId('task-row-Buy milk')).toBeNull());
-    await press('tasks-view-completed');
+    await choose('tasks-view-completed');
     await eventually(() =>
       expect(byTestId('task-row-Buy milk')).not.toBeNull(),
     );
@@ -195,17 +207,17 @@ describe('TasksScreen', () => {
 
     await press('task-checkbox-Buy milk');
     await eventually(() => expect(byTestId('task-row-Buy milk')).toBeNull());
-    await press('tasks-view-today');
+    await choose('tasks-view-today');
     await eventually(() =>
       expect(byTestId('task-row-Buy milk')).not.toBeNull(),
     );
   });
 
-  it('a Task List chip shows that list open Tasks only, and quick add there files into it', async () => {
+  it('a Task List shows that list open Tasks only, and quick add there files into it', async () => {
     await db.execute(
       "INSERT INTO tasks (id, task_list_id, title, version) VALUES ('a', 'l1', 'In inbox', 1), ('b', 'l2', 'In work', 1)",
     );
-    await press('task-list-chip-Inbox');
+    await choose('task-list-item-Inbox');
 
     await eventually(() =>
       expect(byTestId('task-row-In inbox')).not.toBeNull(),
@@ -246,7 +258,7 @@ describe('TasksScreen', () => {
     await act(async () => ticks.forEach((tick) => tick()));
 
     await eventually(() => expect(byTestId('task-row-Due today')).toBeNull());
-    await press('tasks-view-overdue');
+    await choose('tasks-view-overdue');
     await eventually(() =>
       expect(byTestId('task-row-Due today')).not.toBeNull(),
     );
@@ -256,7 +268,7 @@ describe('TasksScreen', () => {
     await db.execute(
       "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l2', 'Due today', '2026-12-07', 1)",
     );
-    await press('task-list-chip-Inbox');
+    await choose('task-list-item-Inbox');
     await eventually(() => expect(byTestId('task-row-Due today')).toBeNull());
 
     // A sync checkpoint drops a rejected or removed Task List's row.
@@ -435,15 +447,18 @@ describe('TasksScreen', () => {
     }
   });
 
-  it('creates a Task List, and moves the selected one earlier', async () => {
-    await typeInto('task-list-new', 'Home');
-    await press('task-list-new-submit');
-    await eventually(() =>
-      expect(byTestId('task-list-chip-Home')).not.toBeNull(),
-    );
+  it('creates a Task List from its Dialog, and renames and moves the selected one from its options', async () => {
+    await choose('task-list-new');
+    await eventually(() => expect(byTestId('task-list-name')).not.toBeNull());
+    await typeInto('task-list-name', 'Home');
+    await press('task-list-name-save');
+    await eventually(() => expect(byTestId('task-list-name')).toBeNull());
+    await choose('task-list-item-Home');
+    await eventually(() => expect(shows('Home')).toBe(true));
 
-    await press('task-list-chip-Work');
-    await press('task-list-move-earlier');
+    await choose('task-list-item-Work');
+    await press('task-list-options');
+    await pressShown('task-list-move-earlier');
     await eventually(async () =>
       expect(
         (
@@ -453,5 +468,114 @@ describe('TasksScreen', () => {
         ).map((l) => l.name),
       ).toEqual(['Work', 'Inbox', 'Home']),
     );
+
+    await press('task-list-options');
+    await pressShown('task-list-rename');
+    await eventually(() =>
+      expect((byTestId('task-list-name') as HTMLInputElement).value).toBe(
+        'Work',
+      ),
+    );
+    await typeInto('task-list-name', 'Office');
+    await press('task-list-name-save');
+    await eventually(async () =>
+      expect(
+        (
+          await db.getAll<{ name: string }>(
+            "SELECT name FROM task_lists WHERE id = 'l2'",
+          )
+        )[0]?.name,
+      ).toBe('Office'),
+    );
+  });
+
+  it('shows a Normal priority with no badge, and a High or Low one with its badge', async () => {
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, due_date, priority, version) VALUES ('a', 'l2', 'Plain', '2026-12-07', 'normal', 1), ('b', 'l2', 'Urgent', '2026-12-07', 'high', 1), ('c', 'l2', 'Someday', '2026-12-07', 'low', 1)",
+    );
+    await eventually(() => expect(byTestId('task-row-Someday')).not.toBeNull());
+
+    expect(byTestId('task-priority-Plain')).toBeNull();
+    expect(byTestId('task-priority-Urgent')?.textContent).toBe('High');
+    expect(byTestId('task-priority-Someday')?.textContent).toBe('Low');
+  });
+
+  it("shows a row's time alone on the view's day, its date otherwise, an overdue date as overdue, and its Task List outside that list", async () => {
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, due_date, due_time, recurrence, version) VALUES ('a', 'l1', 'Pay rent', '2026-12-07', '14:30', NULL, 1), ('b', 'l1', 'Water plants', '2026-12-10', NULL, '{\"freq\":\"weekly\",\"interval\":1,\"end\":{\"type\":\"never\"}}', 1), ('c', 'l1', 'Reply to supplier', '2026-12-05', NULL, NULL, 1)",
+    );
+    await db.execute(
+      "INSERT INTO subtasks (id, task_id, title, completed, position, version) VALUES ('s1', 'a', 'Find the slip', 1, 0, 1), ('s2', 'a', 'Transfer', 0, 1, 1)",
+    );
+    await eventually(() =>
+      expect(rowText('Pay rent')).toContain('1/2 Subtasks'),
+    );
+    // Today: the time alone, and the Task List the Task is in.
+    expect(rowText('Pay rent')).toContain('14:30');
+    expect(rowText('Pay rent')).not.toContain('Dec');
+    expect(rowText('Pay rent')).toContain('Inbox');
+
+    // In the Task List, each date that is not today shows, and the list's own name does not.
+    await choose('task-list-item-Inbox');
+    await eventually(() =>
+      expect(byTestId('task-row-Water plants')).not.toBeNull(),
+    );
+    expect(rowText('Water plants')).toContain('Thu 10 Dec');
+    expect(rowText('Water plants')).toContain('Weekly');
+    expect(rowText('Water plants')).not.toContain('Inbox');
+    expect(byTestId('task-overdue-Reply to supplier')?.textContent).toBe(
+      'Sat 5 Dec',
+    );
+    expect(byTestId('task-overdue-Water plants')).toBeNull();
+  });
+
+  it("counts each view's and each Task List's open Tasks in the switcher, and marks the Default Task List", async () => {
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, due_date, version) VALUES ('a', 'l1', 'One', '2026-12-07', 1), ('b', 'l1', 'Two', '2026-12-01', 1), ('c', 'l2', 'Three', NULL, 1)",
+    );
+    await eventually(() => expect(byTestId('task-row-One')).not.toBeNull());
+    await press('tasks-switcher');
+    await eventually(() =>
+      expect(byTestId('tasks-view-today')?.textContent).toBe('Today1'),
+    );
+    expect(byTestId('tasks-view-overdue')?.textContent).toBe('Overdue1');
+    expect(byTestId('task-list-item-Inbox')?.textContent).toBe('Inbox2');
+    expect(byTestId('task-list-item-Work')?.textContent).toBe('WorkDefault1');
+  });
+
+  it("keeps a Task List view's completed Tasks folded until Show completed opens them", async () => {
+    await db.execute(
+      "INSERT INTO tasks (id, task_list_id, title, completed_at, version) VALUES ('a', 'l1', 'Open one', NULL, 1), ('b', 'l1', 'Done one', '2026-12-06T10:00:00Z', 1)",
+    );
+    await choose('task-list-item-Inbox');
+    await eventually(() =>
+      expect(byTestId('task-row-Open one')).not.toBeNull(),
+    );
+    expect(byTestId('task-row-Done one')).toBeNull();
+
+    await press('tasks-show-completed');
+    await eventually(() =>
+      expect(byTestId('task-row-Done one')).not.toBeNull(),
+    );
+  });
+
+  it('shows the views and Task Lists beside the list from 1024 px, with no switcher', async () => {
+    await setViewportWidth(1024);
+    try {
+      await eventually(() =>
+        expect(byTestId('task-list-item-Work')).not.toBeNull(),
+      );
+      expect(byTestId('tasks-switcher')).toBeNull();
+      expect(screen.container.contains(byTestId('tasks-view-today'))).toBe(
+        true,
+      );
+    } finally {
+      await setViewportWidth(0);
+    }
+  });
+
+  it('waits for the first sync before it shows a view', async () => {
+    await db.execute('DELETE FROM task_lists');
+    await eventually(() => expect(byTestId('tasks-waiting')).not.toBeNull());
   });
 });
