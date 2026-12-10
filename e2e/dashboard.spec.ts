@@ -123,6 +123,13 @@ async function openDashboard(
   await fitHeight(page, width);
 }
 
+// The e2e backend stores the live exchange-rate table when a job runs (rates/fetch.ts), so the converter's result
+// changes with the day and the runner, and its width moves the currency picker beside it right to left. Every
+// Dashboard screenshot masks that whole row; RatesModule.test.tsx covers the value.
+function liveRate(page: Page) {
+  return { mask: [page.getByTestId('rates-result').locator('..')] };
+}
+
 // `region` is off: the shell's top bar and tab bar (core/ui, shared by every screen) sit outside a landmark, a
 // finding of the shell and not of the Dashboard. Arrange mode also turns `color-contrast` off, because it dims
 // every Module's body on purpose (the body takes no input there) and WCAG 1.4.3 exempts inactive components.
@@ -150,6 +157,7 @@ test.describe('dashboard visuals', () => {
           await openDashboard(page, request, width);
           await expect(page).toHaveScreenshot(
             `dashboard-${scheme}-${name}.png`,
+            liveRate(page),
           );
         });
 
@@ -171,6 +179,7 @@ test.describe('dashboard visuals', () => {
           await fitHeight(page, width);
           await expect(page).toHaveScreenshot(
             `dashboard-arrange-${scheme}-${name}.png`,
+            liveRate(page),
           );
           expect(await violations(page, ['color-contrast'])).toEqual([]);
           await page.getByTestId('done').click();
@@ -178,6 +187,7 @@ test.describe('dashboard visuals', () => {
           await expect(page.getByTestId('add-chooser')).toBeVisible();
           await expect(page).toHaveScreenshot(
             `dashboard-add-${scheme}-${name}.png`,
+            liveRate(page),
           );
         });
       });
@@ -198,6 +208,7 @@ test.describe('dashboard visuals', () => {
           await expect(page.locator('[dir=rtl]').first()).toBeAttached();
           await expect(page).toHaveScreenshot(
             `dashboard-ar-${scheme}-${name}.png`,
+            liveRate(page),
           );
         });
       });
