@@ -149,11 +149,20 @@ export function MonthTable({
               backgroundColor: isToday ? colors.accentSoft : 'transparent',
             }}
           >
-            {cell(
-              1.2,
-              format.weekdayDay(d.date),
-              false,
-              isToday ? 'medium' : undefined,
+            {isToday ? (
+              <View
+                style={{
+                  flex: 1.2,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.xs,
+                }}
+              >
+                {cell(undefined, format.weekdayDay(d.date), false, 'medium')}
+                <Badge tone="highlight" label={t('prayer.today')} />
+              </View>
+            ) : (
+              cell(1.2, format.weekdayDay(d.date))
             )}
             {cell(1.6, format.hijriDay(d.date), true)}
             {DAY_TIMES.map((p) => (

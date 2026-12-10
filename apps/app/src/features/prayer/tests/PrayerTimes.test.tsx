@@ -311,6 +311,8 @@ describe('the Prayer Times screen on a wide window', () => {
     expect(
       screen?.container.querySelectorAll('[data-testid^="prayer-day-"]'),
     ).toHaveLength(31);
+    expect(textOf('prayer-day-2026-12-10')).toContain('Today');
+    expect(textOf('prayer-day-2026-12-09')).not.toContain('Today');
     expect(textOf('prayer-day-2026-12-01')).toContain('Tue 1');
     expect(textOf('prayer-day-2026-12-01')).toContain('21 Jumada II');
     expect(byTestId('prayer-month-table')?.getAttribute('aria-label')).toBe(
