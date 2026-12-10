@@ -10,8 +10,9 @@
 #   stdout: one JSON object, {"verdict","base","lane","gates":{<name>:<status>}}
 #   stderr: a failing gate's last 40 log lines, the last 40 lines of
 #           check.sh's own stderr unless check.sh answered a clean pass, and
-#           one line per missing prerequisite naming it and the command that
-#           fixes it
+#           one line per missing prerequisite naming it and, where there is
+#           one, the command that fixes it (the database's migrations are
+#           checked only once the tools and the database itself are present)
 #   exit:   0 every gate passed · 1 a gate failed · 2 tooling, a missing
 #           prerequisite among it: stdout is then {"error"} naming the first
 #   gate status: pass | fail | deferred-to-ci | unavailable
@@ -51,8 +52,8 @@ log=$(mktemp) err=$(mktemp) deps_log=$(mktemp); trap 'rm -f "$log" "$err" "$deps
 # --- prerequisites -------------------------------------------------------------
 # Checked before any gate is written, so a machine missing one learns which and
 # how to fix it instead of reading a test gate's log tail. Each missing one
-# prints a line naming its fix; the first is the {"error"}. Nothing here
-# installs a tool or starts a service.
+# prints a line naming its fix; the first is the {"error"}. No tool is
+# installed and no service started; only the deps install below runs here.
 first=""
 need() {   # need <what is missing> [<the command that fixes it>]
   local line="$1${2:+: run $2}"
@@ -67,27 +68,27 @@ pnpm_pin=$(jq -r '.packageManager // "" | select(startswith("pnpm@")) | ltrimstr
   || need "pnpm $pnpm_pin, the root package.json's packageManager" "npm install -g pnpm@$pnpm_pin"
 # The cloud setup's rows are the one place these tools' pins, done tests and
 # install commands live; its configuration block only assigns STEPS. A row
-# missing from it is an error, not a pass.
-STEPS="" seen=" " db_probe=""
+# missing from it is an error, not a pass. The small lane runs no backend test,
+# so it needs no database and no postgres row.
+STEPS="" db_probe=""
 eval "$(sed -n '/^# >>> setup-harness configuration/,/^# <<< setup-harness configuration/p' .claude/hooks/cloud-setup.sh)"
+rows="actionlint gitleaks zizmor"; [ "$lane" = small ] || rows="$rows postgres"
+for name in $rows; do
+  case $'\n'"$STEPS" in *$'\n'"$name|"*) ;; *)
+    jq -cn --arg n "$name" '{error: ".claude/hooks/cloud-setup.sh has no \($n) row for the local gate to check"}'; exit 2 ;;
+  esac
+done
 while IFS='|' read -r name done_test cmd; do
   case $name in
     actionlint | gitleaks | zizmor)
-      seen="$seen$name "
       bash -c "$done_test" >/dev/null 2>&1 </dev/null || need "$name at the version .claude/hooks/cloud-setup.sh pins" "$cmd" ;;
-    postgres) seen="$seen$name " db_probe=$done_test ;;
+    postgres) db_probe=$done_test ;;
   esac
 done <<EOF
 $STEPS
 EOF
-for name in actionlint gitleaks zizmor postgres; do
-  case $seen in *" $name "*) ;; *)
-    jq -cn --arg n "$name" '{error: ".claude/hooks/cloud-setup.sh has no \($n) row for the local gate to check"}'; exit 2 ;;
-  esac
-done
-# The small lane runs no backend test, so it needs no database. Locally the
-# database is Supabase's, started by the root package.json's db:start script,
-# not the cloud setup's container.
+# Locally the database is Supabase's, started by the root package.json's
+# db:start script, not the cloud setup's container.
 if [ "$lane" = full ] && ! bash -c "$db_probe" >/dev/null 2>&1 </dev/null; then
   need "the local Supabase Postgres on 127.0.0.1:54322" "pnpm db:start"
 fi
@@ -121,7 +122,7 @@ if [ "$lane" = full ] && [ "$deps_rc" -eq 0 ]; then
       } finally {
         await client.end();
       }
-    })().catch((e) => { console.error(String(e.message).split("\n")[0]); process.exit(1); });
+    })().catch((e) => { console.error(String(e.message || e.code || e).split("\n")[0]); process.exit(1); });
   ' 2>"$log"); then
     [ -z "$pending" ] || need "every migration applied to the local database ($(wc -l <<<"$pending" | tr -d ' ') not, first $(head -n 1 <<<"$pending"))" "pnpm exec supabase migration up"
   else
@@ -135,7 +136,8 @@ gates='{}' checks='{}'
 # shellcheck disable=SC2016 # jq's own $a and $b
 worse='def worse($a; $b): [$a // "pass", $b] | max_by({"pass": 0, "deferred-to-ci": 1, "unavailable": 2, "fail": 3}[.]);'
 put()  { gates=$(jq -c --arg k "$1" --arg v "$2" "$worse"' .[$k] = worse(.[$k]; $v)' <<<"$gates"); }
-run()  { local name=$1; shift; if "$@" >"$log" 2>&1; then put "$name" pass; else put "$name" fail; tail -n 40 "$log" >&2; fi; }
+record() { if [ "$2" -eq 0 ]; then put "$1" pass; else put "$1" fail; tail -n 40 "$3" >&2; fi; }   # record <name> <exit> <log>
+run()  { local name=$1; shift; "$@" >"$log" 2>&1; record "$name" $? "$log"; }
 mark() { put "$1" "$2"; }   # mark <name> deferred-to-ci|unavailable
 
 # --- gates ---------------------------------------------------------------------
@@ -144,7 +146,7 @@ mark() { put "$1" "$2"; }   # mark <name> deferred-to-ci|unavailable
 run secrets gitleaks detect --no-banner --redact --log-opts="$base..HEAD"
 
 # deps: installed with the prerequisites above, written here in its place.
-if [ "$deps_rc" -eq 0 ]; then put deps pass; else put deps fail; tail -n 40 "$deps_log" >&2; fi
+record deps "$deps_rc" "$deps_log"
 if [ "$lane" = small ]; then
   # The one node, run directly: check.sh has no rung for it. A backend test
   # file runs under Vitest in its member; any other node is a changed document.
