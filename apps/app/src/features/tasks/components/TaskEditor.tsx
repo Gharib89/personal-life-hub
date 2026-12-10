@@ -156,17 +156,12 @@ function EditorPanel({
       await write();
     } catch (err: unknown) {
       if (mine !== turn.current) return;
-      setFailedSave(
-        () => () => (mine === turn.current ? commit(write) : Promise.resolve()),
-      );
+      const retry = () =>
+        mine === turn.current ? commit(write) : Promise.resolve();
+      setFailedSave(() => retry);
       toast.show({
         message: t('tasks.saveFailed', { reason: message(err) }),
-        action: {
-          label: t('feedback.tryAgain'),
-          onPress: () => {
-            if (mine === turn.current) void commit(write);
-          },
-        },
+        action: { label: t('feedback.tryAgain'), onPress: () => void retry() },
       });
       return;
     }

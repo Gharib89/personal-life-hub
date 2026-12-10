@@ -76,7 +76,7 @@ describe('Toast', () => {
     vi.useFakeTimers();
   });
 
-  it('draws in the topmost ToastLayer while one is mounted, and on the screen again once it goes, one at a time', async () => {
+  it('draws in a ToastLayer while one is mounted, one at a time, and closes when the layer goes', async () => {
     let setLayered: (on: boolean) => void = () => {};
     function Layered() {
       const [on, set] = useState(true);
@@ -101,8 +101,9 @@ describe('Toast', () => {
     expect(byTestId(root, 'layer').contains(toastOf(root))).toBe(true);
 
     await act(async () => setLayered(false));
-    expect(root.querySelectorAll('[role="alert"]')).toHaveLength(1);
-    expect(toastOf(root)?.textContent).toContain("Couldn't save the change");
+    expect(toastOf(root)).toBeNull();
+    await open({ message: "Couldn't sync" });
+    expect(toastOf(root)?.textContent).toContain("Couldn't sync");
   });
 
   it('announces its message as an alert on the inverse surface, its icon in `onInverseDanger`', async () => {
