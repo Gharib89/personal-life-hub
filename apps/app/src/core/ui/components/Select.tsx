@@ -195,6 +195,8 @@ export function Select({
       }}
       contentContainerStyle={{ padding: listPadding }}
       keyboardShouldPersistTaps="handled"
+      // Android hands a drag to the outermost ScrollView, so inside a scrolling form the list never moves.
+      nestedScrollEnabled
     >
       {rows}
     </ScrollView>
