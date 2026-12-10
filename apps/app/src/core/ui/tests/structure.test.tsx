@@ -175,6 +175,35 @@ describe('ActionBar', () => {
       await unmount?.();
     }
   });
+
+  it('with `fill`, gives the primary the row’s free width and narrows its side padding to `space.md`', async () => {
+    await render(
+      <>
+        <ActionBar
+          testID="plain"
+          primary={<Button title="Save" onPress={() => {}} />}
+        />
+        <ActionBar
+          testID="filled"
+          fill
+          primary={<Button title="Save" onPress={() => {}} />}
+        >
+          <Button title="Cancel" kind="secondary" onPress={() => {}} />
+        </ActionBar>
+      </>,
+    );
+    const side = (id: string) => byTestId(document, id).style.paddingLeft;
+    expect(side('plain')).toBe('24px');
+    expect(side('filled')).toBe('16px');
+    const primary = byText(byTestId(document, 'filled'), 'Save').closest(
+      '[role="button"]',
+    ) as HTMLElement;
+    expect((primary.parentElement as HTMLElement).style.flexGrow).toBe('1');
+    expect(
+      byText(byTestId(document, 'plain'), 'Save').closest('[role="button"]')
+        ?.parentElement?.style.flexGrow,
+    ).not.toBe('1');
+  });
 });
 
 describe('SettingsLayout', () => {

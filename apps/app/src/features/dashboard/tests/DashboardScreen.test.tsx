@@ -525,8 +525,9 @@ describe('DashboardScreen controls by width', () => {
       await press('create-tasks');
       expect(inDocument('task-editor-title')).not.toBeNull();
     });
-    expect((inDocument('task-editor-due-date') as HTMLInputElement).value).toBe(
-      '2026-12-07',
+    // The DatePicker is a button naming the day it shows.
+    expect(inDocument('task-editor-due-date')?.getAttribute('aria-label')).toBe(
+      'Due date: Mon 7 Dec',
     );
     expect(inDocument('subtask-new')).toBeNull();
     await sync('DELETE FROM task_lists');

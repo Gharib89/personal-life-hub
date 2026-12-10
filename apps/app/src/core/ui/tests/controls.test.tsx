@@ -291,6 +291,49 @@ describe('other tappable controls', () => {
   });
 });
 
+describe('SegmentedTabs fill and label', () => {
+  const options = [
+    { value: 'low', label: 'Low' },
+    { value: 'high', label: 'High' },
+  ];
+  it('stretches to its container, each tab sharing the width, with `fill`', async () => {
+    const root = await render(
+      <>
+        <SegmentedTabs
+          testID="plain"
+          value="low"
+          options={options}
+          onChange={noop}
+        />
+        <SegmentedTabs
+          testID="wide"
+          fill
+          value="low"
+          options={options}
+          onChange={noop}
+        />
+      </>,
+    );
+    expect(byTestId(root, 'plain').style.alignSelf).toBe('flex-start');
+    expect(byTestId(root, 'wide').style.alignSelf).toBe('stretch');
+    expect(byTestId(root, 'wide-low').style.flexGrow).toBe('1');
+    expect(byTestId(root, 'plain-low').style.flexGrow).not.toBe('1');
+  });
+
+  it('names the group with `label`', async () => {
+    const root = await render(
+      <SegmentedTabs
+        testID="p"
+        label="Priority"
+        value="low"
+        options={options}
+        onChange={noop}
+      />,
+    );
+    expect(byTestId(root, 'p').getAttribute('aria-label')).toBe('Priority');
+  });
+});
+
 describe('Row', () => {
   it('lays its children side by side with the kit gap, wrapping on a narrow screen', async () => {
     const root = await render(
