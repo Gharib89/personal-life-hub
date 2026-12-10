@@ -116,29 +116,37 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
             disabled={busy}
             aria-disabled={busy || undefined}
             {...handlers}
-            style={(state) => {
+            // A plain style object: Link asChild drops a style given as a function, so the pressed and hover
+            // opacity sit on the label, set by the children function.
+            style={{
+              alignSelf: 'flex-start',
+              justifyContent: 'center',
+              minHeight: control.height,
+              paddingVertical: space.xs,
+              ...ring,
+              opacity: busy ? opacity.disabled : 1,
+            }}
+          >
+            {(state) => {
               const { pressed, hovered } = state as typeof state & {
                 hovered?: boolean;
               };
-              return {
-                alignSelf: 'flex-start',
-                justifyContent: 'center',
-                minHeight: control.height,
-                paddingVertical: space.xs,
-                ...ring,
-                opacity: busy
-                  ? opacity.disabled
-                  : pressed
-                    ? opacity.pressed
-                    : hovered
-                      ? opacity.hovered
-                      : 1,
-              };
+              return (
+                <Text
+                  weight="medium"
+                  tone="accent"
+                  style={{
+                    opacity: pressed
+                      ? opacity.pressed
+                      : hovered
+                        ? opacity.hovered
+                        : 1,
+                  }}
+                >
+                  {t(signUp ? 'auth.toSignIn' : 'auth.toSignUp')}
+                </Text>
+              );
             }}
-          >
-            <Text weight="medium" tone="accent">
-              {t(signUp ? 'auth.toSignIn' : 'auth.toSignUp')}
-            </Text>
           </Pressable>
         </Link>
       </Card>
