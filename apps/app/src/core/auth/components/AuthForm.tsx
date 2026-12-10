@@ -109,6 +109,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
         {/* A ghost link at the start, its whole 44 px row tappable; locked while the form is busy. */}
         <Link href={signUp ? '/sign-in' : '/sign-up'} asChild>
           <Pressable
+            testID="auth-switch"
             disabled={busy}
             aria-disabled={busy || undefined}
             style={{
