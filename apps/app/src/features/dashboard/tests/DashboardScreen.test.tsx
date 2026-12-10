@@ -129,7 +129,8 @@ describe('DashboardScreen', () => {
     expect(inDocument('module-rates')?.textContent).not.toContain(
       'Coming soon',
     );
-    expect(inDocument('rates-unavailable')).not.toBeNull();
+    // No Preferences row has synced here, so the Rates feature waits for the first sync.
+    expect(inDocument('rates-waiting')).not.toBeNull();
   });
 
   it("shows this platform's Layout: the mobile one hiding Calendar does not hide it in a browser", () => {

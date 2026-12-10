@@ -4,9 +4,10 @@ import { useI18n } from '../../core/i18n';
 import {
   Badge,
   Button,
-  ErrorState,
+  EmptyState,
   Field,
   ListRow,
+  LoadingState,
   SegmentedTabs,
   Select,
   Text,
@@ -24,13 +25,14 @@ const HISTORY_DAYS = 5;
  * The Rates Module's body on the Layout: a converter, shown first, into the base currency or another the User
  * picks; the Watchlist in the User's base currency; and a short history, one at a time behind tabs so each fits the Module's frame. The retrieval time
  * and a stale mark (BR-13) sit above every view. All of it comes from the synced snapshots, and it shows values
- * and times only, never a reading of them (BR-16). With no snapshot ever synced it says so (BR-14); there is
- * nothing for it to retry, since rates arrive by sync from the backend's daily fetch.
+ * and times only, never a reading of them (BR-16). Before the device's first sync it waits; synced with no
+ * snapshot it says rates are unavailable (BR-14), an empty state with nothing to retry, since rates arrive by
+ * sync from the backend's daily fetch. An empty Watchlist says so over the field that adds one.
  */
 export function RatesModule() {
   const { t, format } = useI18n();
-  const { colors, space, radius } = useTheme();
-  const { snapshots, base, watchlist, currencies, now, setWatchlist } =
+  const { colors, space, control } = useTheme();
+  const { synced, snapshots, base, watchlist, currencies, now, setWatchlist } =
     useRates();
   const [view, setView] = useState<RatesView>('convert');
   const [amount, setAmount] = useState('1');
@@ -40,11 +42,19 @@ export function RatesModule() {
 
   const list = watchlistView(snapshots, base, watchlist, now);
   if (!list)
-    return (
-      <ErrorState
+    return synced ? (
+      // Nothing to retry: rates reach a device only by sync, after the backend's daily fetch.
+      <EmptyState
         testID="rates-unavailable"
+        icon="clock"
         title={t('rates.unavailable')}
         body={t('rates.unavailableBody')}
+      />
+    ) : (
+      <LoadingState
+        testID="rates-waiting"
+        title={t('rates.waiting')}
+        label={t('rates.waitingBody')}
       />
     );
 
@@ -97,6 +107,7 @@ export function RatesModule() {
     >
       <SegmentedTabs
         testID="rates-view"
+        fill
         value={view}
         onChange={(v) => setView(v as RatesView)}
         options={[
@@ -121,6 +132,13 @@ export function RatesModule() {
 
       {view === 'watchlist' ? (
         <View>
+          {list.rows.length === 0 ? (
+            <EmptyState
+              testID="rates-watchlist-empty"
+              title={t('rates.emptyWatchlist')}
+              body={t('rates.emptyWatchlistBody', { base })}
+            />
+          ) : null}
           {list.rows.map((r) => (
             <View key={r.code} testID={`rate-${r.code}`}>
               <ListRow
@@ -141,7 +159,7 @@ export function RatesModule() {
                       gap: space.sm,
                     }}
                   >
-                    <Text weight="bold">{inBase(r.value)}</Text>
+                    <Text weight="medium">{inBase(r.value)}</Text>
                     <Button
                       kind="ghost"
                       icon="close"
@@ -161,6 +179,7 @@ export function RatesModule() {
             testID="rates-add"
             label={t('rates.add')}
             search={search}
+            placeholder={t('rates.choose')}
             value=""
             options={options(others.filter((c) => !watchlist.includes(c)))}
             onChange={(code) => void setWatchlist([...watchlist, code])}
@@ -170,7 +189,13 @@ export function RatesModule() {
 
       {view === 'convert' ? (
         <View style={{ gap: space.sm }}>
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-end',
+              gap: space.sm,
+            }}
+          >
             <View style={{ flex: 1 }}>
               <Field
                 testID="rates-amount"
@@ -191,56 +216,57 @@ export function RatesModule() {
               />
             </View>
           </View>
-          {/* The answer is what the User came for, so it stands out from the inputs. It is in the base
-              currency until the User picks another from its own picker. */}
+          <View
+            style={{ height: control.hairline, backgroundColor: colors.border }}
+          />
+          {/* Under a hairline, the answer mirrors the row above: what it converts and its value in title style,
+              beside the currency it is in, the base until the User picks another. */}
           <View
             style={{
-              backgroundColor: colors.accentSoft,
-              borderRadius: radius.md,
-              padding: space.md,
-              gap: space.xs,
+              flexDirection: 'row',
+              alignItems: 'flex-end',
+              gap: space.sm,
             }}
           >
-            {parsed === null ? null : (
-              <Text
-                testID="rates-result-of"
-                variant="caption"
-                tone="onAccentSoft"
-              >
-                {t('rates.resultOf', {
-                  amount: number(parsed),
-                  code: fromCode,
-                })}
-              </Text>
-            )}
-            <View
-              style={{
-                flexDirection: 'row',
-                alignItems: 'flex-start',
-                gap: space.sm,
-              }}
-            >
+            <View style={{ flex: 1, gap: space.xs }}>
               {parsed === null ? null : (
-                <Text
-                  testID="rates-result"
-                  variant="title"
-                  tone="onAccentSoft"
-                  style={{ flexShrink: 1 }}
-                >
-                  {result === null ? t('rates.notListed') : number(result)}
-                </Text>
+                <>
+                  <Text
+                    testID="rates-result-of"
+                    variant="caption"
+                    tone="textMuted"
+                  >
+                    {t('rates.resultOf', {
+                      amount: number(parsed),
+                      code: fromCode,
+                    })}
+                  </Text>
+                  <View
+                    style={{
+                      minHeight: control.height,
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <Text
+                      testID="rates-result"
+                      variant="title"
+                      numberOfLines={1}
+                    >
+                      {result === null ? t('rates.notListed') : number(result)}
+                    </Text>
+                  </View>
+                </>
               )}
-              <View style={{ flex: 1 }}>
-                <Select
-                  testID="rates-into"
-                  label={t('rates.into')}
-                  hideLabel
-                  search={search}
-                  value={intoCode}
-                  options={options(currencies)}
-                  onChange={setInto}
-                />
-              </View>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Select
+                testID="rates-into"
+                label={t('rates.into')}
+                search={search}
+                value={intoCode}
+                options={options(currencies)}
+                onChange={setInto}
+              />
             </View>
           </View>
         </View>
