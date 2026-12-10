@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { PowerSyncDatabase } from '@powersync/node';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Change, ChangeOutcome } from '../../api';
-import { AppSchema, Connector, localCreate, localWrite, newId } from '../index';
+import {
+  AppSchema,
+  Connector,
+  localCreate,
+  localDelete,
+  localWrite,
+  newId,
+} from '../index';
 
 let db: PowerSyncDatabase;
 
@@ -111,6 +118,30 @@ describe('localCreate', () => {
     expect(edit?.crud.map((e) => [e.op, e.previousValues])).toEqual([
       ['PATCH', { version: 1 }],
     ]);
+  });
+});
+
+describe('localDelete', () => {
+  it('removes the row locally and uploads a delete against the version it was made on', async () => {
+    await downloaded('p1', 3);
+    await localDelete(db, 'preferences', 'p1');
+    expect(await db.getAll('SELECT id FROM preferences')).toEqual([]);
+
+    const received: Change[] = [];
+    await connectorFor(async (change) => {
+      received.push(change);
+      return { outcome: 'applied', version: 4 };
+    }).uploadData(db);
+    expect(received).toMatchObject([
+      {
+        table: 'preferences',
+        op: 'DELETE',
+        id: 'p1',
+        data: {},
+        baseVersion: 3,
+      },
+    ]);
+    expect(await db.getNextCrudTransaction()).toBeNull();
   });
 });
 
