@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { SUPABASE_URL, SUPABASE_KEY } from './playwright.config';
 
-// Where the app lands with no path, and after signing out: sign-in with no session, the Dashboard with one. The
+// Where the app lands with no path, and after signing out: sign-in with no session, the dashboard with one. The
 // kit page opens only when asked for by its URL. Routing is the same web build in every project, so these run in
 // the chromium project alone.
 test.beforeEach(({}, info) => {
@@ -35,7 +35,7 @@ test('signed out, / lands on sign-in', async ({ page }) => {
   await expect(page).toHaveURL(/\/sign-in$/);
 });
 
-test('signed in, / lands on the Dashboard', async ({ page, request }) => {
+test('signed in, / lands on the dashboard', async ({ page, request }) => {
   await signIn(page, request);
   await page.goto('/');
   await expect(page.getByTestId('module-calendar')).toBeVisible({
