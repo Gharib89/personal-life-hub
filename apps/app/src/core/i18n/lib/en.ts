@@ -5,7 +5,17 @@ export const en = {
   'auth.email': 'Email',
   'auth.password': 'Password',
   'auth.signIn': 'Sign in',
-  'auth.signUp': 'Sign up',
+  'auth.signUp': 'Create account',
+  'auth.signingIn': 'Signing in…',
+  'auth.signingUp': 'Creating account…',
+  'auth.signInLead':
+    'Your calendar, tasks, notes, weather, prayer times and rates in one place.',
+  'auth.signUpLead':
+    'One account keeps your day the same on your phone and on the web.',
+  'auth.emailRequired': 'Enter your email',
+  'auth.passwordRequired': 'Enter your password',
+  'auth.wrongCredentials':
+    'the email or the password is wrong. Check both and try again.',
   'auth.toSignIn': 'Have an account? Sign in',
   'auth.toSignUp': 'New here? Create an account',
   // A failure's {reason} is the system's own text, shown as it came.

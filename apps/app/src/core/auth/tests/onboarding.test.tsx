@@ -3,6 +3,7 @@ import { act } from 'react';
 import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from '../../../../test-support/render';
+import { ToastProvider } from '../../ui';
 import { SignInScreen, SignUpScreen } from '../AuthScreens';
 import { SessionProvider } from '../SessionProvider';
 import { useSessionState } from '../index';
@@ -40,10 +41,28 @@ afterEach(() => screen?.unmount());
 async function submit(form: ReactNode) {
   screen = await render(
     <SessionProvider>
-      <Probe />
-      {form}
+      <ToastProvider>
+        <Probe />
+        {form}
+      </ToastProvider>
     </SessionProvider>,
   );
+  // The form sends nothing while a field is empty.
+  for (const [label, text] of [
+    ['Email', 'laila@example.com'],
+    ['Password', 'nile-sunset-48'],
+  ]) {
+    const field = screen.container.querySelector<HTMLInputElement>(
+      `input[aria-label="${label}"]`,
+    )!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        'value',
+      )?.set?.call(field, text);
+      field.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  }
   await act(async () => {
     screen!.container
       .querySelector<HTMLElement>('[data-testid="auth-submit"]')

@@ -7,7 +7,16 @@ export const ar: Record<TranslationKey, string> = {
   'auth.email': 'البريد الإلكتروني',
   'auth.password': 'كلمة المرور',
   'auth.signIn': 'تسجيل الدخول',
-  'auth.signUp': 'إنشاء الحساب',
+  'auth.signUp': 'إنشاء حساب',
+  'auth.signingIn': 'جارٍ تسجيل الدخول…',
+  'auth.signingUp': 'جارٍ إنشاء الحساب…',
+  'auth.signInLead':
+    'تقويمك ومهامك وملاحظاتك والطقس ومواقيت الصلاة وأسعار الصرف في مكان واحد.',
+  'auth.signUpLead': 'حساب واحد يُبقي يومك كما هو على هاتفك وعلى الويب.',
+  'auth.emailRequired': 'أدخل بريدك الإلكتروني',
+  'auth.passwordRequired': 'أدخل كلمة المرور',
+  'auth.wrongCredentials':
+    'البريد الإلكتروني أو كلمة المرور غير صحيحة. تحقّق منهما وحاول مرة أخرى.',
   'auth.toSignIn': 'لديك حساب؟ سجّل الدخول',
   'auth.toSignUp': 'جديد هنا؟ أنشئ حسابًا',
   'auth.signInFailed': 'تعذّر تسجيل الدخول: {reason}',
