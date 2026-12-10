@@ -51,7 +51,15 @@ test('an added suppression is found with its file and new-side line', () => {
 });
 
 test('the markers are the seven the issue names', () => {
-  assert.equal(markers.length, 7);
+  assert.deepEqual(markers, [
+    'shellcheck disable',
+    'eslint-disable',
+    'noqa',
+    'nosemgrep',
+    'gitleaks:allow',
+    '@ts-expect-error',
+    '@ts-ignore',
+  ]);
 });
 
 test('every suppression marker is found', () => {
@@ -131,6 +139,19 @@ diff --git a/sp ace.sh b/sp ace.sh
   assert.deepEqual(
     addedSuppressions(diff).map((s) => s.file),
     ['qu"ote.sh', 'sp ace.sh'],
+  );
+});
+
+test("git's C escapes in a quoted path are decoded", () => {
+  const diff = `diff --git "a/x\\vy\\001z\\\\.sh" "b/x\\vy\\001z\\\\.sh"
+--- /dev/null
++++ "b/x\\vy\\001z\\\\.sh"
+@@ -0,0 +1 @@
++# noqa
+`;
+  assert.deepEqual(
+    addedSuppressions(diff).map((s) => s.file),
+    ['x\vy\x01z\\.sh'],
   );
 });
 
@@ -356,6 +377,23 @@ test('CLI: an added left-pad fails unless the section names it; a bump does not 
     assert.match(red.stderr, /apps\/app\/package\.json: .*left-pad/);
     assert.doesNotMatch(red.stderr, /\breact\b/);
     assert.equal(run(dir, '- `left-pad`: why.').status, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('CLI: a package.json in a folder git would quote is still read', () => {
+  const dir = repo((d) => {
+    mkdirSync(join(d, 'we"ird'));
+    writeFileSync(
+      join(d, 'we"ird/package.json'),
+      JSON.stringify({ dependencies: { 'left-pad': '1.3.0' } }),
+    );
+  });
+  try {
+    const red = run(dir, '- 🟢 Door: two-way.');
+    assert.equal(red.status, 1);
+    assert.match(red.stderr, /we"ird\/package\.json: .*left-pad/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

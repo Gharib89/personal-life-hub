@@ -46,7 +46,15 @@ export function specialSection(body: string): string {
   return (end === -1 ? rest : rest.slice(0, end)).join('\n');
 }
 
-const escapes: Record<string, string> = { t: '\t', n: '\n', r: '\r' };
+const escapes: Record<string, string> = {
+  a: '\x07',
+  b: '\b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  v: '\v',
+};
 
 // The path a `+++ ` header names, or null for /dev/null. Even with
 // core.quotePath=false git C-quotes a path holding a quote, a backslash or a
@@ -106,7 +114,7 @@ export function addedDependencies(
 // A path or package name counts only whole: `react` is not named by
 // `react-native` nor `app.ts` by `apps/app.tsx`, but `react@19` names `react`
 // and a sentence ending `left-pad.` names `left-pad`.
-const names = (section: string, token: string) =>
+const isNamed = (section: string, token: string) =>
   new RegExp(
     `(?<![\\w@/.-])${token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w/-]|\\.\\w)`,
   ).test(section);
@@ -120,13 +128,13 @@ export function unnamedErrors(
   const where = `under ${heading} in the PR body`;
   return [
     ...suppressions
-      .filter((s) => !names(section, s.file))
+      .filter((s) => !isNamed(section, s.file))
       .map(
         (s) =>
           `${s.file}:${s.line}: adds a suppression (${s.marker}); name ${s.file} and say why ${where}`,
       ),
     ...dependencies
-      .filter((d) => !names(section, d.name))
+      .filter((d) => !isNamed(section, d.name))
       .map(
         (d) =>
           `${d.file}: adds the dependency ${d.name}; name ${d.name} and the requirement nothing installed meets ${where}`,
@@ -177,8 +185,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       process.exit(2);
     }
   };
-  const dependencies = git('diff', '--name-only', ref, 'HEAD')
-    .split('\n')
+  // -z lists each path raw, never C-quoted.
+  const dependencies = git('diff', '--name-only', '-z', ref, 'HEAD')
+    .split('\0')
     .filter((p) => p === 'package.json' || p.endsWith('/package.json'))
     .flatMap((file) =>
       addedDependencies(manifest(ref, file), manifest('HEAD', file)).map(
