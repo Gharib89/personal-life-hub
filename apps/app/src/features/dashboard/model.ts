@@ -282,6 +282,20 @@ export function arrangeStep(
   return { kind: 'resize', module, size };
 }
 
+/** Whether a step changes anything: a resize the grid or the Module's size bounds refuse leaves its size as stored. */
+export function arrangeStepChanges(
+  step: ArrangeStep,
+  stored: ShownModule,
+  columns: number,
+): boolean {
+  const action = arrangeStep(step, stored, columns);
+  return (
+    action.kind !== 'resize' ||
+    action.size.span !== stored.span ||
+    action.size.rows !== stored.rows
+  );
+}
+
 /**
  * The Layout after one arranging action, written out in full. A move steps past shown Modules only; hide keeps
  * a Module's place and size for when it is added back, and remove forgets them, so it comes back last at its

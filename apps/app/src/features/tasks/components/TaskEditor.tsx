@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
-import type { TranslationKey } from '../../../core/i18n';
 import {
   Banner,
   Button,
@@ -13,69 +12,73 @@ import {
   Text,
   useTheme,
 } from '../../../core/ui';
+import { useTasks } from '../hooks/useTasks';
 import type { Tasks } from '../hooks/useTasks';
 import {
+  FREQ_KEY,
+  PRIORITIES,
+  PRIORITY_KEY,
   isCalendarDate,
   isClockTime,
   ruleFor,
   ruleFreq,
   ruleInterval,
 } from '../model';
-import type { RuleFreq, TaskRecord } from '../model';
+import type { Priority, RuleFreq, TaskRecord } from '../model';
 
-const PRIORITIES = ['low', 'normal', 'high'] as const;
 const FREQS: RuleFreq[] = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
-const PRIORITY_KEY: Record<(typeof PRIORITIES)[number], TranslationKey> = {
-  low: 'tasks.priorityLow',
-  normal: 'tasks.priorityNormal',
-  high: 'tasks.priorityHigh',
-};
-const FREQ_KEY: Record<RuleFreq, TranslationKey> = {
-  none: 'tasks.repeatNone',
-  daily: 'tasks.repeatDaily',
-  weekly: 'tasks.repeatWeekly',
-  monthly: 'tasks.repeatMonthly',
-  yearly: 'tasks.repeatYearly',
-};
 
 /**
  * The editor for one Task, in a sheet: its fields, the Task List it is in, and its Subtasks. Save writes the
  * fields and the move; a Subtask is written as soon as it is added or ticked. A screen keys it by the Task, so
  * opening another Task starts a fresh draft. A time and a repeat need a due date, so they show only with one.
+ * With `create` instead of `task` it is the editor for a new Task, starting in that Task List (the Default one,
+ * which may not have arrived yet) and due that day; Save creates it, and Subtasks wait until it exists.
  */
 export function TaskEditor({
   tasks,
   task,
+  create,
   onClose,
 }: {
   tasks: Tasks;
-  task: TaskRecord;
   onClose: () => void;
-}) {
+} & (
+  | { /** The Task to edit. */ task: TaskRecord; create?: never }
+  | {
+      task?: never;
+      /** A new Task's starting Task List and due date. */
+      create: { listId?: string; dueDate: string };
+    }
+)) {
   const { t } = useI18n();
   const { space } = useTheme();
   const { height } = useWindowDimensions();
-  const [title, setTitle] = useState(task.title ?? '');
-  const [notes, setNotes] = useState(task.notes ?? '');
-  const [dueDate, setDueDate] = useState(task.due_date ?? '');
-  const [dueTime, setDueTime] = useState((task.due_time ?? '').slice(0, 5));
-  const [priority, setPriority] = useState(task.priority ?? 'normal');
-  const [freq, setFreq] = useState(ruleFreq(task.recurrence));
-  const [interval, setInterval] = useState(
-    String(ruleInterval(task.recurrence)),
+  const [title, setTitle] = useState(task?.title ?? '');
+  const [notes, setNotes] = useState(task?.notes ?? '');
+  const [dueDate, setDueDate] = useState(
+    task?.due_date ?? create?.dueDate ?? '',
   );
-  const [listId, setListId] = useState(task.task_list_id ?? '');
+  const [dueTime, setDueTime] = useState((task?.due_time ?? '').slice(0, 5));
+  const [priority, setPriority] = useState(task?.priority ?? 'normal');
+  const [freq, setFreq] = useState(ruleFreq(task?.recurrence ?? null));
+  const [interval, setInterval] = useState(
+    String(ruleInterval(task?.recurrence ?? null)),
+  );
+  // Unpicked, a new Task follows the Default Task List, which may arrive after the editor opens.
+  const [picked, setPicked] = useState(task?.task_list_id);
+  const listId = picked ?? create?.listId ?? '';
   const [subtask, setSubtask] = useState('');
   const [error, setError] = useState<string>();
 
-  const subtasks = tasks.subtasksFor(task.id);
+  const subtasks = task ? tasks.subtasksFor(task.id) : [];
   const dated = dueDate.trim() !== '';
   const failed = (err: unknown) =>
     setError(t('tasks.saveFailed', { reason: message(err) }));
 
   const addSubtask = () => {
     const next = subtask.trim();
-    if (!next) return;
+    if (!next || !task) return;
     tasks.createSubtask(task.id, next, subtasks.length).catch(failed);
     setSubtask('');
   };
@@ -91,23 +94,27 @@ export function TaskEditor({
       return setError(t('tasks.invalidInterval'));
     // A rule is rewritten only when its frequency or interval was edited, so one made elsewhere stays as it is.
     const edited =
-      freq !== ruleFreq(task.recurrence) ||
-      every !== ruleInterval(task.recurrence);
+      freq !== ruleFreq(task?.recurrence ?? null) ||
+      every !== ruleInterval(task?.recurrence ?? null);
+    const fields = {
+      title: title.trim(),
+      notes,
+      due_date: date || null,
+      due_time: date && time ? time : null,
+      priority: priority as Priority,
+      recurrence: !date
+        ? null
+        : edited
+          ? ruleFor(freq, every)
+          : (task?.recurrence ?? null),
+    };
     try {
-      await tasks.updateTask(task.id, {
-        title: title.trim(),
-        notes,
-        due_date: date || null,
-        due_time: date && time ? time : null,
-        priority: priority as (typeof PRIORITIES)[number],
-        recurrence: !date
-          ? null
-          : edited
-            ? ruleFor(freq, every)
-            : task.recurrence,
-      });
-      if (listId && listId !== task.task_list_id)
-        await tasks.moveTask(task.id, listId);
+      if (!task) await tasks.createTask(listId, fields);
+      else {
+        await tasks.updateTask(task.id, fields);
+        if (listId && listId !== task.task_list_id)
+          await tasks.moveTask(task.id, listId);
+      }
     } catch (err: unknown) {
       return failed(err);
     }
@@ -117,7 +124,7 @@ export function TaskEditor({
   return (
     <Sheet
       visible
-      title={t('tasks.editTask')}
+      title={t(task ? 'tasks.editTask' : 'tasks.newTask')}
       closeLabel={t('tasks.close')}
       onClose={onClose}
     >
@@ -189,45 +196,49 @@ export function TaskEditor({
               value: l.id,
               label: l.name ?? '',
             }))}
-            onChange={setListId}
+            onChange={setPicked}
           />
-          <Text variant="heading">{t('tasks.subtasks')}</Text>
-          {subtasks.map((s) => (
-            <Checkbox
-              key={s.id}
-              testID={`subtask-checkbox-${s.title}`}
-              label={s.title ?? ''}
-              value={Boolean(s.completed)}
-              onValueChange={(done) =>
-                tasks.setSubtaskCompleted(s.id, done).catch(failed)
-              }
-            />
-          ))}
-          <View
-            style={{
-              flexDirection: 'row',
-              alignItems: 'flex-end',
-              gap: space.sm,
-            }}
-          >
-            <View style={{ flex: 1 }}>
-              <Field
-                testID="subtask-new"
-                label={t('tasks.newSubtask')}
-                value={subtask}
-                onChangeText={setSubtask}
-                onSubmitEditing={addSubtask}
-                autoCapitalize="sentences"
-              />
-            </View>
-            <Button
-              testID="subtask-add"
-              kind="secondary"
-              title={t('tasks.add')}
-              onPress={addSubtask}
-              disabled={!subtask.trim()}
-            />
-          </View>
+          {task ? (
+            <>
+              <Text variant="heading">{t('tasks.subtasks')}</Text>
+              {subtasks.map((s) => (
+                <Checkbox
+                  key={s.id}
+                  testID={`subtask-checkbox-${s.title}`}
+                  label={s.title ?? ''}
+                  value={Boolean(s.completed)}
+                  onValueChange={(done) =>
+                    tasks.setSubtaskCompleted(s.id, done).catch(failed)
+                  }
+                />
+              ))}
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'flex-end',
+                  gap: space.sm,
+                }}
+              >
+                <View style={{ flex: 1 }}>
+                  <Field
+                    testID="subtask-new"
+                    label={t('tasks.newSubtask')}
+                    value={subtask}
+                    onChangeText={setSubtask}
+                    onSubmitEditing={addSubtask}
+                    autoCapitalize="sentences"
+                  />
+                </View>
+                <Button
+                  testID="subtask-add"
+                  kind="secondary"
+                  title={t('tasks.add')}
+                  onPress={addSubtask}
+                  disabled={!subtask.trim()}
+                />
+              </View>
+            </>
+          ) : null}
         </View>
       </ScrollView>
       {error ? (
@@ -240,8 +251,20 @@ export function TaskEditor({
         align="start"
         title={t('tasks.save')}
         onPress={save}
-        disabled={!title.trim()}
+        disabled={!title.trim() || (!task && !listId)}
       />
     </Sheet>
+  );
+}
+
+/** The editor for a new Task in the Default Task List, due today; it reads Tasks only while it is open. */
+export function NewTaskEditor({ onClose }: { onClose: () => void }) {
+  const tasks = useTasks();
+  return (
+    <TaskEditor
+      tasks={tasks}
+      create={{ listId: tasks.defaultListId, dueDate: tasks.today }}
+      onClose={onClose}
+    />
   );
 }

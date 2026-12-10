@@ -3,6 +3,7 @@ import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
+import { ToastProvider } from '../../../core/ui';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
 import DashboardScreen from '../DashboardScreen';
 import { device } from '../../../../test-support/expo-location';
@@ -40,6 +41,14 @@ const press = (id: string) =>
   act(async () => {
     inDocument(id)?.click();
   });
+// An arranging step: open the Module's menu (drawn once its button is measured), then press the item.
+const step = async (module: string, item: string) => {
+  await press(`menu-${module}`);
+  await eventually(() =>
+    expect(inDocument(`${item}-${module}`)).not.toBeNull(),
+  );
+  await press(`${item}-${module}`);
+};
 // The Modules on the Layout, in the order they show.
 const shownModules = () =>
   [
@@ -68,8 +77,10 @@ beforeEach(async () => {
   screen = await render(
     <SyncProvider>
       <I18nProvider>
-        <Probe />
-        <DashboardScreen />
+        <ToastProvider>
+          <Probe />
+          <DashboardScreen />
+        </ToastProvider>
       </I18nProvider>
     </SyncProvider>,
   );
@@ -127,7 +138,7 @@ describe('DashboardScreen', () => {
 
   it('moves, hides, adds back and resets on the web Layout only, leaving the mobile Layout as it was', async () => {
     await press('arrange');
-    await press('later-calendar');
+    await step('calendar', 'later');
     await eventually(async () =>
       expect((await webItems()).slice(0, 2)).toEqual(['tasks', 'calendar']),
     );
@@ -135,7 +146,7 @@ describe('DashboardScreen', () => {
       expect(shownModules().slice(0, 2)).toEqual(['tasks', 'calendar']),
     );
 
-    await press('hide-notes');
+    await step('notes', 'hide');
     await eventually(() => expect(shownModules()).not.toContain('notes'));
     expect(inDocument('add-notes')).not.toBeNull();
     await press('add-notes');
@@ -155,18 +166,25 @@ describe('DashboardScreen', () => {
     await press('arrange');
     const disabled = (id: string) =>
       inDocument(id)?.getAttribute('aria-disabled') === 'true';
+    const opened = async (module: string) => {
+      await press(`menu-${module}`);
+      await eventually(() =>
+        expect(inDocument(`earlier-${module}`)).not.toBeNull(),
+      );
+    };
+    await opened('calendar');
     expect(disabled('earlier-calendar')).toBe(true);
     expect(disabled('later-calendar')).toBe(false);
+    await press('menu-scrim');
+    await opened('prayer_times');
     expect(disabled('earlier-prayer_times')).toBe(false);
     expect(disabled('later-prayer_times')).toBe(true);
   });
 
   it('keeps both of two arranging actions made before the first one shows', async () => {
     await press('arrange');
-    await act(async () => {
-      inDocument('later-calendar')?.click();
-      inDocument('hide-notes')?.click();
-    });
+    await step('calendar', 'later');
+    await step('notes', 'hide');
     await eventually(() =>
       expect(shownModules()).toEqual([
         'tasks',
@@ -180,7 +198,7 @@ describe('DashboardScreen', () => {
 
   it('removes a Module so that adding it back puts it last', async () => {
     await press('arrange');
-    await press('remove-calendar');
+    await step('calendar', 'remove');
     await eventually(() => expect(shownModules()).not.toContain('calendar'));
     await press('add-calendar');
     await eventually(() =>
@@ -239,11 +257,11 @@ describe('DashboardScreen', () => {
           : execute(sql, params),
     );
     await press('arrange');
-    await press('later-calendar');
+    await step('calendar', 'later');
     await eventually(() =>
-      expect(inDocument('dashboard-failed')?.textContent).toContain(
-        'disk full',
-      ),
+      expect(
+        screen.container.querySelector('[role="alert"]')?.textContent,
+      ).toContain("Couldn't save the change: disk full"),
     );
     expect(shownModules()).toEqual(KEYS);
   });
@@ -252,8 +270,144 @@ describe('DashboardScreen', () => {
     expect(inDocument('modules')).toBeNull();
     await press('arrange');
     expect(inDocument('modules')).not.toBeNull();
-    await press('arrange');
+    await press('done');
     expect(inDocument('modules')).toBeNull();
+  });
+
+  it('swaps the toolbar on a phone for a badge and Done, the full hint under them and Reset below the Layout', async () => {
+    expect(inDocument('reset')).toBeNull();
+    expect(inDocument('arrange-mode')).toBeNull();
+    await press('arrange');
+    expect(inDocument('arrange-mode')?.textContent).toBe('Arrange mode');
+    expect(inDocument('arrange-hint')?.textContent).toBe(
+      'Web Layout. Drag a Module by its handle, or use its menu to move, resize, hide or remove it.',
+    );
+    expect(inDocument('reset')?.textContent).toContain('Reset to default');
+    expect(
+      inDocument('layout')!.compareDocumentPosition(inDocument('reset')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(inDocument('done')?.textContent).toContain('Done');
+    expect(inDocument('range')).toBeNull();
+    expect(inDocument('arrange')).toBeNull();
+    await press('done');
+    expect(inDocument('arrange-mode')).toBeNull();
+    expect(inDocument('arrange')).not.toBeNull();
+  });
+
+  it('lists the hidden Modules under Not on this Layout, one row each with an Add button', async () => {
+    await press('arrange');
+    expect(inDocument('hidden-heading')).toBeNull();
+    await step('notes', 'hide');
+    await eventually(() =>
+      expect(inDocument('hidden-heading')?.textContent).toBe(
+        'Not on this Layout',
+      ),
+    );
+    expect(inDocument('add-notes')?.textContent).toContain('Add Notes');
+  });
+
+  it("opens a menu titled with the Module's name that lists every step, Remove last", async () => {
+    // On one column a Module cannot get wider, so the step would write nothing.
+    await setViewportWidth(1280);
+    await press('arrange');
+    await press('menu-tasks');
+    await eventually(() => expect(inDocument('remove-tasks')).not.toBeNull());
+    const panel = document.querySelector('[data-testid="menu-panel"]');
+    expect(panel?.getAttribute('aria-label')).toBe('Tasks');
+    expect(
+      [...(panel?.querySelectorAll('[data-testid$="-tasks"]') ?? [])].map(
+        (el) => el.getAttribute('data-testid'),
+      ),
+    ).toEqual(
+      [
+        'earlier',
+        'later',
+        'wider',
+        'narrower',
+        'taller',
+        'shorter',
+        'hide',
+        'remove',
+      ].map((item) => `${item}-tasks`),
+    );
+    // Remove is the one destructive choice, so only its label takes the danger colour (DESIGN.md, Menu).
+    const labelColour = (id: string) =>
+      getComputedStyle(
+        [...(inDocument(id)?.querySelectorAll('*') ?? [])].find(
+          (el) => el.children.length === 0,
+        ) as Element,
+      ).color;
+    expect(labelColour('remove-tasks')).not.toBe(labelColour('hide-tasks'));
+    expect(inDocument('menu-tasks')?.getAttribute('aria-expanded')).toBe(
+      'true',
+    );
+    await press('wider-tasks');
+    await eventually(async () =>
+      expect(
+        (JSON.parse((await layout('web')).items) as { module: string }[]).some(
+          (i) => i.module === 'tasks',
+        ),
+      ).toBe(true),
+    );
+  });
+
+  it('gives a placeholder Module a Coming soon badge and a one-line description', async () => {
+    expect(inDocument('module-calendar')?.textContent).toContain('Coming soon');
+    expect(inDocument('module-calendar')?.textContent).toContain(
+      "Today's Events from the hub and your Connected Accounts.",
+    );
+    expect(inDocument('module-notes')?.textContent).toContain(
+      'Your pinned and most recent Notes.',
+    );
+    // The Tasks Module has a body, so no badge.
+    expect(inDocument('module-tasks')?.textContent).not.toContain(
+      'Coming soon',
+    );
+  });
+
+  it('shows the Default Location by name in the Weather and Prayer Times descriptions', async () => {
+    await sync(
+      `INSERT INTO saved_locations (id, user_id, name, place, country, country_code, latitude, longitude, time_zone, version)
+       VALUES ('home', 'u1', 'Home', 'Nasr City', 'Egypt', 'EG', 30.06, 31.33, 'Africa/Cairo', 1)`,
+    );
+    await sync(
+      "INSERT INTO preferences (id, time_zone, default_location_id, version) VALUES ('u1', 'UTC', 'home', 1)",
+    );
+    await eventually(() =>
+      expect(inDocument('module-weather')?.textContent).toContain(
+        'Home now, and the hours ahead.',
+      ),
+    );
+    expect(inDocument('module-prayer_times')?.textContent).toContain(
+      "Today's five prayers for Home, the next one first.",
+    );
+    await sync('DELETE FROM saved_locations');
+  });
+
+  it('says the Weather and Prayer Times line waits for a Default Location the User has not got yet', async () => {
+    await sync(
+      `INSERT INTO saved_locations (id, user_id, name, place, country, country_code, latitude, longitude, time_zone, version)
+       VALUES ('home', 'u1', 'Home', 'Nasr City', 'Egypt', 'EG', 30.06, 31.33, 'Africa/Cairo', 1)`,
+    );
+    await eventually(() =>
+      expect(inDocument('module-weather')?.textContent).toContain(
+        'Waiting for your Default Location.',
+      ),
+    );
+    expect(inDocument('module-prayer_times')?.textContent).toContain(
+      'Waiting for your Default Location.',
+    );
+    await sync('DELETE FROM saved_locations');
+  });
+
+  it('shows a banner above the grid while the first sync has not delivered the Layout', async () => {
+    await sync('DELETE FROM layouts');
+    await eventually(() => expect(inDocument('layout')).toBeNull());
+    expect(inDocument('waiting')?.getAttribute('role')).toBe('status');
+    expect(inDocument('waiting')?.textContent).toContain(
+      'Waiting for the first sync...',
+    );
   });
 
   it("keeps each Module's box to its card's height, so the resize handle sits on the card, not the row", async () => {
@@ -306,41 +460,76 @@ describe('DashboardScreen greeting header', () => {
 describe('DashboardScreen controls by width', () => {
   const rows = ['create-calendar', 'create-tasks', 'create-notes'];
 
-  it('from 768 px: Arrange has its label, and Add opens a menu of three disabled rows', async () => {
+  it('from 768 px: Arrange has its label, and Add opens a menu with Task enabled and Event and Note coming soon', async () => {
     await setViewportWidth(1280);
     expect(inDocument('arrange')?.textContent).toContain('Arrange');
     expect(inDocument('add')?.textContent).toContain('Add');
     expect(inDocument('add-chooser')).toBeNull();
 
     await press('add');
-    expect(inDocument('add-chooser')).not.toBeNull();
+    // The menu draws once Add is measured.
+    await eventually(() => expect(inDocument('add-chooser')).not.toBeNull());
     expect(
       document.querySelector('[data-testid="menu-panel"]')?.textContent,
     ).toContain('Create');
     expect(inDocument('sheet-close')).toBeNull();
-    for (const id of rows) {
+    for (const id of ['create-calendar', 'create-notes']) {
       expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
       expect(inDocument(id)?.textContent).toContain('Coming soon');
     }
+    expect(inDocument('create-tasks')?.getAttribute('aria-disabled')).toBe(
+      null,
+    );
     expect(inDocument('create-calendar')?.textContent).toContain('Event');
     expect(inDocument('create-tasks')?.textContent).toContain('Task');
     expect(inDocument('create-notes')?.textContent).toContain('Note');
   });
 
-  it('below 768 px: Arrange is an icon, and Add is a floating button that opens a sheet', async () => {
+  it('below 768 px: Arrange keeps its label, and Add is a floating button that opens a sheet', async () => {
     await setViewportWidth(390);
-    expect(inDocument('arrange')?.textContent).toBe('');
-    expect(inDocument('arrange')?.getAttribute('aria-label')).toBe('Arrange');
-    // Beside the range, with no spacer pushing it to the row end.
-    expect(inDocument('range')?.nextElementSibling).toBe(inDocument('arrange'));
+    expect(inDocument('arrange')?.textContent).toContain('Arrange');
     expect(inDocument('add')?.textContent).toBe('');
     expect(inDocument('add')?.getAttribute('aria-label')).toBe('Add');
 
     await press('add');
     expect(inDocument('sheet-close')).not.toBeNull();
     expect(document.querySelector('[data-testid="menu-panel"]')).toBeNull();
-    for (const id of rows)
+    for (const id of ['create-calendar', 'create-notes'])
       expect(inDocument(id)?.getAttribute('aria-disabled')).toBe('true');
+    expect(inDocument('create-tasks')?.getAttribute('aria-disabled')).toBe(
+      null,
+    );
+  });
+
+  it('hides the floating Add while arranging, and brings it back on Done', async () => {
+    await setViewportWidth(390);
+    expect(inDocument('add')).not.toBeNull();
+    await press('arrange');
+    expect(inDocument('add')).toBeNull();
+    await press('done');
+    expect(inDocument('add')).not.toBeNull();
+  });
+
+  it('opens the Task editor for a new Task from Add > Task, in the Default Task List and due today', async () => {
+    await setViewportWidth(1280);
+    await sync(
+      "INSERT INTO task_lists (id, name, position, version) VALUES ('l1', 'Inbox', 0, 1)",
+    );
+    await sync(
+      "INSERT INTO preferences (id, time_zone, default_task_list_id, version) VALUES ('p1', 'UTC', 'l1', 1)",
+    );
+    await press('add');
+    await eventually(() => expect(inDocument('create-tasks')).not.toBeNull());
+    // The Default Task List arrives with the Preferences.
+    await eventually(async () => {
+      await press('create-tasks');
+      expect(inDocument('task-editor-title')).not.toBeNull();
+    });
+    expect((inDocument('task-editor-due-date') as HTMLInputElement).value).toBe(
+      '2026-12-07',
+    );
+    expect(inDocument('subtask-new')).toBeNull();
+    await sync('DELETE FROM task_lists');
   });
 
   it('leaves a disabled Module out of the Add chooser', async () => {
@@ -444,8 +633,10 @@ describe('DashboardScreen and Saved Locations', () => {
     screen = await render(
       <SyncProvider>
         <I18nProvider>
-          <Probe />
-          <DashboardScreen />
+          <ToastProvider>
+            <Probe />
+            <DashboardScreen />
+          </ToastProvider>
         </I18nProvider>
       </SyncProvider>,
     );

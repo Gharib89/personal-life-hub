@@ -159,6 +159,14 @@ export default function KitPage() {
               kind="ghost"
               onPress={noop}
             />
+            <Button
+              title="Actions"
+              icon="more"
+              iconOnly
+              kind="ghost"
+              expanded={false}
+              onPress={noop}
+            />
           </Row>
           <Button title="Start" align="start" onPress={noop} />
           <Button title="Center" align="center" onPress={noop} />

@@ -1,4 +1,5 @@
 import { localDay } from '../../core/i18n';
+import type { Format, TranslationKey } from '../../core/i18n';
 import type {
   SubtaskRecord,
   TaskListRecord,
@@ -116,4 +117,32 @@ export function ruleFreq(recurrence: string | null): RuleFreq {
   } catch {
     return 'none';
   }
+}
+
+export const PRIORITIES = ['low', 'normal', 'high'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+/** The translation key naming each priority. */
+export const PRIORITY_KEY: Record<Priority, TranslationKey> = {
+  low: 'tasks.priorityLow',
+  normal: 'tasks.priorityNormal',
+  high: 'tasks.priorityHigh',
+};
+
+/** The translation key naming each repeat frequency. */
+export const FREQ_KEY: Record<RuleFreq, TranslationKey> = {
+  none: 'tasks.repeatNone',
+  daily: 'tasks.repeatDaily',
+  weekly: 'tasks.repeatWeekly',
+  monthly: 'tasks.repeatMonthly',
+  yearly: 'tasks.repeatYearly',
+};
+
+/** A Task's due time as the User's digits read it, or '' without one. It names no instant, so no zone applies. */
+export function wallClock(dueTime: string | null, format: Format): string {
+  const [hours, minutes] = (dueTime ?? '').split(':').map(Number);
+  const pad = (n: number) => format.number(n, { minimumIntegerDigits: 2 });
+  return dueTime && !Number.isNaN(hours) && !Number.isNaN(minutes)
+    ? `${pad(hours as number)}:${pad(minutes as number)}`
+    : '';
 }

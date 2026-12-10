@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import { Badge, Checkbox, ListRow, useTheme } from '../../../core/ui';
+import { PRIORITY_KEY, wallClock } from '../model';
 import type { SubtaskRecord, TaskRecord } from '../model';
 
 /**
@@ -22,13 +23,7 @@ export function TaskRow({
   const { space } = useTheme();
   const title = task.title ?? '';
   const date = task.due_date ? format.day(task.due_date) : '';
-  // A wall-clock time, written with the User's digits; it names no instant, so no zone applies to it.
-  const [hours, minutes] = (task.due_time ?? '').split(':').map(Number);
-  const pad = (n: number) => format.number(n, { minimumIntegerDigits: 2 });
-  const time =
-    task.due_time && !Number.isNaN(hours) && !Number.isNaN(minutes)
-      ? `${pad(hours)}:${pad(minutes)}`
-      : '';
+  const time = wallClock(task.due_time, format);
   const due = date && time ? t('tasks.dueAt', { date, time }) : date;
   const done = subtasks.filter((s) => s.completed).length;
 
@@ -56,16 +51,7 @@ export function TaskRow({
                   label={t('tasks.repeats')}
                 />
               ) : null}
-              {task.priority === 'high' || task.priority === 'low' ? (
-                <Badge
-                  tone={task.priority === 'high' ? 'signal' : 'neutral'}
-                  label={t(
-                    task.priority === 'high'
-                      ? 'tasks.priorityHigh'
-                      : 'tasks.priorityLow',
-                  )}
-                />
-              ) : null}
+              <PriorityBadge priority={task.priority} />
               {subtasks.length > 0 ? (
                 <Badge
                   label={t('tasks.subtaskCount', {
@@ -79,5 +65,24 @@ export function TaskRow({
         />
       </View>
     </View>
+  );
+}
+
+/** A high or low priority's badge; a normal priority shows none. */
+export function PriorityBadge({
+  priority,
+  testID,
+}: {
+  priority: TaskRecord['priority'];
+  testID?: string;
+}) {
+  const { t } = useI18n();
+  if (priority !== 'high' && priority !== 'low') return null;
+  return (
+    <Badge
+      testID={testID}
+      tone={priority === 'high' ? 'signal' : 'neutral'}
+      label={t(PRIORITY_KEY[priority])}
+    />
   );
 }

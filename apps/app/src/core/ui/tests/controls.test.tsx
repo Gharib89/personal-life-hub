@@ -10,6 +10,7 @@ import {
   Fab,
   Field,
   ListRow,
+  MenuRow,
   Row,
   SegmentedTabs,
   Select,
@@ -89,6 +90,7 @@ describe('control size', () => {
           onValueChange={noop}
         />
         <ListRow testID="row" title="Settings" onPress={noop} />
+        <MenuRow testID="menu-row" label="Move up" onPress={noop} />
       </>,
     );
     const controls = {
@@ -217,11 +219,12 @@ describe('focus outline', () => {
           onValueChange={noop}
         />
         <ListRow testID="row" title="Settings" onPress={noop} />
+        <MenuRow testID="menu-row" label="Move up" onPress={noop} />
       </>,
     );
     await focus(root.querySelector('input') as HTMLElement);
     expect(ring(fieldBox(root))).toEqual(accentRing);
-    for (const id of ['select', 'switch', 'checkbox', 'row']) {
+    for (const id of ['select', 'switch', 'checkbox', 'row', 'menu-row']) {
       await focus(byTestId(root, id));
       expect({ id, ...ring(byTestId(root, id)) }).toEqual({
         id,
