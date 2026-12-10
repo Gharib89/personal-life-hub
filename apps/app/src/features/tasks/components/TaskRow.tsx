@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import { Badge, Checkbox, ListRow, useTheme } from '../../../core/ui';
-import { wallClock } from '../model';
+import { PRIORITY_KEY, wallClock } from '../model';
 import type { SubtaskRecord, TaskRecord } from '../model';
 
 /**
@@ -73,7 +73,7 @@ export function PriorityBadge({
   priority,
   testID,
 }: {
-  priority: string | null;
+  priority: TaskRecord['priority'];
   testID?: string;
 }) {
   const { t } = useI18n();
@@ -82,9 +82,7 @@ export function PriorityBadge({
     <Badge
       testID={testID}
       tone={priority === 'high' ? 'signal' : 'neutral'}
-      label={t(
-        priority === 'high' ? 'tasks.priorityHigh' : 'tasks.priorityLow',
-      )}
+      label={t(PRIORITY_KEY[priority])}
     />
   );
 }

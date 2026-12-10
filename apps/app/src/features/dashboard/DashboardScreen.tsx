@@ -117,6 +117,9 @@ export default function DashboardScreen() {
       testID="done"
     />
   );
+  const modeBadge = (
+    <Badge tone="accent" label={t('arrange.mode')} testID="arrange-mode" />
+  );
   const hint = (
     <Text tone="textMuted" testID="arrange-hint" style={{ flexShrink: 1 }}>
       {t(compact ? 'arrange.hintPhone' : 'arrange.hint', { platform })}
@@ -135,11 +138,7 @@ export default function DashboardScreen() {
         {arranging && compact ? (
           <>
             <Row>
-              <Badge
-                tone="accent"
-                label={t('arrange.mode')}
-                testID="arrange-mode"
-              />
+              {modeBadge}
               <View style={{ flexGrow: 1 }} />
               {done}
             </Row>
@@ -147,11 +146,7 @@ export default function DashboardScreen() {
           </>
         ) : arranging ? (
           <Row>
-            <Badge
-              tone="accent"
-              label={t('arrange.mode')}
-              testID="arrange-mode"
-            />
+            {modeBadge}
             {hint}
             <View style={{ flexGrow: 1 }} />
             {arrangeTools}

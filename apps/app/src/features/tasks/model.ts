@@ -119,6 +119,16 @@ export function ruleFreq(recurrence: string | null): RuleFreq {
   }
 }
 
+export const PRIORITIES = ['low', 'normal', 'high'] as const;
+export type Priority = (typeof PRIORITIES)[number];
+
+/** The translation key naming each priority. */
+export const PRIORITY_KEY: Record<Priority, TranslationKey> = {
+  low: 'tasks.priorityLow',
+  normal: 'tasks.priorityNormal',
+  high: 'tasks.priorityHigh',
+};
+
 /** The translation key naming each repeat frequency. */
 export const FREQ_KEY: Record<RuleFreq, TranslationKey> = {
   none: 'tasks.repeatNone',

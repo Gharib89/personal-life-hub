@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
-import type { TranslationKey } from '../../../core/i18n';
 import {
   Banner,
   Button,
@@ -15,22 +14,19 @@ import {
 } from '../../../core/ui';
 import type { Tasks } from '../hooks/useTasks';
 import {
+  FREQ_KEY,
+  PRIORITIES,
+  PRIORITY_KEY,
   isCalendarDate,
   isClockTime,
   ruleFor,
   ruleFreq,
-  FREQ_KEY,
   ruleInterval,
 } from '../model';
-import type { RuleFreq, TaskRecord } from '../model';
+import type { Priority, RuleFreq, TaskRecord } from '../model';
 
-const PRIORITIES = ['low', 'normal', 'high'] as const;
 const FREQS: RuleFreq[] = ['none', 'daily', 'weekly', 'monthly', 'yearly'];
-const PRIORITY_KEY: Record<(typeof PRIORITIES)[number], TranslationKey> = {
-  low: 'tasks.priorityLow',
-  normal: 'tasks.priorityNormal',
-  high: 'tasks.priorityHigh',
-};
+
 /**
  * The editor for one Task, in a sheet: its fields, the Task List it is in, and its Subtasks. Save writes the
  * fields and the move; a Subtask is written as soon as it is added or ticked. A screen keys it by the Task, so
@@ -69,7 +65,7 @@ export function TaskEditor({
     String(ruleInterval(task?.recurrence ?? null)),
   );
   // Unpicked, a new Task follows the Default Task List, which may arrive after the editor opens.
-  const [picked, setListId] = useState(task?.task_list_id);
+  const [picked, setPicked] = useState(task?.task_list_id);
   const listId = picked ?? create?.listId ?? '';
   const [subtask, setSubtask] = useState('');
   const [error, setError] = useState<string>();
@@ -104,7 +100,7 @@ export function TaskEditor({
       notes,
       due_date: date || null,
       due_time: date && time ? time : null,
-      priority: priority as (typeof PRIORITIES)[number],
+      priority: priority as Priority,
       recurrence: !date
         ? null
         : edited
@@ -199,7 +195,7 @@ export function TaskEditor({
               value: l.id,
               label: l.name ?? '',
             }))}
-            onChange={setListId}
+            onChange={setPicked}
           />
           {task ? (
             <>
