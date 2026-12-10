@@ -61,7 +61,7 @@ test('a User plans Tasks in Task Lists and a completed Recurring Task comes back
   // Its editor adds a Subtask and ticks it; the row then counts it.
   await onScreen(page, 'task-row-Buy milk').click();
   await page.getByTestId('subtask-new').fill('Oat milk');
-  await page.getByTestId('subtask-add').click();
+  await page.getByTestId('subtask-new').press('Enter');
   await page.getByTestId('subtask-checkbox-Oat milk').click();
   await expect(page.getByTestId('subtask-checkbox-Oat milk')).toHaveAttribute(
     'aria-checked',

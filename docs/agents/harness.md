@@ -1,6 +1,6 @@
 # Harness profile
 
-Schema: 3
+Schema: 4
 
 Written by `/setup-harness`, which reads it back on a re-run. Facts sit on `Label:` lines; prose under a heading is yours and nothing parses it. A budget override reads `override <N>s: <reason>`.
 
@@ -11,6 +11,8 @@ Floor: 2.1.277
 ## Check entry point
 
 Location: scripts/check.sh
+
+apps/app runs three tools the backend does not: Vitest as the tests of its `scripts/check.sh` row, and dependency-cruiser (ADR 0013's import rules) and ESLint (only `core/api` calls `fetch`, and screen text goes through `useI18n`'s `t`) as pre-commit hooks, which the commit and `full` rungs reach through the runner. The `edit` rung skips both (`SKIP=` in `EDIT_RUN`), since linting the whole app took 6 to 7 s against its 5 s budget, and the app's `turn` row runs them after its typecheck instead. The hooks lint the whole app, not the changed files: dependency-cruiser because the import rules read the whole module graph, and ESLint because it runs from `apps/app`, where the repo-root paths pre-commit passes do not resolve. ESLint fits the app alone: it pins TypeScript ~6.0.3, inside typescript-eslint's range, where the backend's 7.0.2 is not.
 
 ## Budgets
 
@@ -25,7 +27,11 @@ Cloud setup: default
 Verdict: cloud-first
 Setup: .claude/hooks/cloud-setup.sh
 Allowlist: None.
-Proof: b6404789d0e74de8850fbccafe0dafc7346ec48d
+Proof: 79cd4dc51828d3cc61d6a20f8435380a0f919da1
+
+## Secrets
+
+Scanner: gitleaks
 
 ## Excluded
 
@@ -37,11 +43,7 @@ Root: None.
 
 ## Local-only
 
-Local-only: None.
-
-## App checks
-
-apps/app runs three tools the backend does not: Vitest as the tests of its `scripts/check.sh` row, and dependency-cruiser (ADR 0013's import rules) and ESLint (only `core/api` calls `fetch`, and screen text goes through `useI18n`'s `t`) as pre-commit hooks, which the `edit` and `full` rungs reach through the runner. The hooks lint the whole app, not the changed files: dependency-cruiser because the import rules read the whole module graph, and ESLint because it runs from `apps/app`, where the repo-root paths pre-commit passes do not resolve. ESLint fits the app alone: it pins TypeScript ~6.0.3, inside typescript-eslint's range, where the backend's 7.0.2 is not.
+Local-only: e2e-e2e: needs the local Supabase and PowerSync stack, which the cloud setup does not start
 
 ## Declined
 

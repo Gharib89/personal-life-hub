@@ -1,0 +1,26 @@
+diff --git a/dist/cjs/exports/Modal/ModalContent.js b/dist/cjs/exports/Modal/ModalContent.js
+index 300f4ef7ecf0ba9ceadcae609a7ded5af38fcb17..d54d614c7d5eb82094807ad516640341133d4e1e 100644
+--- a/dist/cjs/exports/Modal/ModalContent.js
++++ b/dist/cjs/exports/Modal/ModalContent.js
+@@ -44,7 +44,7 @@ var ModalContent = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+     return [styles.modal, transparent ? styles.modalTransparent : styles.modalOpaque];
+   }, [transparent]);
+   return /*#__PURE__*/React.createElement(_View.default, (0, _extends2.default)({}, rest, {
+-    "aria-modal": true,
++    "aria-modal": active ? true : null,
+     ref: forwardedRef,
+     role: active ? 'dialog' : null,
+     style: style
+diff --git a/dist/exports/Modal/ModalContent.js b/dist/exports/Modal/ModalContent.js
+index 172cc8b270a5175ea373f774b30de5b23b9fba1b..10683aba5c5fbfb11646dfef9202f2b9bad9907d 100644
+--- a/dist/exports/Modal/ModalContent.js
++++ b/dist/exports/Modal/ModalContent.js
+@@ -39,7 +39,7 @@ var ModalContent = /*#__PURE__*/React.forwardRef((props, forwardedRef) => {
+     return [styles.modal, transparent ? styles.modalTransparent : styles.modalOpaque];
+   }, [transparent]);
+   return /*#__PURE__*/React.createElement(View, _extends({}, rest, {
+-    "aria-modal": true,
++    "aria-modal": active ? true : null,
+     ref: forwardedRef,
+     role: active ? 'dialog' : null,
+     style: style

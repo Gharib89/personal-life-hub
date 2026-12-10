@@ -174,6 +174,8 @@ export const control = {
   /** A multi-line text box's least and greatest height: about three lines, and about eight before it scrolls. */
   textAreaMinHeight: 88,
   textAreaMaxHeight: 220,
+  /** The least width of a Field's input that has a suffix, so the unit follows even an empty number. */
+  suffixInputMinWidth: 32,
   /** A DatePicker day's circle inside its 44 px target, and the ring that marks today. */
   dayCircle: 40,
   todayRing: 2,
