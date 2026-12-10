@@ -54,12 +54,9 @@ export function TopBar({
         borderBottomColor: colors.border,
         paddingTop: insets.top + space.sm,
         paddingBottom: space.sm,
-        // A landscape notch insets one side; both take it, as Screen does, since start/end cannot name a side.
-        paddingHorizontal:
-          (compact ? space.md : space.xl) + Math.max(insets.left, insets.right),
       }}
     >
-      {/* Its content lines up with the content column under it on a wide window. */}
+      {/* Its content lines up with the content column under it, padded inside the same capped width as Screen. */}
       <View
         style={{
           flexDirection: 'row',
@@ -68,6 +65,10 @@ export function TopBar({
           width: '100%',
           maxWidth: grid.maxContentWidth,
           alignSelf: 'center',
+          // A landscape notch insets one side; both take it, as Screen does, since start/end cannot name a side.
+          paddingHorizontal:
+            (compact ? space.md : space.xl) +
+            Math.max(insets.left, insets.right),
         }}
       >
         <Wordmark name={name} subtitle={subtitle} />

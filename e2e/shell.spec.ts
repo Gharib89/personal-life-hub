@@ -51,7 +51,10 @@ async function openShell(
     timeout: 30_000,
   });
   await openDestination(page, 'calendar');
-  await expect(page.getByTestId('date')).toBeVisible();
+  // By its text: Home's greeting has a date too, mounted under the Calendar's tab.
+  await expect(
+    page.getByText(/^(Calendar is on its way|التقويم في الطريق)$/),
+  ).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
 }
 
@@ -117,6 +120,10 @@ for (const scheme of ['light', 'dark'] as const) {
         await expect(page).toHaveScreenshot(`sign-in-${scheme}-${name}.png`);
         expect(await violations(page)).toEqual([]);
         await page.getByText('New here? Create an account').click();
+        await expect(page).toHaveURL(/\/sign-up$/);
+        // A fresh load, as the stack keeps the sign-in form mounted under the one it pushed.
+        await page.goto('/sign-up');
+        await page.evaluate(() => document.fonts.ready);
         await expect(page.getByTestId('auth-submit')).toHaveText(
           'Create account',
         );
@@ -132,24 +139,22 @@ test.describe('sign-in errors, light, phone', () => {
 
   test('an empty form shows field errors, and a wrong password a Toast', async ({
     page,
-    request,
   }) => {
-    const { email } = await freshAccount(request);
     await openSignIn(page, AUTH.phone);
     await page.getByTestId('auth-submit').click();
     await expect(page.getByText('Enter your email')).toBeVisible();
     await expect(page.getByText('Enter your password')).toBeVisible();
     expect(await violations(page)).toEqual([]);
 
-    await page.locator('input[type=email]').fill(email);
-    await page.locator('input[type=password]').fill('not-the-password');
+    // An address with no account, which Supabase Auth refuses as it refuses a wrong password, and which keeps
+    // the picture the same on every run.
+    await page.locator('input[type=email]').fill('laila.hassan@example.com');
+    await page.locator('input[type=password]').fill('nile-sunset-48');
     await page.getByTestId('auth-submit').click();
     const toast = page.getByText(
       "Couldn't sign in: the email or the password is wrong. Check both and try again.",
     );
     await expect(toast).toBeVisible();
-    // Past the Toast's 250 ms entrance, so the picture holds still.
-    await page.clock.runFor(300);
     await expect(page).toHaveScreenshot('sign-in-error-light-phone.png');
     expect(await violations(page)).toEqual([]);
   });
