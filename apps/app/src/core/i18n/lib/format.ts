@@ -68,6 +68,19 @@ export function localDay(timeZone: string, instant: Date): string {
   }).format(instant);
 }
 
+const hijriMonthNumber = new Intl.DateTimeFormat(
+  'en-u-ca-islamic-umalqura-nu-latn',
+  { month: 'numeric', timeZone: 'UTC' },
+);
+
+/** The Umm al-Qura month, 1 to 12, of a calendar day given as YYYY-MM-DD, moved by the Hijri Adjustment as `day` moves it. */
+export function hijriMonth(isoDate: string, adjustment: number): number {
+  const [year, month, day] = isoDate.split('-').map(Number);
+  return Number(
+    hijriMonthNumber.format(Date.UTC(year, month - 1, day + adjustment, 12)),
+  );
+}
+
 /** Formatters for `settings`. Each renders an instant as it is; none changes or stores one (BR-01). */
 export function localeFormat(settings: LocaleSettings): Format {
   const tag = tags[settings.language];
