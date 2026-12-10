@@ -34,8 +34,8 @@ export function PrayerTimesModule() {
               style={{
                 flex: 1,
                 alignItems: 'center',
-                paddingVertical: space.xs,
-                borderRadius: radius.md,
+                paddingVertical: space.xs / 2,
+                borderRadius: radius.sm,
                 backgroundColor: isNext ? colors.accentSoft : 'transparent',
               }}
             >
@@ -48,7 +48,7 @@ export function PrayerTimesModule() {
               </Text>
               <Text
                 testID={`prayer-time-${p}`}
-                weight={isNext ? 'bold' : 'medium'}
+                weight={isNext ? 'medium' : 'regular'}
                 tone={isNext ? 'onAccentSoft' : 'text'}
                 accessibilityLabel={t('prayer.timeLabel', {
                   prayer: t(`prayer.${p}`),

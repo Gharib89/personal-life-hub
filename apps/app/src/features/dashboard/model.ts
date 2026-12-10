@@ -1,6 +1,7 @@
 import type { TranslationKey } from '../../core/i18n';
 import type { IconName, ModuleSize } from '../../core/ui';
 import type { LayoutRecord, ModuleRecord } from '../../core/sync';
+import { PRAYER_SIZES } from '../prayer/model';
 import { RATES_SIZES } from '../rates';
 
 export type { LayoutRecord, ModuleRecord };
@@ -34,7 +35,11 @@ export const MODULES: readonly ModuleDefinition[] = [
   placeholder('tasks', 'tasks'),
   placeholder('notes', 'note'),
   { ...placeholder('weather', 'cloud'), reads: 'every' },
-  { ...placeholder('prayer_times', 'sunrise'), reads: 'default' },
+  {
+    ...placeholder('prayer_times', 'sunrise'),
+    ...PRAYER_SIZES,
+    reads: 'default',
+  },
   { key: 'rates', titleKey: 'module.rates', icon: 'money', ...RATES_SIZES },
 ];
 

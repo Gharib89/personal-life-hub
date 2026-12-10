@@ -7,6 +7,16 @@ import {
 } from 'adhan';
 import { hijriMonth, localDay } from '../../core/i18n';
 import type { SavedLocationRecord } from '../../core/sync';
+import type { ModuleSize } from '../../core/ui';
+
+/**
+ * The Prayer Times Module's sizes in grid units (ADR 0015): its head, one row of five times and the basis line fit
+ * two rows, the size the Approved page draws it at.
+ */
+export const PRAYER_SIZES: { minSize: ModuleSize; defaultSize: ModuleSize } = {
+  minSize: { span: 1, rows: 2 },
+  defaultSize: { span: 2, rows: 2 },
+};
 
 /** The day's times in order; Sunrise is not a prayer, but the day's list and the month's columns show it. */
 export type Prayer = 'fajr' | 'sunrise' | 'dhuhr' | 'asr' | 'maghrib' | 'isha';

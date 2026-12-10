@@ -53,6 +53,15 @@ describe('arrange', () => {
     expect(hidden).toEqual([]);
   });
 
+  it('places Prayer Times at 2 columns by 2 rows on the default Layout, the size its design is drawn at', () => {
+    const { shown } = arrange([], all);
+    expect(shown.find((m) => m.module === 'prayer_times')).toEqual({
+      module: 'prayer_times',
+      span: 2,
+      rows: 2,
+    });
+  });
+
   it('follows the stored order and sizes, and puts an enabled Module with no entry last', () => {
     const { shown } = arrange(
       [item('weather', 4, 2), item('notes', 1, 5)],
