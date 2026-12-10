@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.ts';
 import { createStack } from './support/stack.ts';
 import type { Stack } from './support/stack.ts';
@@ -195,6 +195,59 @@ describe('POST /v1/changes re-sent', () => {
     await patch(u, { display_name: 'A' }, 1);
     const res = await patch(u, { display_name: 'A' }, 1);
     expect(res.status).toBe(409);
+  });
+
+  // ADR 0010: the row lock comes before the applied-change lookup, so a re-send that arrives while its
+  // original is still inside its transaction waits for it and finds it applied. Looked up first, the re-send
+  // finds nothing, then reads the original's new version as a Sync Conflict.
+  it('answers a re-send racing its original as applied, with the original version', async () => {
+    const u = await newUser();
+    // Hold the row lock, so the original and then the re-send queue on it in the order they were sent.
+    const holder = await s.pool.connect();
+    try {
+      await holder.query('begin');
+      await holder.query('select 1 from preferences where id = $1 for update', [
+        u.sub,
+      ]);
+      const pid = (await holder.query('select pg_backend_pid() as pid')).rows[0]
+        .pid as number;
+      // The backends queued behind this one, directly or behind another waiter.
+      const waiting = async () =>
+        Number(
+          (
+            await s.pool.query(
+              `with recursive w(pid) as (
+                 select pid from pg_stat_activity where $1 = any(pg_blocking_pids(pid))
+                 union
+                 select a.pid from pg_stat_activity a join w on w.pid = any(pg_blocking_pids(a.pid)))
+               select count(*) as n from w`,
+              [pid],
+            )
+          ).rows[0].n,
+        );
+
+      const original = patch(u, { display_name: 'A' }, 1, {
+        changeId: 'db-1:9',
+      });
+      await vi.waitFor(async () => expect(await waiting()).toBe(1));
+      const resend = patch(u, { display_name: 'A' }, 1, {
+        changeId: 'db-1:9',
+      });
+      await vi.waitFor(async () => expect(await waiting()).toBe(2));
+      await holder.query('rollback');
+
+      expect(await (await original).json()).toEqual({
+        outcome: 'applied',
+        version: 2,
+      });
+      const again = await resend;
+      expect(again.status).toBe(200);
+      expect(await again.json()).toEqual({ outcome: 'applied', version: 2 });
+      expect((await prefs(u.sub)).version).toBe(2);
+    } finally {
+      await holder.query('rollback').catch(() => {});
+      holder.release();
+    }
   });
 });
 
