@@ -10,7 +10,8 @@
 #   stdout: one JSON object, {"verdict","base","lane","gates":{<name>:<status>}}
 #   stderr: a failing gate's last 40 log lines, the last 40 lines of
 #           check.sh's own stderr unless check.sh answered a clean pass, and
-#           one line per missing prerequisite naming the command that fixes it
+#           one line per missing prerequisite naming it and the command that
+#           fixes it
 #   exit:   0 every gate passed · 1 a gate failed · 2 tooling, a missing
 #           prerequisite among it: stdout is then {"error"} naming the first
 #   gate status: pass | fail | deferred-to-ci | unavailable
@@ -45,14 +46,18 @@ git rev-parse --verify -q "$base^{commit}" >/dev/null \
   || { jq -cn --arg b "$base" '{error: "base \($b) is not a commit; fetch it or pass --base <ref>"}'; exit 2; }
 lane=full; [ -z "$small" ] || lane=small
 
+log=$(mktemp) err=$(mktemp) deps_log=$(mktemp); trap 'rm -f "$log" "$err" "$deps_log"' EXIT
+
 # --- prerequisites -------------------------------------------------------------
-# Checked before any gate, so a machine missing one learns which and how to fix
-# it instead of reading a test gate's log tail. Each missing one prints a line
-# naming its fix; the first is the {"error"}. Nothing here installs or starts.
+# Checked before any gate is written, so a machine missing one learns which and
+# how to fix it instead of reading a test gate's log tail. Each missing one
+# prints a line naming its fix; the first is the {"error"}. Nothing here
+# installs a tool or starts a service.
 first=""
-need() {   # need <what is missing> <the command that fixes it>
-  echo "prerequisite missing: $1: run $2" >&2
-  [ -n "$first" ] || first="$1: run $2"
+need() {   # need <what is missing> [<the command that fixes it>]
+  local line="$1${2:+: run $2}"
+  echo "prerequisite missing: $line" >&2
+  [ -n "$first" ] || first=$line
 }
 prereq_exit() {
   [ -z "$first" ] || { jq -cn --arg e "prerequisite missing: $first" '{error: $e}'; exit 2; }
@@ -60,30 +65,72 @@ prereq_exit() {
 pnpm_pin=$(jq -r '.packageManager // "" | select(startswith("pnpm@")) | ltrimstr("pnpm@") | sub("\\+.*"; "")' package.json)
 [ -z "$pnpm_pin" ] || [ "$(pnpm --version 2>/dev/null)" = "$pnpm_pin" ] \
   || need "pnpm $pnpm_pin, the root package.json's packageManager" "npm install -g pnpm@$pnpm_pin"
-# The tool rows of the cloud setup are the one place their pins, done tests and
-# install commands live; its configuration block only assigns STEPS.
-STEPS=""
+# The cloud setup's rows are the one place these tools' pins, done tests and
+# install commands live; its configuration block only assigns STEPS. A row
+# missing from it is an error, not a pass.
+STEPS="" seen=" " db_probe=""
 eval "$(sed -n '/^# >>> setup-harness configuration/,/^# <<< setup-harness configuration/p' .claude/hooks/cloud-setup.sh)"
-db_probe=""
 while IFS='|' read -r name done_test cmd; do
   case $name in
     actionlint | gitleaks | zizmor)
+      seen="$seen$name "
       bash -c "$done_test" >/dev/null 2>&1 </dev/null || need "$name at the version .claude/hooks/cloud-setup.sh pins" "$cmd" ;;
-    postgres) db_probe=$done_test ;;
+    postgres) seen="$seen$name " db_probe=$done_test ;;
   esac
 done <<EOF
 $STEPS
 EOF
+for name in actionlint gitleaks zizmor postgres; do
+  case $seen in *" $name "*) ;; *)
+    jq -cn --arg n "$name" '{error: ".claude/hooks/cloud-setup.sh has no \($n) row for the local gate to check"}'; exit 2 ;;
+  esac
+done
 # The small lane runs no backend test, so it needs no database. Locally the
 # database is Supabase's, started by the root package.json's db:start script,
 # not the cloud setup's container.
-if [ "$lane" = full ] && [ -n "$db_probe" ] && ! bash -c "$db_probe" >/dev/null 2>&1 </dev/null; then
+if [ "$lane" = full ] && ! bash -c "$db_probe" >/dev/null 2>&1 </dev/null; then
   need "the local Supabase Postgres on 127.0.0.1:54322" "pnpm db:start"
 fi
 prereq_exit
 
+# Every lane installs: a fresh worktree has no dependencies yet. It runs here,
+# its gate written in the gates below, because the migrations check reads the
+# database through the backend's own pg; psql and the supabase CLI are not on
+# PATH. A database with no supabase_migrations table is not Supabase's (the
+# cloud setup's container), where nothing applies migrations and the backend
+# tests build their own.
+scripts/check.sh deps >"$deps_log" 2>&1; deps_rc=$?
+if [ "$lane" = full ] && [ "$deps_rc" -eq 0 ]; then
+  if pending=$(cd apps/backend && node -e '
+    (async () => {
+      const { readdirSync } = require("node:fs");
+      const pg = require("pg");
+      const url = process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+      const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 5000 });
+      await client.connect();
+      try {
+        const { rows } = await client.query("select version from supabase_migrations.schema_migrations");
+        const applied = new Set(rows.map((r) => r.version));
+        // The version rule of scripts/migration-versions.mts, the file name up to its first underscore.
+        for (const f of readdirSync("../../supabase/migrations").filter((f) => f.endsWith(".sql")).sort()) {
+          const version = /^(\d+)_/.exec(f)?.[1];
+          if (version && !applied.has(version)) console.log(f);
+        }
+      } catch (e) {
+        if (e.code !== "42P01") throw e;
+      } finally {
+        await client.end();
+      }
+    })().catch((e) => { console.error(String(e.message).split("\n")[0]); process.exit(1); });
+  ' 2>"$log"); then
+    [ -z "$pending" ] || need "every migration applied to the local database ($(wc -l <<<"$pending" | tr -d ' ') not, first $(head -n 1 <<<"$pending"))" "pnpm exec supabase migration up"
+  else
+    need "the applied migrations of the local database, unreadable: $(tail -n 1 "$log")"
+  fi
+  prereq_exit
+fi
+
 gates='{}' checks='{}'
-log=$(mktemp) err=$(mktemp); trap 'rm -f "$log" "$err"' EXIT
 # A gate written twice keeps the worse status, so no later write can mask a failure.
 # shellcheck disable=SC2016 # jq's own $a and $b
 worse='def worse($a; $b): [$a // "pass", $b] | max_by({"pass": 0, "deferred-to-ci": 1, "unavailable": 2, "fail": 3}[.]);'
@@ -93,40 +140,11 @@ mark() { put "$1" "$2"; }   # mark <name> deferred-to-ci|unavailable
 
 # --- gates ---------------------------------------------------------------------
 # secrets: required in every lane. Wired to the scanner setup-skills detected,
-# which the prerequisites above put on PATH.
+# which the prerequisites above found at its pin.
 run secrets gitleaks detect --no-banner --redact --log-opts="$base..HEAD"
 
-run deps  scripts/check.sh deps        # every lane: a fresh worktree has no dependencies yet
-# Every migration in the tree applied to the local database: read through the
-# backend's own pg, so only once deps has installed it. A database with no
-# supabase_migrations table is not Supabase's (the cloud setup's container),
-# where nothing applies migrations and the backend tests build their own.
-if [ "$lane" = full ] && [ "$(jq -r '.deps' <<<"$gates")" = pass ]; then
-  if pending=$(cd apps/backend && node -e '
-    const { readdirSync } = require("node:fs");
-    const pg = require("pg");
-    const url = process.env.TEST_DATABASE_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
-    const client = new pg.Client({ connectionString: url, connectionTimeoutMillis: 5000 });
-    (async () => {
-      await client.connect();
-      try {
-        const { rows } = await client.query("select version from supabase_migrations.schema_migrations");
-        const applied = new Set(rows.map((r) => r.version));
-        for (const f of readdirSync("../../supabase/migrations").filter((f) => f.endsWith(".sql")).sort())
-          if (!applied.has(f.split("_")[0])) console.log(f);
-      } catch (e) {
-        if (e.code !== "42P01") throw e;
-      } finally {
-        await client.end();
-      }
-    })().catch((e) => { console.error(e.message); process.exit(1); });
-  ' 2>"$log"); then
-    [ -z "$pending" ] || need "every migration applied to the local database ($(wc -l <<<"$pending" | tr -d ' ') not, first $(head -n 1 <<<"$pending"))" "pnpm exec supabase migration up"
-  else
-    need "the applied migrations of the local database ($(tail -n 1 "$log"))" "pnpm db:start"
-  fi
-  prereq_exit
-fi
+# deps: installed with the prerequisites above, written here in its place.
+if [ "$deps_rc" -eq 0 ]; then put deps pass; else put deps fail; tail -n 40 "$deps_log" >&2; fi
 if [ "$lane" = small ]; then
   # The one node, run directly: check.sh has no rung for it. A backend test
   # file runs under Vitest in its member; any other node is a changed document.
