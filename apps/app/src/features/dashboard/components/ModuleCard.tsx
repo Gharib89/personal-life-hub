@@ -125,7 +125,8 @@ export function ModuleCard({
   const Body = BODIES[module.module];
   const Head = HEADS[module.module];
   // A line that names the place waits for the Default Saved Location, which arrives after the first one is kept.
-  const about = definition.reads && !place ? undefined : ABOUT[module.module];
+  const about =
+    definition.reads && !place ? 'about.waitingPlace' : ABOUT[module.module];
   const title = t(definition.titleKey);
   // The steps that change something here: a menu item for any other is disabled, and a screen reader is not offered it.
   const steps = ARRANGE_STEPS.filter(
