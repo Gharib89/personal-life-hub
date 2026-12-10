@@ -146,6 +146,14 @@ All components read the tokens through `useTheme`.
   - A row with the segmented range (Today / Week / Month) at the start, and the ghost "Arrange" button and `highlight` "Add" button at the end.
   - In Arrange mode that row becomes an `accent` "Arrange mode" badge, the hint naming this platform's Layout, the ghost "Modules" and "Reset to default" buttons and a primary "Done". Below 768 px the badge and Done share the row, the hint sits under it, and Modules and Reset move below the Layout.
   - The greeting is "Good morning" before 12:00, "Good afternoon" before 17:00 and "Good evening" after, by the User's time zone, followed by the display name when there is one.
+- **Tasks screen:**
+  - From 1024 px a 260 px list (`control.tasks.navWidth`) sits beside the Tasks, which grow to 720 px (`control.tasks.listMaxWidth`), `space.xl` apart. The list holds "Views" (Today, Overdue, Completed, with `sun`, `alert` and `check`) and "Task Lists" (each with `tasks`), each group under a `caption` 600 `textMuted` label, then a ghost "New Task List". Each item is drawn as a SettingsLayout section, with the count of its open Tasks at its end in `caption` `textMuted` (Completed shows none) and a neutral "Default" badge on the Default Task List.
+  - Below 1024 px the header's title is a switcher: the selected view's or Task List's name in `title` and a `chevronDown`, opening the same list in a Sheet; choosing one closes it.
+  - Under the title a `caption` `textMuted` line: today's date and the open count in Today, "Task List · N open" in a Task List. A Task List's header ends in a `more` icon button whose Menu renames it (in a Dialog) or moves it earlier or later; New Task List asks for the name in the same Dialog.
+  - Quick add ("Add a Task", or "Add a Task to Work" in a Task List named Work), then the Tasks. Its Add is disabled until the screen knows the Default Task List.
+  - A Task row: the Checkbox, then the title in `body` over a meta line in `caption` `textMuted`, its items `space.sm` apart and 2 px between wrapped lines, each glyph 14 px (`control.tasks.metaIcon`). The meta line holds the due time alone when it is due today, else its short date (with the time after it), in `danger` with an `alert` glyph once overdue; a Recurring Task's `repeat` and frequency; the priority as a badge only when it is High (signal) or Low (neutral), so a Normal Task shows none; `check` and the Subtasks done; and, outside a Task List, `tasks` and its Task List's name. Rows have a hairline `border` between them; a completed Task's title is struck through in `textMuted`; the Task open in the editor sits on `accentSoft`.
+  - A Task List's completed Tasks stay folded under a ghost "Show N completed".
+  - Before the first sync the loading state shows in place of the Tasks; with none, the empty state ("No Tasks here", "Add one above."); a failed write shows an error Banner above them.
 - **Card (the Module frame):**
   - `surface`, a 1 px `border`, `radius.lg`, `space.md` padding and `space.sm` gaps.
   - A title row with the icon in `accent` and the title in `heading`, ending in the Module's head (such as the Tasks count and its All Tasks link) where it has one.
@@ -201,7 +209,7 @@ All components read the tokens through `useTheme`.
 - **Empty, loading and error states:**
   - Centred, with an icon (inbox, the platform spinner in `accent`, alert in `danger`), a `heading` and a muted line.
   - The error state has a secondary "Try again" button.
-  - A screen waiting for its first sync shows an `info` Banner above its content instead ("Waiting for the first sync..."), and each Module still waiting shows its own loading state.
+  - A screen waiting for its first sync shows an `info` Banner above its content instead ("Waiting for the first sync..."), and each Module still waiting shows its own loading state. The Tasks screen is the exception: its header and quick add stay, and the loading state takes the Tasks' place, as its Approved page draws it.
 - **Sheet:**
   - A 45 % black scrim, and a `surface` panel at most 560 px wide.
   - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.
