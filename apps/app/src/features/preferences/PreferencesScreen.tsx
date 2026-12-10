@@ -81,12 +81,10 @@ function Settings({
   const { shown } = form;
   const ai = prefs.ai_enabled === 1;
   const email = session?.user.email;
-  // Each part in the language's digits, so Arabic reads ١.٠.٠.
-  const version = (Constants.expoConfig?.version ?? '')
-    .split('.')
-    .filter(Boolean)
-    .map((part) => format.number(Number(part)))
-    .join('.');
+  // Each run of digits in the language's digits, so Arabic reads ١.٠.٠ and a tag such as -beta.1 keeps its letters.
+  const version = (Constants.expoConfig?.version ?? '').replace(/\d+/g, (n) =>
+    format.number(Number(n), { useGrouping: false }),
+  );
   const taskList = taskLists.find((l) => l.id === shown.defaultTaskList);
   const savesAsMade = t('preferences.savesAsMade');
 
