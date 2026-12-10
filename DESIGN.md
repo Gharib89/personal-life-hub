@@ -102,7 +102,7 @@ The dashboard content is a centred column at most 1200 px wide. The side padding
 - **Size:** body size + 3 (18 px).
 - **Colour:** an icon takes the colour of its text. Module icons use `accent`.
 - **Direction:** directional icons (chevrons and arrows) mirror in Arabic.
-- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `pinned` → `bookmark`, `locate` → `navigation`). Screens use the semantic names, never the glyphs.
+- **Semantic names:** the kit maps a semantic name to a glyph (`calendar`, `tasks` → `check-square`, `note` → `file-text`, `money` → `dollar-sign`, `cloud`, `sun`, `sunrise`, `sunset`, `chevron`, `chevronDown` → `chevron-down`, `arrow`, `back` → `chevron-left`, `close` → `x`, `home`, `grid`, `plus`, `search`, `bell`, `settings`, `alert` → `alert-triangle`, `inbox`, `check`, `move`, `resize` → `maximize-2`, `pin` → `map-pin`, `pinned` → `bookmark`, `locate` → `navigation`, `more` → `more-horizontal`, `repeat`). Screens use the semantic names, never the glyphs.
 
 ## Components
 
@@ -130,19 +130,20 @@ All components read the tokens through `useTheme`.
   - The sunshine-yellow `highlight` button.
   - On Home it opens a "Create" chooser: a Sheet below 768 px and an anchored Menu from 768 px. A row whose feature is not built is disabled, with a "Coming soon" badge.
   - On a feature tab Add creates that tab's own thing, and a tab shows no Add until its feature exists.
-  - Below 768 px Add floats at the bottom end above the tab bar, and Arrange shrinks to an icon.
+  - Below 768 px Add floats at the bottom end above the tab bar; Arrange keeps its label.
 - **Menu:** a popover anchored under its trigger and aligned to the trigger's end edge, on `surface` with a 1 px `border`, `radius.md` and card elevation. A transparent scrim behind it closes it.
 - **Preferences header:** a back arrow (a ghost icon button that mirrors in Arabic) and the title. There is no top bar: Preferences opens over the whole shell, and Back returns to the tab it came from.
 - **Greeting header:**
   - The date in `textMuted`, gregorian · hijri.
   - The greeting in `display` 400.
   - A row with the segmented range (Today / Week / Month) at the start, and the ghost "Arrange" button and `highlight` "Add" button at the end.
+  - In Arrange mode that row becomes an `accent` "Arrange mode" badge, the hint naming this platform's Layout, the ghost "Modules" and "Reset to default" buttons and a primary "Done". Below 768 px the badge and Done share the row, the hint sits under it, and Modules and Reset move below the Layout.
   - The greeting is "Good morning" before 12:00, "Good afternoon" before 17:00 and "Good evening" after, by the User's time zone, followed by the display name when there is one.
 - **Card (the Module frame):**
   - `surface`, a 1 px `border`, `radius.lg`, `space.md` padding and `space.sm` gaps.
   - A title row with the icon in `accent` and the title in `heading`.
   - It fills its grid cell.
-  - In Arrange mode the title row ends in a `move` drag handle, a `resize` handle sits at the card's end corner, and a resize drag previews the new size with a 2 px `accent` outline.
+  - In Arrange mode the body dims, the title row ends in a `more` icon button opening the Module's actions Menu (move, resize, hide, remove) and a `move` drag handle, a `resize` handle sits at the card's end corner, and a resize drag previews the new size with a 2 px `accent` outline.
   - The inverse tone, for the one feature card per page: on `inverse`, with its icon in `highlight` and its title in `onInverse`. Its children write in `onInverse`, with "now" values in `highlight`.
 - **Button:**
   - `radius.md`, `space.md` side padding, label in `body` 500, with an optional leading icon.

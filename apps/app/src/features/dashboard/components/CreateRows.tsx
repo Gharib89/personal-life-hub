@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import { Badge, Icon, useTheme } from '../../../core/ui';
-import type { Destination } from '../model';
+import type { Destination, DestinationKey } from '../model';
 import { MenuRow } from './MenuRow';
 
 /**
@@ -15,8 +15,8 @@ export function CreateRows({
 }: {
   destinations: Destination[];
   /** The destinations Add can create now. */
-  creatable: ReadonlySet<string>;
-  onCreate: (key: string) => void;
+  creatable: ReadonlySet<DestinationKey>;
+  onCreate: (key: DestinationKey) => void;
 }) {
   const { t } = useI18n();
   const { space } = useTheme();

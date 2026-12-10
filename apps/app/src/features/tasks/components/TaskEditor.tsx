@@ -19,6 +19,7 @@ import {
   isClockTime,
   ruleFor,
   ruleFreq,
+  FREQ_KEY,
   ruleInterval,
 } from '../model';
 import type { RuleFreq, TaskRecord } from '../model';
@@ -30,14 +31,6 @@ const PRIORITY_KEY: Record<(typeof PRIORITIES)[number], TranslationKey> = {
   normal: 'tasks.priorityNormal',
   high: 'tasks.priorityHigh',
 };
-export const FREQ_KEY: Record<RuleFreq, TranslationKey> = {
-  none: 'tasks.repeatNone',
-  daily: 'tasks.repeatDaily',
-  weekly: 'tasks.repeatWeekly',
-  monthly: 'tasks.repeatMonthly',
-  yearly: 'tasks.repeatYearly',
-};
-
 /**
  * The editor for one Task, in a sheet: its fields, the Task List it is in, and its Subtasks. Save writes the
  * fields and the move; a Subtask is written as soon as it is added or ticked. A screen keys it by the Task, so
@@ -52,11 +45,15 @@ export function TaskEditor({
   onClose,
 }: {
   tasks: Tasks;
-  /** The Task to edit; without it, the editor makes a new one from `create`. */
-  task?: TaskRecord;
-  create?: { listId?: string; dueDate: string };
   onClose: () => void;
-}) {
+} & (
+  | { /** The Task to edit. */ task: TaskRecord; create?: never }
+  | {
+      task?: never;
+      /** A new Task's starting Task List and due date. */
+      create: { listId?: string; dueDate: string };
+    }
+)) {
   const { t } = useI18n();
   const { space } = useTheme();
   const { height } = useWindowDimensions();
@@ -71,9 +68,9 @@ export function TaskEditor({
   const [interval, setInterval] = useState(
     String(ruleInterval(task?.recurrence ?? null)),
   );
-  const [listId, setListId] = useState(
-    task?.task_list_id ?? create?.listId ?? '',
-  );
+  // Unpicked, a new Task follows the Default Task List, which may arrive after the editor opens.
+  const [picked, setListId] = useState(task?.task_list_id);
+  const listId = picked ?? create?.listId ?? '';
   const [subtask, setSubtask] = useState('');
   const [error, setError] = useState<string>();
 

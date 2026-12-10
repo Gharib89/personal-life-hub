@@ -38,7 +38,7 @@ import {
   platformOf,
   visibleDestinations,
 } from './model';
-import type { LayoutAction, ModuleKey } from './model';
+import type { DestinationKey, LayoutAction, ModuleKey } from './model';
 
 /** The home screen: this platform's Layout of enabled Modules, with Arrange mode and the account's Modules. */
 export default function DashboardScreen() {
@@ -78,9 +78,9 @@ export default function DashboardScreen() {
       : 'arrange.platformMobile',
   );
   // Only Task has an editor so far; the other destinations stay Coming soon.
-  const creatable = new Set(['tasks']);
-  const create = (key: string) => {
-    if (key !== 'tasks') return;
+  const creatable = new Set<DestinationKey>(['tasks']);
+  const create = (key: DestinationKey) => {
+    if (!creatable.has(key)) return;
     setAdding(false);
     setCreatingTask(true);
   };
@@ -90,6 +90,37 @@ export default function DashboardScreen() {
       creatable={creatable}
       onCreate={create}
     />
+  );
+  // On a phone Reset and Modules move below the Layout, under the Modules it does not show.
+  const arrangeTools = (
+    <Row>
+      <Button
+        kind="ghost"
+        title={t('dashboard.modules')}
+        onPress={() => setChoosing(true)}
+        testID="modules"
+      />
+      <Button
+        kind="ghost"
+        title={t('arrange.reset')}
+        onPress={() => arrangeBy({ kind: 'reset' })}
+        testID="reset"
+      />
+    </Row>
+  );
+  const done = (
+    <Button
+      kind="primary"
+      icon="check"
+      title={t('dashboard.done')}
+      onPress={() => setArranging(false)}
+      testID="done"
+    />
+  );
+  const hint = (
+    <Text tone="textMuted" testID="arrange-hint" style={{ flexShrink: 1 }}>
+      {t(compact ? 'arrange.hintPhone' : 'arrange.hint', { platform })}
+    </Text>
   );
   const cell = {
     columns,
@@ -101,40 +132,30 @@ export default function DashboardScreen() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <Screen>
         <Greeting />
-        {arranging ? (
+        {arranging && compact ? (
+          <>
+            <Row>
+              <Badge
+                tone="accent"
+                label={t('arrange.mode')}
+                testID="arrange-mode"
+              />
+              <View style={{ flexGrow: 1 }} />
+              {done}
+            </Row>
+            {hint}
+          </>
+        ) : arranging ? (
           <Row>
             <Badge
               tone="accent"
               label={t('arrange.mode')}
               testID="arrange-mode"
             />
-            <Text
-              tone="textMuted"
-              testID="arrange-hint"
-              style={{ flexShrink: 1 }}
-            >
-              {t('arrange.hint', { platform })}
-            </Text>
+            {hint}
             <View style={{ flexGrow: 1 }} />
-            <Button
-              kind="ghost"
-              title={t('dashboard.modules')}
-              onPress={() => setChoosing(true)}
-              testID="modules"
-            />
-            <Button
-              kind="ghost"
-              title={t('arrange.reset')}
-              onPress={() => arrangeBy({ kind: 'reset' })}
-              testID="reset"
-            />
-            <Button
-              kind="primary"
-              icon="check"
-              title={t('dashboard.done')}
-              onPress={() => setArranging(false)}
-              testID="done"
-            />
+            {arrangeTools}
+            {done}
           </Row>
         ) : (
           <Row>
@@ -254,6 +275,7 @@ export default function DashboardScreen() {
             ))}
           </View>
         ) : null}
+        {arranging && compact ? arrangeTools : null}
         {/* Room to scroll the last Module clear of the floating Add. */}
         {compact ? (
           <View style={{ height: control.fab + 2 * space.lg }} />

@@ -1,19 +1,8 @@
 import { View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import { Badge, Checkbox, ListRow, useTheme } from '../../../core/ui';
+import { wallClock } from '../model';
 import type { SubtaskRecord, TaskRecord } from '../model';
-
-/** A Task's due time as the User's digits read it, or '' without one. It names no instant, so no zone applies. */
-export function wallClock(
-  dueTime: string | null,
-  format: ReturnType<typeof useI18n>['format'],
-): string {
-  const [hours, minutes] = (dueTime ?? '').split(':').map(Number);
-  const pad = (n: number) => format.number(n, { minimumIntegerDigits: 2 });
-  return dueTime && !Number.isNaN(hours) && !Number.isNaN(minutes)
-    ? `${pad(hours as number)}:${pad(minutes as number)}`
-    : '';
-}
 
 /**
  * One Task: a tick box that completes or reopens it, and a row that opens it in the editor. The row shows its
@@ -62,16 +51,7 @@ export function TaskRow({
                   label={t('tasks.repeats')}
                 />
               ) : null}
-              {task.priority === 'high' || task.priority === 'low' ? (
-                <Badge
-                  tone={task.priority === 'high' ? 'signal' : 'neutral'}
-                  label={t(
-                    task.priority === 'high'
-                      ? 'tasks.priorityHigh'
-                      : 'tasks.priorityLow',
-                  )}
-                />
-              ) : null}
+              <PriorityBadge priority={task.priority} />
               {subtasks.length > 0 ? (
                 <Badge
                   label={t('tasks.subtaskCount', {
@@ -85,5 +65,26 @@ export function TaskRow({
         />
       </View>
     </View>
+  );
+}
+
+/** A high or low priority's badge; a normal priority shows none. */
+export function PriorityBadge({
+  priority,
+  testID,
+}: {
+  priority: string | null;
+  testID?: string;
+}) {
+  const { t } = useI18n();
+  if (priority !== 'high' && priority !== 'low') return null;
+  return (
+    <Badge
+      testID={testID}
+      tone={priority === 'high' ? 'signal' : 'neutral'}
+      label={t(
+        priority === 'high' ? 'tasks.priorityHigh' : 'tasks.priorityLow',
+      )}
+    />
   );
 }

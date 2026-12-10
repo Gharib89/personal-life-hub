@@ -74,6 +74,8 @@ export const ar: Record<TranslationKey, string> = {
   'arrange.menu': 'إجراءات {module}',
   'arrange.mode': 'وضع الترتيب',
   'arrange.hint': 'ترتيب {platform}. اسحب وحدة من مقبضها، أو استخدم قائمتها.',
+  'arrange.hintPhone':
+    'ترتيب {platform}. اسحب وحدة من مقبضها، أو استخدم قائمتها لنقلها أو تغيير حجمها أو إخفائها أو إزالتها.',
   'arrange.platformWeb': 'الويب',
   'arrange.platformMobile': 'الجوال',
   'about.calendar': 'أحداث اليوم من المركز وحساباتك المتصلة.',

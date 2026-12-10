@@ -76,6 +76,8 @@ export const en = {
   'arrange.mode': 'Arrange mode',
   'arrange.hint':
     '{platform} Layout. Drag a Module by its handle, or use its menu.',
+  'arrange.hintPhone':
+    '{platform} Layout. Drag a Module by its handle, or use its menu to move, resize, hide or remove it.',
   'arrange.platformWeb': 'Web',
   'arrange.platformMobile': 'Mobile',
   'about.calendar': "Today's Events from the hub and your Connected Accounts.",

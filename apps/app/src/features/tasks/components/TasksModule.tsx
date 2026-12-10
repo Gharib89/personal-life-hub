@@ -3,8 +3,6 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useI18n } from '../../../core/i18n';
 import {
-  Badge,
-  Banner,
   Button,
   Checkbox,
   EmptyState,
@@ -14,12 +12,13 @@ import {
   message,
   useGridColumns,
   useTheme,
+  useToast,
 } from '../../../core/ui';
 import { useTasks } from '../hooks/useTasks';
-import { ruleFreq } from '../model';
+import { FREQ_KEY, ruleFreq, wallClock } from '../model';
 import type { TaskRecord } from '../model';
-import { FREQ_KEY, TaskEditor } from './TaskEditor';
-import { wallClock } from './TaskRow';
+import { TaskEditor } from './TaskEditor';
+import { PriorityBadge } from './TaskRow';
 
 /**
  * The Tasks Module's head, beside its title: how many Tasks are due today and a link to the Tasks screen. On a
@@ -51,7 +50,7 @@ export function TasksModuleHead() {
 /**
  * The Tasks Module's body: today's open Tasks, each with a tick box that completes it and a row that opens the
  * Task editor, or an empty state with a way to add one. It waits for the first sync while no Task List has
- * arrived. A failed write shows nothing here: the Tasks screen reports its own.
+ * arrived. A failed complete shows in a Toast.
  */
 export function TasksModule() {
   const tasks = useTasks();
@@ -59,7 +58,7 @@ export function TasksModule() {
   const { space } = useTheme();
   const [editing, setEditing] = useState<string>();
   const [creating, setCreating] = useState(false);
-  const [failed, setFailed] = useState<string>();
+  const toast = useToast();
   const editedTask = tasks.tasks.find((x) => x.id === editing);
 
   if (tasks.lists.length === 0)
@@ -88,19 +87,16 @@ export function TasksModule() {
             task={task}
             subtasks={tasks.subtasksFor(task.id)}
             onToggle={() =>
-              tasks
-                .completeTask(task.id)
-                .catch((err: unknown) => setFailed(message(err)))
+              tasks.completeTask(task.id).catch((err: unknown) =>
+                toast.show({
+                  message: t('tasks.writeFailed', { reason: message(err) }),
+                }),
+              )
             }
             onOpen={() => setEditing(task.id)}
           />
         ))
       )}
-      {failed ? (
-        <Banner tone="error" testID="tasks-module-failed">
-          {t('tasks.writeFailed', { reason: failed })}
-        </Banner>
-      ) : null}
       {editedTask ? (
         <TaskEditor
           key={editedTask.id}
@@ -184,17 +180,10 @@ function ModuleTaskRow({
         <Text numberOfLines={1}>{title}</Text>
         {meta}
       </Pressable>
-      {task.priority === 'high' || task.priority === 'low' ? (
-        <Badge
-          testID={`task-priority-${title}`}
-          tone={task.priority === 'high' ? 'signal' : 'neutral'}
-          label={t(
-            task.priority === 'high'
-              ? 'tasks.priorityHigh'
-              : 'tasks.priorityLow',
-          )}
-        />
-      ) : null}
+      <PriorityBadge
+        priority={task.priority}
+        testID={`task-priority-${title}`}
+      />
     </View>
   );
 }

@@ -274,15 +274,19 @@ describe('DashboardScreen', () => {
     expect(inDocument('modules')).toBeNull();
   });
 
-  it('swaps the toolbar for the Arrange mode one: a badge and hint at the start, Reset and Done at the end', async () => {
+  it('swaps the toolbar on a phone for a badge and Done, the full hint under them and Reset below the Layout', async () => {
     expect(inDocument('reset')).toBeNull();
     expect(inDocument('arrange-mode')).toBeNull();
     await press('arrange');
     expect(inDocument('arrange-mode')?.textContent).toBe('Arrange mode');
     expect(inDocument('arrange-hint')?.textContent).toBe(
-      'Web Layout. Drag a Module by its handle, or use its menu.',
+      'Web Layout. Drag a Module by its handle, or use its menu to move, resize, hide or remove it.',
     );
     expect(inDocument('reset')?.textContent).toContain('Reset to default');
+    expect(
+      inDocument('layout')!.compareDocumentPosition(inDocument('reset')!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(inDocument('done')?.textContent).toContain('Done');
     expect(inDocument('range')).toBeNull();
     expect(inDocument('arrange')).toBeNull();

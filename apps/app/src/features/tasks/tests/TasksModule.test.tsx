@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '../../../core/i18n/I18nProvider';
 import { useDatabase } from '../../../core/sync';
 import { SyncProvider } from '../../../core/sync/SyncProvider';
+import { ToastProvider } from '../../../core/ui';
 import { TasksModule, TasksModuleHead } from '../index';
 import { render } from '../../../../test-support/render';
 
@@ -23,9 +24,11 @@ const mount = () =>
   render(
     <SyncProvider>
       <I18nProvider>
-        <Probe />
-        <TasksModuleHead />
-        <TasksModule />
+        <ToastProvider>
+          <Probe />
+          <TasksModuleHead />
+          <TasksModule />
+        </ToastProvider>
       </I18nProvider>
     </SyncProvider>,
   );

@@ -118,7 +118,8 @@ export function ModuleCard({
   const definition = moduleDefinition(module.module);
   const Body = BODIES[module.module];
   const Head = HEADS[module.module];
-  const about = ABOUT[module.module];
+  // A line that names the place waits for the Default Saved Location, which arrives after the first one is kept.
+  const about = definition.reads && !place ? undefined : ABOUT[module.module];
   const title = t(definition.titleKey);
   const steps = ARRANGE_STEPS.filter(
     (s) => !(first && s === 'moveEarlier') && !(last && s === 'moveLater'),
@@ -257,10 +258,7 @@ export function ModuleCard({
                 testID={`${id}-${module.module}`}
                 label={t(`arrange.${step}`)}
                 danger={danger}
-                disabled={
-                  (first && step === 'moveEarlier') ||
-                  (last && step === 'moveLater')
-                }
+                disabled={!steps.includes(step)}
                 onPress={() => {
                   setMenuOpen(false);
                   act(arrangeStep(step, module, columns));
