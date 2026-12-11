@@ -67,17 +67,24 @@ export function NoteEditor({
     latestBody.current = next;
     setBodyState(next);
   };
+  const [selection, setSelection] = useState<Selection>({ start: 0, end: 0 });
   // The row can reach the editor after it opened with an older body, as when a tick was saved just before a
   // reopen and the reactive read has not delivered it yet. A newer row body replaces the draft only while the
-  // draft is still the body last seen in the row, so an unsaved edit is never overwritten.
+  // draft is still the body last seen in the row, so an unsaved edit is never overwritten. The selection is
+  // clamped to the new body: a controlled selection past the text's end crashes Android's text field.
   const rowBody = note?.body ?? '';
   const seenBody = useRef(rowBody);
   useEffect(() => {
     if (rowBody === seenBody.current) return;
-    if (latestBody.current === seenBody.current) setBody(rowBody);
+    if (latestBody.current === seenBody.current) {
+      setBody(rowBody);
+      setSelection((s) => ({
+        start: Math.min(s.start, rowBody.length),
+        end: Math.min(s.end, rowBody.length),
+      }));
+    }
     seenBody.current = rowBody;
   }, [rowBody]);
-  const [selection, setSelection] = useState<Selection>({ start: 0, end: 0 });
   const [folderId, setFolderId] = useState(note?.folder_id ?? '');
   const [tags, setTags] = useState(note ? noteTags(note).join(', ') : '');
   const [pinned, setPinned] = useState(Boolean(note?.pinned));

@@ -359,6 +359,36 @@ describe('NotesScreen', () => {
     );
   });
 
+  it('keeps the Edit-mode selection within a shorter body the Note row brings', async () => {
+    await seed('a', 'Koshari', 'Plan for the week', {
+      at: '2026-12-01T00:00:00Z',
+    });
+    await eventually(() => expect(byTestId('note-row-Koshari')).not.toBeNull());
+    await press('note-row-Koshari');
+    await press('note-mode-edit');
+    await eventually(() => expect(byTestId('note-body')).not.toBeNull());
+    const field = byTestId('note-body') as HTMLTextAreaElement;
+    // Select the whole body; React reports a selection through document's selectionchange.
+    await act(async () => {
+      field.focus();
+      field.setSelectionRange(0, 17);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    // Another device's shorter body reaches the row while the draft is still the saved one.
+    await db.execute("UPDATE notes SET body = 'Plan'");
+    await eventually(() => expect(field.value).toBe('Plan'));
+    // The row arrived outside act, and react-native-web hands a button its new onPress in a passive effect:
+    // flush it, or the press runs the handler of the render before.
+    await act(async () => {});
+    const selected = vi.spyOn(field, 'setSelectionRange');
+
+    await press('note-format-bold');
+
+    expect(field.value).toBe('**Plan**');
+    // The field is handed the selection bold leaves: the word inside its marks, not a range past the body's end.
+    expect(selected).toHaveBeenLastCalledWith(2, 6);
+  });
+
   it('shows an image line as an Attachment image, which is loading or failed without a backend', async () => {
     await seed('a', 'Board', 'Look\n![](attachment:att1)\n', {
       at: '2026-12-01T00:00:00Z',
