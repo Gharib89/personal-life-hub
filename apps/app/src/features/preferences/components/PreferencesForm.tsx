@@ -10,6 +10,7 @@ import {
   Switch,
   Text,
 } from '../../../core/ui';
+import { useCurrencyOption } from '../../rates';
 import { toDraft } from '../model';
 import type { Draft, PreferencesRecord, TaskListOption } from '../model';
 
@@ -20,10 +21,12 @@ const ADJUSTMENTS = [-2, -1, 0, 1, 2];
 export function PreferencesForm({
   prefs,
   taskLists,
+  currencies,
   save,
 }: {
   prefs: PreferencesRecord;
   taskLists: TaskListOption[];
+  currencies: string[];
   save: (edits: Partial<Draft>) => Promise<void>;
 }) {
   const { t, format, language: inEffect } = useI18n();
@@ -36,6 +39,13 @@ export function PreferencesForm({
   const shown = { ...toDraft(prefs), language: inEffect, ...draft };
   const edit = (patch: Partial<Draft>) =>
     setDraft((current) => ({ ...current, ...patch }));
+  // The Base currency is one the rate table lists, so Rates can convert into it; a saved one the table no
+  // longer lists, or one saved before the first snapshot synced, stays offered so the field still shows it.
+  const currencyOption = useCurrencyOption();
+  const baseCurrencies =
+    shown.currency && !currencies.includes(shown.currency)
+      ? [...currencies, shown.currency].sort()
+      : currencies;
 
   // A failed save keeps the draft, so pressing Save again retries the same edits.
   const [error, setError] = useState<string | null>(null);
@@ -109,11 +119,13 @@ export function PreferencesForm({
         ]}
         onChange={(v) => edit({ unit: v })}
       />
-      <Field
+      <Select
+        testID="base-currency"
         label={t('preferences.currency')}
+        search={{ label: t('rates.search'), close: t('rates.close') }}
         value={shown.currency}
-        onChangeText={(v) => edit({ currency: v })}
-        autoCapitalize="characters"
+        options={baseCurrencies.map(currencyOption)}
+        onChange={(v) => edit({ currency: v })}
       />
       <Select
         testID="default-task-list"

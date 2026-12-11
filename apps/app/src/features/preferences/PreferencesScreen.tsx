@@ -19,7 +19,7 @@ import { Today } from './components/Today';
 import { usePreferences } from './hooks/usePreferences';
 
 export default function PreferencesScreen() {
-  const { prefs, taskLists, save, setAi } = usePreferences();
+  const { prefs, taskLists, currencies, save, setAi } = usePreferences();
   const { defaultLocation } = useSavedLocations();
   const { space } = useTheme();
   const { t } = useI18n();
@@ -49,6 +49,7 @@ export default function PreferencesScreen() {
             key={prefs.id}
             prefs={prefs}
             taskLists={taskLists}
+            currencies={currencies}
             save={save}
           />
           {/* The Default Location is a Preference, kept with the Saved Locations it is one of. */}

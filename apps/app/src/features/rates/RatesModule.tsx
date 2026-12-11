@@ -13,6 +13,7 @@ import {
   Text,
   useTheme,
 } from '../../core/ui';
+import { useCurrencyOption } from './hooks/useCurrencies';
 import { useRates } from './hooks/useRates';
 import { convert, history, parseAmount, watchlistView } from './model';
 
@@ -39,6 +40,9 @@ export function RatesModule() {
   const [from, setFrom] = useState<string | null>(null);
   const [into, setInto] = useState<string | null>(null);
   const [historyOf, setHistoryOf] = useState<string | null>(null);
+  // Each currency is named as Preferences names the base currency; the closed field keeps the code, which fits
+  // beside the amount.
+  const option = useCurrencyOption();
 
   const list = watchlistView(snapshots, base, watchlist, now);
   if (!list)
@@ -71,17 +75,7 @@ export function RatesModule() {
     value === null
       ? t('rates.notListed')
       : t('rates.value', { value: number(value), base });
-  // Each currency is named as Preferences names the base currency (DESIGN: "US dollar (USD)"), so a search
-  // finds it by name or code; the closed field keeps the code, which fits beside the amount.
-  const options = (codes: string[]) =>
-    codes.map((code) => {
-      const name = format.currency(code);
-      return {
-        value: code,
-        label: name === code ? code : t('rates.currencyOption', { name, code }),
-        short: code,
-      };
-    });
+  const options = (codes: string[]) => codes.map(option);
 
   const shown = list.rows.map((r) => r.code);
   const others = currencies.filter((c) => c !== base);
