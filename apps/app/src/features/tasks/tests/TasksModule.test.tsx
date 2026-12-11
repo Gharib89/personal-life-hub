@@ -115,14 +115,15 @@ describe('TasksModule', () => {
     await task('t4', 'Finished', '2026-12-07', 'completed_at', [
       '2026-12-07T08:00:00Z',
     ]);
-    // The rows arrive with the watch query, which can draw one before the other.
+    // The rows arrive with the watch query, which can draw one before the other. The head runs its own
+    // query, so its count can land after the body's rows.
     await eventually(() => {
       expect(byTestId('task-row-Pay rent')).not.toBeNull();
       expect(byTestId('task-row-Call Sara')).not.toBeNull();
+      expect(byTestId('tasks-due-count')?.textContent).toBe('2 due today');
     });
     expect(byTestId('task-row-Tomorrow thing')).toBeNull();
     expect(byTestId('task-row-Finished')).toBeNull();
-    expect(byTestId('tasks-due-count')?.textContent).toBe('2 due today');
   });
 
   it('shows the time, the repeat, the Subtasks done and a priority badge on a Task row', async () => {
@@ -199,9 +200,11 @@ describe('TasksModule', () => {
   });
 
   it('shows an empty state when nothing is due, and Add a Task creates one due today in the Default Task List', async () => {
-    await eventually(() => expect(byTestId('tasks-empty')).not.toBeNull());
+    await eventually(() => {
+      expect(byTestId('tasks-empty')).not.toBeNull();
+      expect(byTestId('tasks-due-count')?.textContent).toBe('0 due today');
+    });
     expect(byTestId('tasks-empty')?.textContent).toContain('Nothing due today');
-    expect(byTestId('tasks-due-count')?.textContent).toBe('0 due today');
 
     await press('tasks-empty-add');
     expect(byTestId('task-editor-due-date')).not.toBeNull();
