@@ -7,7 +7,8 @@ import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { Text } from './Text';
 
-export type BadgeTone = 'neutral' | 'accent' | 'signal' | 'success';
+export type BadgeTone =
+  'neutral' | 'accent' | 'signal' | 'success' | 'highlight';
 
 // Each tone's fill and ink (its text colour), as palette keys.
 const BADGES: Record<BadgeTone, { fill: keyof Palette; ink: keyof Palette }> = {
@@ -15,6 +16,8 @@ const BADGES: Record<BadgeTone, { fill: keyof Palette; ink: keyof Palette }> = {
   accent: { fill: 'accentSoft', ink: 'onAccentSoft' },
   signal: { fill: 'surfaceAlt', ink: 'signal' },
   success: { fill: 'surfaceAlt', ink: 'success' },
+  // The current or chosen one among its kind: `highlight` is a fill on light surfaces, never text (DESIGN.md).
+  highlight: { fill: 'highlight', ink: 'onHighlight' },
 };
 
 export function Badge({
