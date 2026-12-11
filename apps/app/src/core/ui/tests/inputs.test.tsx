@@ -491,4 +491,19 @@ describe('QuickAdd', () => {
     await click(byTestId('q-add'));
     expect(onAdd).not.toHaveBeenCalled();
   });
+
+  it('disabled, adds nothing and keeps the typed text for when it opens', async () => {
+    const onAdd = vi.fn();
+    await render(
+      <QuickAdd label="Add a Task" onAdd={onAdd} testID="q" disabled />,
+    );
+    const input = byTestId('q') as HTMLInputElement;
+    act(() => input.focus());
+    await typeInto(input, 'Buy milk');
+    await press('Enter');
+    await click(byTestId('q-add'));
+    expect(onAdd).not.toHaveBeenCalled();
+    expect(input.value).toBe('Buy milk');
+    expect(byTestId('q-add').getAttribute('aria-disabled')).toBe('true');
+  });
 });

@@ -32,10 +32,35 @@ vi.mock('../../../core/auth', async (importOriginal) => {
     },
   };
 });
-vi.mock('../../../core/sync', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('../../../core/sync')>()),
-  settleUploads: async () => {},
+// A test can hold the reactive reads at the rows they last gave, as when a write has not reached them yet;
+// releasing the hold re-renders them with the rows they hold back.
+const hold = vi.hoisted(() => ({
+  active: false,
+  listeners: new Set<() => void>(),
+  set(active: boolean) {
+    this.active = active;
+    for (const listener of this.listeners) listener();
+  },
 }));
+vi.mock('../../../core/sync', async (importOriginal) => {
+  const sync = await importOriginal<typeof import('../../../core/sync')>();
+  const { useRef, useSyncExternalStore } = await import('react');
+  const subscribe = (listener: () => void) => {
+    hold.listeners.add(listener);
+    return () => hold.listeners.delete(listener);
+  };
+  return {
+    ...sync,
+    settleUploads: async () => {},
+    useSyncedQuery: <Row,>(sql: string): Row[] => {
+      const rows = sync.useSyncedQuery<Row>(sql);
+      const held = useSyncExternalStore(subscribe, () => hold.active);
+      const last = useRef(rows);
+      if (!held) last.current = rows;
+      return last.current;
+    },
+  };
+});
 
 let db: ReturnType<typeof useDatabase>;
 let screen: Awaited<ReturnType<typeof render>>;
@@ -141,6 +166,7 @@ beforeEach(async () => {
 
 afterEach(async () => {
   await screen.unmount();
+  hold.set(false);
 });
 
 describe('NotesScreen', () => {
@@ -279,6 +305,88 @@ describe('NotesScreen', () => {
       expect((await notesOf())[0]?.body).toBe('Plan\n- [x] Buy lentils'),
     );
     expect((await notesOf())[0]?.title).toBe('Koshari');
+  });
+
+  it('shows the tick on a Note reopened before the reactive read has the saved body', async () => {
+    await seed('a', 'Koshari', 'Plan\n- [ ] Buy lentils', {
+      at: '2026-12-01T00:00:00Z',
+    });
+    await eventually(() => expect(byTestId('note-row-Koshari')).not.toBeNull());
+
+    await act(async () => hold.set(true));
+    await press('note-row-Koshari');
+    await eventually(() => expect(byTestId('note-check-1')).not.toBeNull());
+    await press('note-check-1');
+    await eventually(async () =>
+      expect((await notesOf())[0]?.body).toBe('Plan\n- [x] Buy lentils'),
+    );
+    await press('note-cancel');
+    await eventually(() => expect(byTestId('note-check-1')).toBeNull());
+    // Reopened from the row the read still holds, the editor starts from the body before the tick.
+    await press('note-row-Koshari');
+    await eventually(() => expect(byTestId('note-check-1')).not.toBeNull());
+    expect(byTestId('note-check-1')?.getAttribute('aria-checked')).toBe(
+      'false',
+    );
+
+    await act(async () => hold.set(false));
+
+    await eventually(() =>
+      expect(byTestId('note-check-1')?.getAttribute('aria-checked')).toBe(
+        'true',
+      ),
+    );
+  });
+
+  it('keeps an unsaved Edit-mode body when the Note row changes underneath it', async () => {
+    await seed('a', 'Koshari', 'Plan', { at: '2026-12-01T00:00:00Z' });
+    await eventually(() => expect(byTestId('note-row-Koshari')).not.toBeNull());
+
+    await press('note-row-Koshari');
+    await press('note-mode-edit');
+    await eventually(() => expect(byTestId('note-body')).not.toBeNull());
+    await typeInto('note-body', 'Plan, not saved');
+    // Another device's edit reaches the row while the draft is open.
+    await db.execute("UPDATE notes SET body = 'Plan from elsewhere'");
+    await eventually(() =>
+      expect(byTestId('note-row-Koshari')?.textContent).toContain(
+        'Plan from elsewhere',
+      ),
+    );
+
+    expect((byTestId('note-body') as HTMLTextAreaElement).value).toBe(
+      'Plan, not saved',
+    );
+  });
+
+  it('keeps the Edit-mode selection within a shorter body the Note row brings', async () => {
+    await seed('a', 'Koshari', 'Plan for the week', {
+      at: '2026-12-01T00:00:00Z',
+    });
+    await eventually(() => expect(byTestId('note-row-Koshari')).not.toBeNull());
+    await press('note-row-Koshari');
+    await press('note-mode-edit');
+    await eventually(() => expect(byTestId('note-body')).not.toBeNull());
+    const field = byTestId('note-body') as HTMLTextAreaElement;
+    // Select the whole body; React reports a selection through document's selectionchange.
+    await act(async () => {
+      field.focus();
+      field.setSelectionRange(0, 17);
+      document.dispatchEvent(new Event('selectionchange'));
+    });
+    // Another device's shorter body reaches the row while the draft is still the saved one.
+    await db.execute("UPDATE notes SET body = 'Plan'");
+    await eventually(() => expect(field.value).toBe('Plan'));
+    // The row arrived outside act, and react-native-web hands a button its new onPress in a passive effect:
+    // flush it, or the press runs the handler of the render before.
+    await act(async () => {});
+    const selected = vi.spyOn(field, 'setSelectionRange');
+
+    await press('note-format-bold');
+
+    expect(field.value).toBe('**Plan**');
+    // The field is handed the selection bold leaves: the word inside its marks, not a range past the body's end.
+    expect(selected).toHaveBeenLastCalledWith(2, 6);
   });
 
   it('shows an image line as an Attachment image, which is loading or failed without a backend', async () => {

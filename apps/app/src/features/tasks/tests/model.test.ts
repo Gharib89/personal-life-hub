@@ -71,6 +71,24 @@ describe('taskViews', () => {
     expect(views.open.map((x) => x.id)).toEqual(['soon', 'late', 'u']);
     expect(views.completed.map((x) => x.id)).toEqual(['c2', 'c1']);
   });
+
+  it('orders Tasks due the same day by due time, untimed last, then by title, whatever order they arrive in', () => {
+    const day = '2026-12-04';
+    const rows = [
+      task({ id: 'w', title: 'Water the plants', due_date: day }),
+      task({ id: 'l', title: 'Lunch', due_date: day, due_time: '13:00:00' }),
+      task({ id: 'b', title: 'Buy bread', due_date: day }),
+      task({ id: 'p', title: 'Pay', due_date: day, due_time: '09:30:00' }),
+    ];
+    for (const order of [rows, [...rows].reverse()]) {
+      expect(taskViews(order, day).today.map((x) => x.id)).toEqual([
+        'p',
+        'l',
+        'b',
+        'w',
+      ]);
+    }
+  });
 });
 
 describe('recurrence rule text', () => {

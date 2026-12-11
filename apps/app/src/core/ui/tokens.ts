@@ -192,6 +192,16 @@ export const control = {
     pageMaxWidth: 640,
     controlWidth: 280,
   },
+  /**
+   * The Tasks screen: its views and Task Lists beside the list from the four-column width, how wide the list grows,
+   * the glyph before a row's meta item, and the gap between stacked lines (a title and its caption, wrapped meta).
+   */
+  tasks: {
+    navWidth: 260,
+    listMaxWidth: 720,
+    metaIcon: 14,
+    lineGap: 2,
+  },
 };
 
 /** Timings, in milliseconds. */
