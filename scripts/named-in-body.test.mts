@@ -360,6 +360,23 @@ test('CLI: an added shellcheck disable fails unless the section names the script
   }
 });
 
+test('CLI: diff.noprefix in git config still finds the suppression', () => {
+  const dir = repo((d) =>
+    writeFileSync(
+      join(d, 'scripts/deploy.sh'),
+      "#!/usr/bin/env bash\nset -euo pipefail\n# shellcheck disable=SC2016\necho '$x'\n",
+    ),
+  );
+  try {
+    execFileSync('git', ['config', 'diff.noprefix', 'true'], { cwd: dir });
+    const red = run(dir, '- 🟢 Door: two-way.');
+    assert.equal(red.status, 1);
+    assert.match(red.stderr, /scripts\/deploy\.sh:3:/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('CLI: an added left-pad fails unless the section names it; a bump does not trigger', () => {
   const dir = repo((d) =>
     writeFileSync(

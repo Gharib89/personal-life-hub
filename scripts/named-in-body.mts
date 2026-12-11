@@ -163,7 +163,18 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     });
   let diff: string;
   try {
-    diff = git('diff', '--no-color', '--no-ext-diff', '-U0', ref, 'HEAD');
+    // The prefixes are forced: headerPath reads only `b/` paths, and
+    // diff.noprefix or diff.mnemonicPrefix in a user's config would change them.
+    diff = git(
+      'diff',
+      '--no-color',
+      '--no-ext-diff',
+      '--src-prefix=a/',
+      '--dst-prefix=b/',
+      '-U0',
+      ref,
+      'HEAD',
+    );
   } catch (e) {
     const why = (e as { stderr?: string }).stderr?.trim() || String(e);
     console.error(`named-in-body: cannot read ${ref} with git diff: ${why}`);
