@@ -131,10 +131,11 @@ async function open(
       ['u1', 'America/New_York', place?.id ?? null, language],
     );
   });
+  // The screen mounts before the rows change, so it can first show the previous Location: wait for this one.
   await eventually(() =>
-    expect(
-      byTestId(place ? 'prayer-basis' : 'set-location-prayer'),
-    ).not.toBeNull(),
+    place
+      ? expect(textOf('prayer-basis')).toContain(place.place)
+      : expect(byTestId('set-location-prayer')).not.toBeNull(),
   );
   // The language row arrives with the Preferences, after the first render.
   await eventually(() =>
