@@ -75,7 +75,8 @@ export function RatesModule() {
     value === null
       ? t('rates.notListed')
       : t('rates.value', { value: number(value), base });
-  const options = (codes: string[]) => codes.map(option);
+  const options = (codes: string[]) =>
+    codes.map((code) => ({ ...option(code), short: code }));
 
   const shown = list.rows.map((r) => r.code);
   const others = currencies.filter((c) => c !== base);

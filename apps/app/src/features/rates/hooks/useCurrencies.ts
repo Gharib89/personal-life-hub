@@ -13,7 +13,7 @@ export function useCurrencies(): string[] {
 
 /**
  * Turns a currency code into a Select option named as DESIGN's Base currency reads, "US dollar (USD)", so a
- * search finds it by name or code; `short`, the code, is what a closed narrow field shows.
+ * search finds it by name or code.
  */
 export function useCurrencyOption() {
   const { t, format } = useI18n();
@@ -22,7 +22,6 @@ export function useCurrencyOption() {
     return {
       value: code,
       label: name === code ? code : t('rates.currencyOption', { name, code }),
-      short: code,
     };
   };
 }

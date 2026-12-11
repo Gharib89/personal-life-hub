@@ -289,6 +289,12 @@ describe('PreferencesScreen Base currency', () => {
       ),
     );
     await act(async () => inDocument('base-currency-option-EGP')?.click());
+    // The field is full width, so it shows the name, as the Approved page draws it, not the bare code.
+    await eventually(() =>
+      expect(byTestId('base-currency')?.textContent).toContain(
+        'Egyptian pound (EGP)',
+      ),
+    );
     await pressSave();
 
     await eventually(async () =>
