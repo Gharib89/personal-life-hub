@@ -14,3 +14,4 @@ The pages show what a screen looks like; they hold no design values. `DESIGN.md`
 | Preferences       | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-preferences> | 2026-12-09 | Gharib89      |
 | Prayer Times      | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-prayer-uaq>  | 2026-12-10 | Gharib89      |
 | Rates             | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-rates>       | 2026-12-10 | Samaa-Mostafa |
+| Bin               | <https://claude.ai/artifact/2k8ahPbJqqGNuhDr3hjMfX#page-bin>         | 2026-12-10 | esraa-ghareeb |
