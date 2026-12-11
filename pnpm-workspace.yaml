@@ -12,3 +12,5 @@ minimumReleaseAgeExclude:
   - expo@58.1.1
   - '@expo/metro-runtime@58.0.18'
   - expo-router@58.0.34
+patchedDependencies:
+  react-native-web@0.21.4: patches/react-native-web@0.21.4.patch

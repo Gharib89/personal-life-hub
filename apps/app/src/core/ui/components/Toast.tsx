@@ -3,6 +3,8 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -132,6 +134,17 @@ const ToastContext = createContext<{
   show: (toast: ToastInput) => void;
 } | null>(null);
 
+// What a ToastLayer needs from the provider: the Toast showing, and a stack of the layers mounted, the last on top.
+type ToastStage = {
+  toast: (ToastInput & { id: number }) | null;
+  reduceMotion: boolean;
+  close: () => void;
+  top: string | undefined;
+  enter: (layer: string) => void;
+  leave: (layer: string) => void;
+};
+const StageContext = createContext<ToastStage | null>(null);
+
 /** Shows a Toast, replacing the one showing. Needs the `ToastProvider` the root layout mounts. */
 export function useToast() {
   const toasts = useContext(ToastContext);
@@ -139,10 +152,12 @@ export function useToast() {
   return toasts;
 }
 
-/** Floats each Toast at the top of the screen, over the content, for its length. The app mounts it once. */
+/**
+ * Floats each Toast at the top of the screen, over the content, for its length. The app mounts it once; a Modal
+ * covers it, so a Modal that shows Toasts puts a `ToastLayer` inside it.
+ */
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const { space } = useTheme();
-  const insets = useSafeAreaInsets();
+  const [layers, setLayers] = useState<string[]>([]);
   const [toast, setToast] = useState<(ToastInput & { id: number }) | null>(
     null,
   );
@@ -170,32 +185,82 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   );
   const close = useCallback(() => setToast(null), []);
   const value = useMemo(() => ({ show }), [show]);
+  const enter = useCallback(
+    (layer: string) => setLayers((all) => [...all, layer]),
+    [],
+  );
+  // The Toast showing when the topmost layer's Modal closes closes with it, rather than moving to the screen with its
+  // time restarted. The ref holds the committed top, so a cleanup reads the stack as it was drawn.
+  const top = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    top.current = layers.at(-1);
+  });
+  const leave = useCallback((layer: string) => {
+    if (top.current === layer) setToast(null);
+    setLayers((all) => all.filter((l) => l !== layer));
+  }, []);
+  const stage = useMemo(
+    () => ({ toast, reduceMotion, close, top: layers.at(-1), enter, leave }),
+    [toast, reduceMotion, close, layers, enter, leave],
+  );
 
   return (
     <ToastContext.Provider value={value}>
-      <View style={{ flex: 1 }}>
-        {children}
-        {toast ? (
-          <View
-            pointerEvents="box-none"
-            style={{
-              position: 'absolute',
-              top: insets.top + space.lg,
-              width: '100%',
-              paddingHorizontal: space.md,
-              alignItems: 'center',
-            }}
-          >
-            <TimedToast
-              key={toast.id}
-              toast={toast}
-              reduceMotion={reduceMotion}
-              onClose={close}
-            />
-          </View>
-        ) : null}
-      </View>
+      <StageContext.Provider value={stage}>
+        <View style={{ flex: 1 }}>
+          {children}
+          {layers.length === 0 ? <FloatingToast stage={stage} /> : null}
+        </View>
+      </StageContext.Provider>
     </ToastContext.Provider>
+  );
+}
+
+/**
+ * Draws the provider's Toast inside a Modal, over it: while one is mounted the Toast shows on the topmost layer
+ * instead of the screen, so one still shows at a time. Wrap the Modal's content in it.
+ */
+export function ToastLayer({ children }: { children: ReactNode }) {
+  const stage = useContext(StageContext);
+  if (!stage) throw new Error('ToastLayer needs a ToastProvider above it');
+  const id = useId();
+  const { enter, leave } = stage;
+  useEffect(() => {
+    enter(id);
+    return () => leave(id);
+  }, [id, enter, leave]);
+  return (
+    <View style={{ flex: 1 }}>
+      {children}
+      {stage.top === id ? <FloatingToast stage={stage} /> : null}
+    </View>
+  );
+}
+
+/** The Toast showing, if any, `space.lg` below the top of the screen and its safe area, centred. */
+function FloatingToast({ stage }: { stage: ToastStage }) {
+  const { space } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { toast, reduceMotion, close } = stage;
+  if (!toast) return null;
+  return (
+    <View
+      pointerEvents="box-none"
+      style={{
+        position: 'absolute',
+        top: insets.top + space.lg,
+        width: '100%',
+        paddingHorizontal: space.md,
+        alignItems: 'center',
+      }}
+    >
+      <TimedToast
+        key={toast.id}
+        toast={toast}
+        reduceMotion={reduceMotion}
+        onClose={close}
+      />
+    </View>
   );
 }
 

@@ -6,7 +6,7 @@ export const message = (err: unknown) =>
   err instanceof Error ? err.message : String(err);
 
 export { useTheme, fontFamily } from './lib/theme';
-export { useIsRTL } from './lib/direction';
+export { useDirProps, useIsRTL } from './lib/direction';
 export { useFocusRing } from './lib/focus';
 export type { Theme } from './lib/theme';
 export {
@@ -25,7 +25,7 @@ export type { IconName } from './components/Icon';
 export { Screen } from './components/Screen';
 export { Button } from './components/Button';
 export type { ButtonKind } from './components/Button';
-export { Field } from './components/Field';
+export { Field, Labelled } from './components/Field';
 export { Row } from './components/Row';
 export { Card } from './components/Card';
 export { ListRow } from './components/ListRow';
@@ -44,7 +44,7 @@ export { MenuDivider, MenuRow } from './components/MenuRow';
 export { Fab } from './components/Fab';
 export { Badge, Banner } from './components/Badges';
 export type { BadgeTone, BannerTone } from './components/Badges';
-export { Toast, ToastProvider, useToast } from './components/Toast';
+export { Toast, ToastLayer, ToastProvider, useToast } from './components/Toast';
 export type { ToastInput } from './components/Toast';
 export { SaveStatus } from './components/SaveStatus';
 export { ActionBar, Dialog } from './components/Dialog';

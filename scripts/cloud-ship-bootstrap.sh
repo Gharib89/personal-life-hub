@@ -7,7 +7,7 @@
 #   scripts/cloud-ship-bootstrap.sh [--local]
 #   --local installs on this machine, outside a cloud session: the cloud
 #   setup's own `--local` run and the scanner, not the Ship-only steps. The local
-#   gate names it when the scanner is missing.
+#   gate names the cloud setup's own install line for a missing scanner.
 #
 # exit: 0 done, or not a cloud session and no --local · non-zero a step failed,
 # which ship reads as `bootstrap-failed`
@@ -32,8 +32,7 @@ cd "$(git rev-parse --show-toplevel)"
 # names this scanner, since the harness cloud setup above installs it at its
 # pin and a second install would be a second definition.
 SCANNER=gitleaks
-# shellcheck disable=SC2016 # $HOME expands when the line is eval'd below
-SCANNER_INSTALL='if command -v go >/dev/null; then GOBIN="$HOME/.local/bin" go install github.com/zricethezav/gitleaks/v8@v8.30.1; else scripts/install-release.sh gitleaks 8.30.1; fi'
+SCANNER_INSTALL=':'
 # <<< setup-skills configuration
 
 # apt_install <package>...: sudo unless root; a fresh image may carry no
