@@ -27,6 +27,19 @@ export async function localWrite<T extends keyof Database>(
 }
 
 /**
+ * The one path for a local delete: removes the row, which uploads as a delete (PowerSync's DELETE) carrying the
+ * version it was made against as its base, like a write (ADR 0010). The backend refuses it for a table whose spec
+ * has not opted in to deletes.
+ */
+export async function localDelete(
+  db: AbstractPowerSyncDatabase,
+  table: keyof Database,
+  id: string,
+): Promise<void> {
+  await db.execute(`DELETE FROM ${table} WHERE id = ?`, [id]);
+}
+
+/**
  * A new row's id, a v4 uuid made by PowerSync's SQLite `uuid()`, so a create works offline on every
  * platform: Hermes has no `crypto.randomUUID`.
  */

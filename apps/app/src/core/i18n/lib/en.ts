@@ -212,6 +212,7 @@ export const en = {
   'tasks.taskList': 'Task List',
   'tasks.subtasks': 'Subtasks',
   'tasks.subtasksCount': 'Subtasks · {done}/{total}',
+  'tasks.removeSubtask': 'Remove {title}',
   'tasks.newSubtask': 'Add a Subtask',
   'tasks.save': 'Save',
   'tasks.cancel': 'Cancel',

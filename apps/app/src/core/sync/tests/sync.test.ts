@@ -4,7 +4,14 @@ import { join } from 'node:path';
 import { PowerSyncDatabase } from '@powersync/node';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { Change, ChangeOutcome } from '../../api';
-import { AppSchema, Connector, localCreate, localWrite, newId } from '../index';
+import {
+  AppSchema,
+  Connector,
+  localCreate,
+  localDelete,
+  localWrite,
+  newId,
+} from '../index';
 
 let db: PowerSyncDatabase;
 
@@ -111,6 +118,33 @@ describe('localCreate', () => {
     expect(edit?.crud.map((e) => [e.op, e.previousValues])).toEqual([
       ['PATCH', { version: 1 }],
     ]);
+  });
+});
+
+describe('localDelete', () => {
+  it('removes the row locally and uploads a delete against the version it was made on', async () => {
+    await db.execute(
+      "INSERT INTO subtasks (id, task_id, title, version) VALUES ('s1', 't1', 'Draft', 3)",
+    );
+    await (await db.getNextCrudTransaction())?.complete();
+    await localDelete(db, 'subtasks', 's1');
+    expect(await db.getAll('SELECT id FROM subtasks')).toEqual([]);
+
+    const received: Change[] = [];
+    await connectorFor(async (change) => {
+      received.push(change);
+      return { outcome: 'applied', version: 4 };
+    }).uploadData(db);
+    expect(received).toMatchObject([
+      {
+        table: 'subtasks',
+        op: 'DELETE',
+        id: 's1',
+        data: {},
+        baseVersion: 3,
+      },
+    ]);
+    expect(await db.getNextCrudTransaction()).toBeNull();
   });
 });
 
