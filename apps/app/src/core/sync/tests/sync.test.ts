@@ -17,12 +17,15 @@ async function downloaded(id: string, version: number) {
   await (await db.getNextCrudTransaction())?.complete();
 }
 
-// The write API's version rule (ADR 0010): a change applies only against the row's current version.
+// The write API's rules (ADR 0010): a change with no fields is rejected, and one applies only against
+// the row's current version.
 function backend(versions: Record<string, number>) {
   const received: Change[] = [];
   const rows: Record<string, Record<string, unknown>> = {};
   const sendChange = async (change: Change): Promise<ChangeOutcome> => {
     received.push(change);
+    if (Object.keys(change.data).length === 0)
+      return { outcome: 'rejected', reason: 'no_changes' };
     const current = versions[change.id];
     if (change.baseVersion !== current)
       return { outcome: 'sync_conflict', currentVersion: current };
@@ -65,6 +68,18 @@ describe('localWrite', () => {
     expect(tx?.crud.map((e) => [e.opData, e.previousValues])).toEqual([
       [{ time_zone: 'Asia/Tokyo', version: 2 }, { version: 1 }],
     ]);
+  });
+
+  it('writes nothing when no value changes: no version bump, nothing queued', async () => {
+    await downloaded('p1', 1);
+    await localWrite(db, 'preferences', 'p1', {
+      display_name: 'Ann',
+      time_zone: 'UTC',
+    });
+    expect(await db.get('SELECT version FROM preferences')).toEqual({
+      version: 1,
+    });
+    expect(await db.getNextCrudTransaction()).toBeNull();
   });
 });
 
@@ -135,6 +150,24 @@ describe('Connector', () => {
     });
     expect(server.versions.p1).toBe(3);
     expect(await db.getNextCrudTransaction()).toBeNull();
+  });
+
+  // #160: the Task editor saves every field, then moves the Task; an unchanged save must not leave the
+  // move a stale base.
+  it('applies a change made after a save that changed nothing', async () => {
+    await downloaded('p1', 1);
+    const server = backend({ p1: 1 });
+    const connector = connectorFor(server.sendChange);
+
+    await localWrite(db, 'preferences', 'p1', { display_name: 'Ann' });
+    await localWrite(db, 'preferences', 'p1', { time_zone: 'Asia/Tokyo' });
+    await connector.uploadData(db);
+    await connector.uploadData(db);
+
+    expect(server.received.map((c) => [c.baseVersion, c.data])).toEqual([
+      [1, { time_zone: 'Asia/Tokyo' }],
+    ]);
+    expect(server.versions.p1).toBe(2);
   });
 
   it('keeps the change queued when the outcome is transient', async () => {

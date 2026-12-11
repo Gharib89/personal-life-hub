@@ -9,7 +9,9 @@ type Columns<T extends keyof Database> = Partial<
  * The one path for a local write: updates the row and bumps its local version in the same statement.
  * The bump matches the one the backend makes on applying the change, so a second write queued before the
  * download lands is made against this one, not against the same base (ADR 0010). The connector drops the
- * bumped version on upload. An empty `values` writes nothing.
+ * bumped version on upload. An empty `values`, or one that changes no column, writes nothing: the bump
+ * alone would upload a change with no fields, which the backend rejects as `no_changes` without bumping
+ * its version, so every later change queued against the local one would be a Sync Conflict (#160).
  */
 export async function localWrite<T extends keyof Database>(
   db: AbstractPowerSyncDatabase,
@@ -20,9 +22,11 @@ export async function localWrite<T extends keyof Database>(
   const entries = Object.entries(values);
   if (entries.length === 0) return;
   const set = entries.map(([column]) => `${column} = ?`).join(', ');
+  const changed = entries.map(([column]) => `${column} IS NOT ?`).join(' OR ');
+  const bound = entries.map(([, value]) => value);
   await db.execute(
-    `UPDATE ${table} SET ${set}, version = version + 1 WHERE id = ?`,
-    [...entries.map(([, value]) => value), id],
+    `UPDATE ${table} SET ${set}, version = version + 1 WHERE id = ? AND (${changed})`,
+    [...bound, id, ...bound],
   );
 }
 
