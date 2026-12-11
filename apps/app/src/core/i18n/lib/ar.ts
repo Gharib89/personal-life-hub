@@ -202,6 +202,7 @@ export const ar: Record<TranslationKey, string> = {
   'tasks.taskList': 'قائمة المهام',
   'tasks.subtasks': 'المهام الفرعية',
   'tasks.subtasksCount': 'المهام الفرعية · {done}/{total}',
+  'tasks.removeSubtask': 'إزالة {title}',
   'tasks.newSubtask': 'أضف مهمة فرعية',
   'tasks.save': 'حفظ',
   'tasks.cancel': 'إلغاء',

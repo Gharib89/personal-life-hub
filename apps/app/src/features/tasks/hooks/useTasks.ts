@@ -57,6 +57,7 @@ export function useTasks() {
       repo.createSubtask(db, taskId, title, position),
     setSubtaskCompleted: (id: string, done: boolean) =>
       repo.setSubtaskCompleted(db, id, done),
+    deleteSubtask: (id: string) => repo.deleteSubtask(db, id),
   };
 }
 

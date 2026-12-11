@@ -300,6 +300,80 @@ describe('Subtasks', () => {
       ).res.json(),
     ).toEqual({ outcome: 'rejected', reason: 'invalid_task' });
   });
+
+  async function newSubtask(u: User) {
+    const { id: task } = await put(u, 'tasks', {
+      task_list_id: await newList(u),
+      title: 'Plan',
+    });
+    const { res, id } = await put(u, 'subtasks', { task_id: task, title: 'Y' });
+    expect(res.status).toBe(200);
+    return { task, id };
+  }
+
+  const remove = (u: User, table: string, id: string, baseVersion = 1) =>
+    send(u, { table, op: 'DELETE', id, data: {}, baseVersion });
+
+  it('removes the User’s own Subtask', async () => {
+    const u = await newUser();
+    const { id } = await newSubtask(u);
+    const res = await remove(u, 'subtasks', id);
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ outcome: 'applied', version: 2 });
+    expect(await row('subtasks', id)).toBeUndefined();
+  });
+
+  it('answers a removal sent again after it was applied as applied', async () => {
+    const u = await newUser();
+    const { id } = await newSubtask(u);
+    const change = {
+      table: 'subtasks',
+      op: 'DELETE',
+      id,
+      data: {},
+      baseVersion: 1,
+      changeId: `device:${randomUUID()}`,
+    };
+    expect((await send(u, change)).status).toBe(200);
+    expect(await (await send(u, change)).json()).toEqual({
+      outcome: 'applied',
+      version: 2,
+    });
+  });
+
+  it('refuses to remove another User’s Subtask', async () => {
+    const u = await newUser();
+    const stranger = await newUser();
+    const { id } = await newSubtask(stranger);
+    expect(await (await remove(u, 'subtasks', id)).json()).toEqual({
+      outcome: 'rejected',
+      reason: 'not_your_row',
+    });
+    expect(await row('subtasks', id)).toBeDefined();
+  });
+
+  it('answers a removal made against an older version as a Sync Conflict', async () => {
+    const u = await newUser();
+    const { id } = await newSubtask(u);
+    expect((await patch(u, 'subtasks', id, { completed: 1 })).status).toBe(200);
+    const res = await remove(u, 'subtasks', id, 1);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toEqual({
+      outcome: 'sync_conflict',
+      currentVersion: 2,
+    });
+    expect(await row('subtasks', id)).toBeDefined();
+  });
+
+  it('refuses a removal on a table that has not opted in to deletes', async () => {
+    const u = await newUser();
+    const { task } = await newSubtask(u);
+    expect(await (await remove(u, 'tasks', task)).json()).toEqual({
+      outcome: 'rejected',
+      reason: 'unsupported_op',
+    });
+    expect(await row('tasks', task)).toBeDefined();
+  });
 });
 
 describe('Default Task List', () => {
