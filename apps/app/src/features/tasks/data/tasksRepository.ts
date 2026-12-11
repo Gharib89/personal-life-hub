@@ -1,5 +1,10 @@
 import type { AbstractPowerSyncDatabase } from '@powersync/common';
-import { localCreate, localWrite, newId } from '../../../core/sync';
+import {
+  localCreate,
+  localDelete,
+  localWrite,
+  newId,
+} from '../../../core/sync';
 
 export const taskListsQuery =
   'SELECT * FROM task_lists ORDER BY position, name';
@@ -96,3 +101,8 @@ export const setSubtaskCompleted = (
   id: string,
   done: boolean,
 ): Promise<void> => localWrite(db, 'subtasks', id, { completed: done ? 1 : 0 });
+
+export const deleteSubtask = (
+  db: AbstractPowerSyncDatabase,
+  id: string,
+): Promise<void> => localDelete(db, 'subtasks', id);

@@ -60,6 +60,7 @@ e2e/|e2e|*.ts||pnpm exec playwright test --list|'
 # linux web-e2e job checks them.
 FULL_ROWS='br-coverage|node --test scripts/br-coverage.test.mts
 migration-versions|node --test scripts/migration-versions.test.mts
+named-in-body|node --test scripts/named-in-body.test.mts
 e2e-e2e|cd e2e && pnpm exec playwright test --ignore-snapshots'
 # FULL_ROWS names the cloud cannot run (the profile's Local-only: parts),
 # space-separated: `skipped` unrun when CLAUDE_CODE_REMOTE=true.
