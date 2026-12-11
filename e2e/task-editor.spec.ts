@@ -39,7 +39,7 @@ async function openEditor(
   await openTasks(page, email, password, width);
 
   await page.getByTestId('task-quick-add').fill(TITLE);
-  await page.getByTestId('task-quick-add-submit').click();
+  await page.getByTestId('task-quick-add-add').click();
   await onScreen(page, `task-row-${TITLE}`).click();
   await page
     .getByTestId('task-editor-notes')
@@ -81,7 +81,8 @@ async function openTasks(
     timeout: 30_000,
   });
   await openDestination(page, 'tasks');
-  await expect(page.getByTestId('task-list-chip-Tasks')).toBeVisible({
+  // Add opens once the first sync has brought the Default Task List.
+  await expect(page.getByTestId('task-quick-add-add')).toBeEnabled({
     timeout: 30_000,
   });
 }

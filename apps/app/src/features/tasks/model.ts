@@ -27,17 +27,20 @@ export type TaskViews = {
 
 /**
  * The Task views for the User's `today` (YYYY-MM-DD). A completed Task is only in `completed` (BR-04): it
- * never goes back to another view.
+ * never goes back to another view. Open Tasks run by due date, then due time, each missing one last, then by
+ * title: the local query returns rows in no fixed order, and the order is read from the Task alone so it does
+ * not change as a Task syncs.
  */
 export function taskViews(tasks: TaskRecord[], today: string): TaskViews {
   const open = tasks
     .filter((t) => !t.completed_at)
-    .sort((a, b) => {
-      if (a.due_date === b.due_date) return 0;
-      if (!a.due_date) return 1;
-      if (!b.due_date) return -1;
-      return a.due_date < b.due_date ? -1 : 1;
-    });
+    .sort(
+      (a, b) =>
+        lastIfMissing(a.due_date, b.due_date) ||
+        lastIfMissing(a.due_time, b.due_time) ||
+        lastIfMissing(a.title, b.title) ||
+        lastIfMissing(a.id, b.id),
+    );
   return {
     today: open.filter((t) => t.due_date === today),
     overdue: open.filter((t) => t.due_date && t.due_date < today),
@@ -49,6 +52,35 @@ export function taskViews(tasks: TaskRecord[], today: string): TaskViews {
     open,
   };
 }
+
+/** Orders two optional texts by code unit, a missing one after a present one. */
+function lastIfMissing(a: string | null, b: string | null): number {
+  if (a === b) return 0;
+  if (!a) return 1;
+  if (!b) return -1;
+  return a < b ? -1 : 1;
+}
+
+/** The Tasks of `tasks` in the Task List `listId`. */
+export function inTaskList(tasks: TaskRecord[], listId: string): TaskRecord[] {
+  return tasks.filter((t) => t.task_list_id === listId);
+}
+
+/** The position that puts a new Task List after every one in `lists`. */
+export function nextListPosition(lists: TaskListRecord[]): number {
+  return Math.max(-1, ...lists.map((l) => l.position ?? 0)) + 1;
+}
+
+/** The Tasks screen's views, in the order its switcher lists them. */
+export const TASK_VIEWS = ['today', 'overdue', 'completed'] as const;
+export type TaskView = (typeof TASK_VIEWS)[number];
+
+/** The translation key naming each view. */
+export const VIEW_KEY: Record<TaskView, TranslationKey> = {
+  today: 'tasks.viewToday',
+  overdue: 'tasks.viewOverdue',
+  completed: 'tasks.viewCompleted',
+};
 
 export type RuleFreq = 'none' | 'daily' | 'weekly' | 'monthly' | 'yearly';
 
