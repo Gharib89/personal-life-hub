@@ -127,7 +127,8 @@ describe('the daily rates fetch', () => {
       '2026-12-04',
     ]);
 
-    // Eight days after 1 December: 2-9 December stay, 1 December drops out, even on a failed run.
+    // On 9 December the window is 3-9 December: 1 and 2 December drop out, even on a failed run, which stores no
+    // 9 December snapshot.
     source.script = [
       ...['05', '06', '07', '08'].map(() => table(50)),
       { outcome: 'unavailable', reason: 'HTTP 503' },
