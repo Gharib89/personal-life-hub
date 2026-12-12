@@ -44,6 +44,9 @@ describe('translations', () => {
     // Beside English's own name, only these entries are placeholders and symbols alone, with no words to
     // translate; each is named, so an untranslated entry still fails.
     expect(latinOnly).toEqual([
+      ['preferences.regionSummary', '{language} · {place} · {hijri}'],
+      ['preferences.unitsSummary', '{unit} · {currency}'],
+      ['preferences.aboutSummary', '{version} · {sync}'],
       ['rates.pair', '{one} {code}'],
       ['rates.value', '{value} {base}'],
       ['rates.currencyOption', '{name} ({code})'],
@@ -90,7 +93,7 @@ describe('I18nProvider', () => {
     await vi.waitFor(() =>
       expect(byTestId('title')?.textContent).toBe('Preferences'),
     );
-    expect(byTestId('version')?.textContent).toBe('version 12');
+    expect(byTestId('version')?.textContent).toBe('Version 12');
     expect(screen.container.querySelector('[dir]')?.getAttribute('dir')).toBe(
       'ltr',
     );

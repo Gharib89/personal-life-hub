@@ -36,6 +36,10 @@ const GLYPHS = {
   sunrise: 'sunrise',
   sunset: 'sunset',
   tasks: 'check-square',
+  profile: 'user',
+  region: 'globe',
+  account: 'lock',
+  info: 'info',
 } as const;
 
 export type IconName = keyof typeof GLYPHS;
