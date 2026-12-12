@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useI18n } from '../../core/i18n';
 import {
@@ -38,7 +38,8 @@ export default function PrayerTimesScreen() {
 
   const today = next?.today.date;
   const shown = chosen ?? today?.slice(0, 7);
-  const days = shown ? month(shown) : [];
+  // A month is about 62 adhan computations, so not on every minute tick or tab press.
+  const days = useMemo(() => (shown ? month(shown) : []), [month, shown]);
   const zone = location?.time_zone ?? 'UTC';
   const monthNav = (
     <MonthNav
