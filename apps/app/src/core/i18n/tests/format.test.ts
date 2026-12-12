@@ -117,6 +117,8 @@ describe('the chosen language', () => {
   it('writes what a date picker shows: a short day, a month, short weekdays and a clock time', () => {
     const english = localeFormat(cairo);
     expect(english.dayShort('2026-12-09')).toBe('Wed 9 Dec');
+    expect(english.weekdayDay('2026-12-01')).toBe('Tue 1');
+    expect(arabic.weekdayDay('2026-12-01')).toBe('الثلاثاء ١');
     expect(english.monthYear('2026-12-09')).toBe('December 2026');
     expect(english.weekdayShort(6)).toBe('Sa');
     expect(english.clock('07:00')).toBe('07:00');
@@ -124,6 +126,44 @@ describe('the chosen language', () => {
     expect(arabic.monthYear('2026-12-09')).toBe('ديسمبر ٢٠٢٦');
     expect(arabic.weekdayShort(6)).toBe('س');
     expect(arabic.clock('14:30')).toBe('١٤:٣٠');
+  });
+
+  it("writes a time on a given zone's clock, in 24 hours and the language's digits, not the User's zone", () => {
+    const english = localeFormat(cairo);
+    const at = new Date('2026-12-10T12:37:00Z');
+    expect(english.clockAt(at, 'Africa/Cairo')).toBe('14:37');
+    expect(english.clockAt(at, 'America/New_York')).toBe('07:37');
+    expect(
+      english.clockAt(new Date('2026-12-10T22:05:00Z'), 'Africa/Cairo'),
+    ).toBe('00:05');
+    expect(english.clockAt(at, 'Mars/Olympus')).toBe('12:37');
+    expect(arabic.clockAt(at, 'Africa/Cairo')).toBe('١٤:٣٧');
+  });
+
+  it('writes the day and hijri month of a calendar day, moved by the Hijri Adjustment, whatever the hijri display Preference', () => {
+    const english = localeFormat(cairo);
+    expect(english.hijriDay('2026-12-01')).toBe('21 Jumada II');
+    expect(english.hijriDay('2026-12-10')).toBe('1 Rajab');
+    expect(english.hijriDay('2026-12-31')).toBe('22 Rajab');
+    expect(
+      localeFormat({ ...cairo, hijriAdjustment: 1 }).hijriDay('2026-12-10'),
+    ).toBe('2 Rajab');
+    expect(arabic.hijriDay('2026-12-01')).toBe('٢١ جمادى الآخرة');
+  });
+
+  it('writes the hijri months a gregorian month spans, with the year', () => {
+    const english = localeFormat(cairo);
+    expect(english.hijriSpan('2026-12-01', '2026-12-31')).toBe(
+      'Jumada II – Rajab 1448',
+    );
+    expect(english.hijriSpan('2026-12-10', '2026-12-31')).toBe('Rajab 1448');
+    // The hijri year turns inside June 2027, so each month keeps its own year.
+    expect(english.hijriSpan('2027-06-01', '2027-06-30')).toBe(
+      'Dhuʻl-Hijjah 1448 – Muharram 1449',
+    );
+    expect(arabic.hijriSpan('2026-12-01', '2026-12-31')).toBe(
+      'جمادى الآخرة – رجب ١٤٤٨',
+    );
   });
 
   it("gives the User's day for an instant, in their zone", () => {

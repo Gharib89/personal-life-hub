@@ -8,12 +8,14 @@ import {
   Button,
   EmptyState,
   Field,
+  FormSection,
   Icon,
   ListRow,
   LoadingState,
   Screen,
   Text,
   message,
+  useGridColumns,
   useTheme,
 } from '../../core/ui';
 import type { BannerTone } from '../../core/ui';
@@ -36,7 +38,8 @@ export default function LocationsScreen() {
     makeDefault,
   } = useSavedLocations();
   const { t } = useI18n();
-  const { space } = useTheme();
+  const { space, control } = useTheme();
+  const columns = useGridColumns();
   const router = useRouter();
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Place[]>();
@@ -98,137 +101,181 @@ export default function LocationsScreen() {
       setQuery('');
     });
 
-  return (
-    <Screen width="form" centered>
-      <View
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
-      >
-        <Button
-          kind="ghost"
-          icon="back"
-          iconOnly
-          title={t('locations.back')}
-          onPress={() =>
-            router.canGoBack() ? router.back() : router.replace('/')
-          }
-          testID="back"
-        />
-        <Text variant="title">{t('locations.title')}</Text>
-      </View>
-      {!ready ? (
-        <LoadingState testID="waiting" label={t('locations.waiting')} />
-      ) : locations.length === 0 ? (
-        <EmptyState
-          testID="no-locations"
-          title={t('locations.empty')}
-          body={t('locations.emptyHint')}
-        />
-      ) : (
-        <View testID="locations">
-          {locations.map((l) => (
-            <ListRow
-              key={l.id}
-              testID={`location-${l.name}`}
-              leading={<Icon name="pin" />}
-              title={l.name ?? ''}
-              subtitle={placeLine(l)}
-              trailing={
-                l.id === defaultLocation?.id ? (
-                  <Badge
-                    tone="accent"
-                    label={t('locations.default')}
-                    testID="default-badge"
-                  />
-                ) : (
-                  <Button
-                    kind="ghost"
-                    title={t('locations.makeDefault')}
-                    onPress={() => run(() => makeDefault(l.id))}
-                    testID={`make-default-${l.name}`}
-                  />
-                )
-              }
-            />
-          ))}
-        </View>
-      )}
-      {ready ? (
-        <View style={{ gap: space.sm, marginTop: space.md }}>
-          <Text variant="heading">{t('locations.add')}</Text>
-          <Field
-            label={t('locations.search')}
-            icon="search"
-            value={query}
-            onChangeText={setQuery}
-            onSubmitEditing={find}
-            testID="place-query"
-          />
-          <View
-            style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}
-          >
-            <Button
-              kind="secondary"
-              icon="search"
-              title={t('locations.searchButton')}
-              onPress={find}
-              disabled={busy || query.trim() === ''}
-              testID="search-place"
-            />
-            <Button
-              kind="ghost"
-              icon="locate"
-              title={t('locations.usePosition')}
-              onPress={usePosition}
-              disabled={busy}
-              testID="use-position"
-            />
-          </View>
-          {notice ? (
-            <Banner tone={notice.tone} testID="locations-notice">
-              {notice.text}
-            </Banner>
-          ) : null}
-          {results && !chosen
-            ? results.map((r, i) => (
-                <ListRow
-                  key={`${r.latitude},${r.longitude},${i}`}
-                  testID={`result-${i}`}
-                  title={r.place}
-                  subtitle={[r.region, r.country].filter(Boolean).join(', ')}
-                  onPress={() => choose(r)}
-                  chevron
-                />
-              ))
-            : null}
-          {chosen ? (
-            <View testID="chosen" style={{ gap: space.sm }}>
-              {chosen.place ? (
-                <Text tone="textMuted">{placeLine(chosen)}</Text>
-              ) : null}
-              <Field
-                label={t('locations.name')}
-                value={name}
-                onChangeText={setName}
-                testID="location-name"
+  // The places, or what stands in for them while there are none or the first sync is still coming.
+  const places = !ready ? (
+    <LoadingState testID="waiting" label={t('locations.waiting')} />
+  ) : locations.length === 0 ? (
+    <EmptyState
+      testID="no-locations"
+      title={t('locations.empty')}
+      body={t('locations.emptyHint')}
+    />
+  ) : (
+    <FormSection title={t('locations.yours')} testID="locations">
+      {locations.map((l) => (
+        <ListRow
+          key={l.id}
+          testID={`location-${l.name}`}
+          leading={<Icon name="pin" tone="textMuted" />}
+          title={l.name ?? ''}
+          subtitle={placeLine(l)}
+          divider={false}
+          trailing={
+            l.id === defaultLocation?.id ? (
+              <Badge
+                tone="highlight"
+                label={t('locations.default')}
+                testID="default-badge"
               />
-              <View style={{ flexDirection: 'row', gap: space.sm }}>
-                <Button
-                  title={t('locations.save')}
-                  onPress={() => save(chosen)}
-                  disabled={busy || name.trim() === ''}
-                  testID="save-location"
-                />
-                <Button
-                  kind="ghost"
-                  title={t('locations.cancel')}
-                  onPress={() => setChosen(undefined)}
-                  testID="cancel-location"
-                />
-              </View>
-            </View>
-          ) : null}
+            ) : (
+              <Button
+                kind="ghost"
+                title={t('locations.makeDefault')}
+                onPress={() => run(() => makeDefault(l.id))}
+                testID={`make-default-${l.name}`}
+              />
+            )
+          }
+        />
+      ))}
+    </FormSection>
+  );
+  const adder = (
+    <FormSection title={t('locations.add')}>
+      <View style={{ gap: space.sm, paddingVertical: space.md }}>
+        <Field
+          label={t('locations.search')}
+          icon="search"
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={find}
+          testID="place-query"
+        />
+        <View
+          style={{
+            flexDirection: 'row',
+            flexWrap: 'wrap',
+            gap: space.sm,
+          }}
+        >
+          <Button
+            kind="secondary"
+            icon="search"
+            title={t('locations.searchButton')}
+            onPress={find}
+            disabled={busy || query.trim() === ''}
+            testID="search-place"
+          />
+          <Button
+            kind="ghost"
+            icon="locate"
+            title={t('locations.usePosition')}
+            onPress={usePosition}
+            disabled={busy}
+            testID="use-position"
+          />
         </View>
-      ) : null}
+        {notice ? (
+          <Banner tone={notice.tone} testID="locations-notice">
+            {notice.text}
+          </Banner>
+        ) : null}
+        {results && !chosen
+          ? results.map((r, i) => (
+              <ListRow
+                key={`${r.latitude},${r.longitude},${i}`}
+                testID={`result-${i}`}
+                title={r.place}
+                subtitle={[r.region, r.country].filter(Boolean).join(', ')}
+                onPress={() => choose(r)}
+                divider={i < results.length - 1}
+                chevron
+              />
+            ))
+          : null}
+        {chosen ? (
+          <View testID="chosen" style={{ gap: space.sm }}>
+            {chosen.place ? (
+              <Text tone="textMuted">{placeLine(chosen)}</Text>
+            ) : null}
+            <Field
+              label={t('locations.name')}
+              value={name}
+              onChangeText={setName}
+              testID="location-name"
+            />
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              <Button
+                title={t('locations.save')}
+                onPress={() => save(chosen)}
+                disabled={busy || name.trim() === ''}
+                testID="save-location"
+              />
+              <Button
+                kind="ghost"
+                title={t('locations.cancel')}
+                onPress={() => setChosen(undefined)}
+                testID="cancel-location"
+              />
+            </View>
+          </View>
+        ) : null}
+      </View>
+    </FormSection>
+  );
+
+  return (
+    // A settings page, laid out as the Approved Preferences pages are: from the top, each part a FormSection. On the
+    // grid's four-column width it uses the desktop's room as the Prayer page does: the places beside the form that adds one.
+    <Screen>
+      <View
+        style={{
+          gap: space.lg,
+          width: '100%',
+          maxWidth: columns === 4 ? undefined : control.settings.pageMaxWidth,
+          alignSelf: 'center',
+        }}
+      >
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+        >
+          <Button
+            kind="ghost"
+            icon="back"
+            iconOnly
+            title={t('locations.back')}
+            onPress={() =>
+              router.canGoBack() ? router.back() : router.replace('/')
+            }
+            testID="back"
+          />
+          <View style={{ flex: 1 }}>
+            <Text variant="title">{t('locations.title')}</Text>
+            <Text variant="caption" tone="textMuted">
+              {t('locations.caption')}
+            </Text>
+          </View>
+        </View>
+        {!ready ? (
+          places
+        ) : columns === 4 ? (
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'flex-start',
+              gap: space.lg,
+            }}
+          >
+            <View style={{ flex: 1 }}>{places}</View>
+            <View style={{ flex: 1 }}>{adder}</View>
+          </View>
+        ) : (
+          <>
+            {places}
+            {adder}
+          </>
+        )}
+      </View>
     </Screen>
   );
 }

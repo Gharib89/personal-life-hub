@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { DESTINATIONS } from '../../dashboard';
+import { DESTINATIONS, MODULE_SCREENS } from '../../dashboard';
 
 // The routes are one-line re-exports, so their wiring is read from the source: AuthGate already keeps a signed-out
 // User out, so signing in lands on `/`, the dashboard in the shell group.
@@ -38,14 +38,22 @@ describe('the routes', () => {
       );
   });
 
-  it('holds exactly one route file per destination, named after its href, as the shell declares its screens by that name', () => {
+  it('holds exactly one route file per destination, named after its href, and one per screen a Module opens, as the shell declares its screens by those names', () => {
     const files = readdirSync(join(APP, '(shell)'))
       .filter((f) => f !== '_layout.tsx')
       .map((f) => f.replace(/\.tsx$/, ''));
-    const names = DESTINATIONS.map((d) =>
-      d.href === '/' ? 'index' : d.href.slice(1),
-    );
+    const names = [
+      ...DESTINATIONS.map((d) => (d.href === '/' ? 'index' : d.href.slice(1))),
+      ...MODULE_SCREENS.map((s) => s.name),
+    ];
     expect(files.sort()).toEqual(names.sort());
+  });
+
+  it('opens Prayer Times inside the shell group, so the top bar and tab bar stay with Home current', () => {
+    expect(source('(shell)/prayer.tsx')).toContain(
+      "export { default } from '../../features/prayer/PrayerTimesScreen'",
+    );
+    expect(existsSync(join(APP, 'prayer.tsx'))).toBe(false);
   });
 
   it('declares the shell group and Preferences on the root stack, so Preferences covers the whole shell', () => {

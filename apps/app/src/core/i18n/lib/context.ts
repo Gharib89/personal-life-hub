@@ -15,6 +15,8 @@ export type I18n = {
   language: Language;
   /** The day the User's week starts on, 0 Sunday to 6 Saturday. */
   firstDay: number;
+  /** The User's Hijri Adjustment in whole days, read wherever a hijri date is shown or decided. */
+  hijriAdjustment: number;
   /** The string for `key` in the language, each `{name}` in it replaced by `values[name]`. */
   t: (key: TranslationKey, values?: Record<string, string>) => string;
   format: Format;
@@ -25,6 +27,7 @@ export function makeI18n(settings: LocaleSettings): I18n {
   return {
     language: settings.language,
     firstDay: settings.firstDay,
+    hijriAdjustment: settings.hijriAdjustment,
     t: (key, values) =>
       strings[key].replace(
         /\{(\w+)\}/g,

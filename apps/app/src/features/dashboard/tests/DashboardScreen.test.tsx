@@ -379,8 +379,11 @@ describe('DashboardScreen', () => {
         'Home now, and the hours ahead.',
       ),
     );
-    expect(inDocument('module-prayer_times')?.textContent).toContain(
-      "Today's five prayers for Home, the next one first.",
+    // The Prayer Times Module has a body now: it names the Default Location and its method.
+    await eventually(() =>
+      expect(inDocument('module-prayer_times')?.textContent).toContain(
+        'Nasr City, Egypt',
+      ),
     );
     await sync('DELETE FROM saved_locations');
   });
