@@ -65,6 +65,20 @@ test('a second web device shows the Layout the first one arranged (BR-02)', asyn
   await first.getByTestId('arrange').click();
   await first.getByTestId('menu-calendar').click();
   await first.getByTestId('later-calendar').click();
+  // Closing a menu returns focus to its button, which scrolls the Calendar back into view, and the move redraws the
+  // Layout: both land a moment after the click. Scrolled before them, a phone's short window can end with the Notes
+  // button near its bottom and the Notes menu below it (#214).
+  await expect(first.getByTestId('menu-calendar')).toBeFocused();
+  await expect
+    .poll(() => shown(first))
+    .toEqual([
+      'tasks',
+      'calendar',
+      'notes',
+      'weather',
+      'prayer_times',
+      'rates',
+    ]);
   // A Module's menu opens below its button and does not flip to stay on screen, so the Notes menu is opened with
   // its button at the top of the window, where all of the menu fits.
   await first

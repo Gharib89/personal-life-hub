@@ -6,7 +6,8 @@ name: CI
 # backend Clock and the browser frozen at one Cairo instant, on main, phase tags
 # (p1 to p7) and every PR that changes what the stack runs (e2e-scope says
 # which). A PR's added migrations must have unique versions newer than the
-# base branch's newest. BR coverage prints the untested rules of the phase on
+# base branch's newest, and its added suppressions and dependencies must be
+# named in its body. BR coverage prints the untested rules of the phase on
 # every run, and fails only a phase tag.
 on:
   pull_request:
@@ -80,6 +81,39 @@ jobs:
         run: node --test scripts/migration-versions.test.mts
       - name: Migration versions
         run: node scripts/migration-versions.mts --base HEAD^1
+
+  # A suppression or a dependency the PR adds must be named under the body's
+  # `## Special things to note` (coding standards, #165).
+  named-in-body:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The PR's merge commit and its first parent, the base branch's tip.
+          fetch-depth: 2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Named-in-body checker tests
+        run: node --test scripts/named-in-body.test.mts
+      # The body is read now, not from the event: a body edit triggers no run
+      # here (an `edited` run would cancel this workflow's tests), so re-running
+      # this job after the edit checks the edited body.
+      - name: Named in body
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$REPO/pulls/$PR" --jq '.body // ""' > "$RUNNER_TEMP/body.md"
+          node scripts/named-in-body.mts --base HEAD^1 --body-file "$RUNNER_TEMP/body.md"
 
   # Whether web-e2e runs: always on a push, and on a PR that changes the paths
   # of the ship profile's web-e2e verification. A skipped web-e2e is no failure.

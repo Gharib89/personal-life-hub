@@ -7,7 +7,7 @@ This file is the source for the token module and kit in `apps/app/src/core/ui/`.
 ## Principles
 
 - **Reading first.** The dashboard reads like a calm morning page. The greeting and the Modules carry the screen, and actions stay quiet: one primary button per view, with ghost buttons for the rest.
-- **One accent, one highlight.** Blue marks the primary action, the selected state and each Module's icon. Sunshine yellow marks what is happening now: the next prayer, the current time, the add button. Every other surface is blue-white or white, and one navy card per page carries the day's briefing.
+- **One accent, one highlight.** Blue marks the primary action, the selected state and each Module's icon. Sunshine yellow marks what is happening now and the one chosen among its kind: the next prayer, today, the current time, the Default Location, the add button. Buttons, selection and icons stay blue, so yellow stays rare enough to find. Every other surface is blue-white or white, and one navy card per page carries the day's briefing.
 - **Air over density.** Spacing steps are large, and a card never fills edge to edge.
 - **Direction-neutral.** Every component lays out with start/end, never left/right, and works unchanged in Arabic.
 
@@ -15,27 +15,27 @@ This file is the source for the token module and kit in `apps/app/src/core/ui/`.
 
 Light/dark follows the device setting. Every token has a value in both themes.
 
-| Token             | Light     | Dark      | Use                                         |
-| ----------------- | --------- | --------- | ------------------------------------------- |
-| `bg`              | `#f6f9fc` | `#0a1326` | Screen background                           |
-| `surface`         | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets          |
-| `surfaceAlt`      | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges  |
-| `border`          | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers            |
-| `text`            | `#14213d` | `#eaf1fb` | Body and headings                           |
-| `textMuted`       | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates       |
-| `accent`          | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons     |
-| `onAccent`        | `#ffffff` | `#0a1326` | Text and icons on `accent`                  |
-| `accentSoft`      | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge    |
-| `onAccentSoft`    | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`              |
-| `signal`          | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention   |
-| `danger`          | `#b42318` | `#f87171` | Destructive buttons, errors, falling values |
-| `success`         | `#3f6212` | `#a3e635` | Done, rising values                         |
-| `warn`            | `#854d0e` | `#facc15` | Warnings                                    |
-| `highlight`       | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`   |
-| `onHighlight`     | `#14213d` | `#0a1326` | Text and icons on `highlight`               |
-| `inverse`         | `#14213d` | `#1b315a` | The page's navy feature card; the Toast     |
-| `onInverse`       | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                 |
-| `onInverseDanger` | `#ff8a80` | `#f87171` | A Toast's failure icon on `inverse`         |
+| Token             | Light     | Dark      | Use                                                            |
+| ----------------- | --------- | --------- | -------------------------------------------------------------- |
+| `bg`              | `#f6f9fc` | `#0a1326` | Screen background                                              |
+| `surface`         | `#ffffff` | `#121f38` | Cards, the top bar, inputs, sheets                             |
+| `surfaceAlt`      | `#eef3f9` | `#192a47` | Secondary buttons, segmented track, badges                     |
+| `border`          | `#d8e3f0` | `#2a3b5a` | Card and input borders, dividers                               |
+| `text`            | `#14213d` | `#eaf1fb` | Body and headings                                              |
+| `textMuted`       | `#55617a` | `#a5b2c8` | Captions, labels, placeholders, dates                          |
+| `accent`          | `#1b63bd` | `#66a3ee` | Primary button, selection, Module icons                        |
+| `onAccent`        | `#ffffff` | `#0a1326` | Text and icons on `accent`                                     |
+| `accentSoft`      | `#e6f0fc` | `#16305a` | Selected rows, info banner, accent badge                       |
+| `onAccentSoft`    | `#14478a` | `#cfe2fb` | Text and icons on `accentSoft`                                 |
+| `signal`          | `#8f5b00` | `#f5b731` | "Due today" and other calls for attention                      |
+| `danger`          | `#b42318` | `#f87171` | Destructive buttons, errors, falling values                    |
+| `success`         | `#3f6212` | `#a3e635` | Done, rising values                                            |
+| `warn`            | `#854d0e` | `#facc15` | Warnings                                                       |
+| `highlight`       | `#f5b731` | `#f5b731` | The add button; "now" values on `inverse`; the highlight badge |
+| `onHighlight`     | `#14213d` | `#0a1326` | Text and icons on `highlight`                                  |
+| `inverse`         | `#14213d` | `#1b315a` | The page's navy feature card; the Toast                        |
+| `onInverse`       | `#f6f9fc` | `#eaf1fb` | Text and icons on `inverse`                                    |
+| `onInverseDanger` | `#ff8a80` | `#f87171` | A Toast's failure icon on `inverse`                            |
 
 `highlight` is a fill and a colour on `inverse` only: on the light surfaces it falls below 4.5:1 (1.7:1 on `bg`), so amber text there is `signal`. The add button's plus is `onHighlight` (navy), since white on sunshine yellow is 1.8:1.
 
@@ -146,6 +146,14 @@ All components read the tokens through `useTheme`.
   - A row with the segmented range (Today / Week / Month) at the start, and the ghost "Arrange" button and `highlight` "Add" button at the end.
   - In Arrange mode that row becomes an `accent` "Arrange mode" badge, the hint naming this platform's Layout, the ghost "Modules" and "Reset to default" buttons and a primary "Done". Below 768 px the badge and Done share the row, the hint sits under it, and Modules and Reset move below the Layout.
   - The greeting is "Good morning" before 12:00, "Good afternoon" before 17:00 and "Good evening" after, by the User's time zone, followed by the display name when there is one.
+- **Tasks screen:**
+  - From 1024 px a 260 px list (`control.tasks.navWidth`) sits beside the Tasks, which grow to 720 px (`control.tasks.listMaxWidth`), `space.xl` apart. The list holds "Views" (Today, Overdue, Completed, with `sun`, `alert` and `check`) and "Task Lists" (each with `tasks`), each group under a `caption` 600 `textMuted` label (`space.md` above it, except the first, and `space.xs` below), then a ghost "New Task List". Each item is drawn as a SettingsLayout section, the chosen one's label in `body` 500, with the count of its open Tasks at its end in `caption` `textMuted` (Completed shows none) and a neutral "Default" badge on the Default Task List.
+  - Below 1024 px the header's title is a switcher: the selected view's or Task List's name in `title` and a `chevronDown`, opening the same list in a Sheet; choosing one closes it.
+  - Under the title, 2 px below it (`control.tasks.lineGap`), a `caption` `textMuted` line: today's date and the open count in Today ("Thursday, December 3, 2026 · 4 open"), "N open" in Overdue, "N completed" in Completed and "Task List · N open" in a Task List. A Task List's header ends in a `more` icon button whose Menu renames it (in a Dialog) or moves it earlier or later; New Task List asks for the name in the same Dialog.
+  - Quick add ("Add a Task", or "Add a Task to Work" in a Task List named Work), then the Tasks. Its Add is disabled until the screen knows the Default Task List. Open Tasks run by due date, then due time, untimed after timed, then by title.
+  - A Task row: the Checkbox, then the title in `body` over a meta line in `caption` `textMuted`, its items `space.sm` apart and 2 px between wrapped lines, each glyph 14 px (`control.tasks.metaIcon`). The meta line holds the due time alone when it is due today, else its short date (with the time after it), in `danger` with an `alert` glyph once overdue; a Recurring Task's `repeat` and frequency; the priority as a badge only when it is High (signal) or Low (neutral), so a Normal Task shows none; `check` and the Subtasks done; and, outside a Task List, `tasks` and its Task List's name. Rows have a hairline `border` between them; a completed Task's title is struck through in `textMuted`; the Task open in the editor sits on `accentSoft` with `radius.md` corners, widened by `space.sm` on each side so its content stays in line, and drops its divider.
+  - A Task List's completed Tasks stay folded under a ghost "Show N completed" with a `chevronDown`, which opens them under the open ones and then reads "Hide completed".
+  - Before the first sync the loading state shows in place of the Tasks; with none, the empty state ("No Tasks here", "Add one above."); a failed write shows an error Banner above them.
 - **Card (the Module frame):**
   - `surface`, a 1 px `border`, `radius.lg`, `space.md` padding and `space.sm` gaps.
   - A title row with the icon in `accent` and the title in `heading`, ending in the Module's head (such as the Tasks count and its All Tasks link) where it has one.
@@ -167,7 +175,7 @@ All components read the tokens through `useTheme`.
 - **Text input:** `surface`, a 1 px `border`, `radius.md`, an optional leading icon in `textMuted`, and the label above it in `caption` 500 `textMuted`. With `hideLabel` the caption is dropped where the context says what the field is, and the label stays its accessible name. A `suffix` is a muted `body` unit after the input, such as "days" after a number: the input then sizes to its content, 32 px at least, so the unit follows the number.
 - **Caption label:** the `caption` 500 `textMuted` label a Text input, Select or picker carries, `space.xs` above its control (`Labelled`). A control with no label of its own, such as Segmented tabs in a form, sits under one.
 - **Text box:** a multi-line text input for longer text, such as a Task's notes: the Text input with `multiline`, in its look with the label above it, with sentence capitals and autocorrect on. It starts 88 px tall (`control.textAreaMinHeight`), about three lines, grows with its text up to 220 px (`control.textAreaMaxHeight`) and scrolls past that, and shrinks again as text is deleted. On the web the browser sizes it to its text (CSS `field-sizing`); a browser without that keeps it 88 px and scrolls. A Field error shows under it as under a Text input.
-- **Quick add:** a one-line field that adds an item when Enter is pressed, such as "Add a Task" above a list. One `surface` box with a 1 px `border`, `radius.md` and the control height, holding the input (its placeholder, such as "Add a Task", is also its accessible name) and a primary "Add" Button with a `plus` icon flush on its end edge, square on its start side and over the box's border. Enter or Add adds the trimmed text, then the field clears and keeps focus for the next item; blank text adds nothing.
+- **Quick add:** a one-line field that adds an item when Enter is pressed, such as "Add a Task" above a list. One `surface` box with a 1 px `border`, `radius.md` and the control height, holding the input (its placeholder, such as "Add a Task", is also its accessible name) and a primary "Add" Button with a `plus` icon flush on its end edge, square on its start side and over the box's border. Enter or Add adds the trimmed text, then the field clears and keeps focus for the next item; blank text adds nothing. Disabled, while the screen does not yet know where an item goes, Add is dimmed as a disabled Button, neither it nor Enter adds, and the typed text stays.
 - **Field error:** under the input, an alert icon and the error in `caption` `danger`, and the input's border turns `danger`. The error is announced as it appears, the input is marked invalid, and the error is the input's description to a screen reader (its hint on Android and iOS).
 - **Select:**
   - Looks like an input, with a trailing chevron-down.
@@ -194,7 +202,7 @@ All components read the tokens through `useTheme`.
   - Inactive tabs are `caption` 500 `textMuted`.
   - It sizes to its tabs; with `fill` it stretches to its container's width and each tab takes an equal share, as under a form's caption label. An optional `label` names the group for a screen reader.
 - **Badge:** pill-shaped, `caption` 500.
-  - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour).
+  - Tones: neutral (`surfaceAlt` / `textMuted`), accent (`accentSoft` / `onAccentSoft`), signal and success (`surfaceAlt` with their colour), highlight (`highlight` / `onHighlight`) for the current or chosen one: the next prayer, today in the Prayer month, the Default Location.
 - **Banner:** `radius.md`, `space.md` padding, a 4 px start border, and a leading icon.
   - Info is on `accentSoft` with an `accent` border, its icon and text in `onAccentSoft`.
   - Error is on `surfaceAlt` with a `danger` border and icon, and its text in `text`.
@@ -202,7 +210,7 @@ All components read the tokens through `useTheme`.
 - **Empty, loading and error states:**
   - Centred, with an icon (inbox, the platform spinner in `accent`, alert in `danger`), a `heading` and a muted line. An empty state for data still to arrive takes a `clock` in place of the inbox, as Rates unavailable does.
   - The error state has a secondary "Try again" button.
-  - A screen waiting for its first sync shows an `info` Banner above its content instead ("Waiting for the first sync..."), and each Module still waiting shows its own loading state.
+  - A screen waiting for its first sync shows an `info` Banner above its content instead ("Waiting for the first sync..."), and each Module still waiting shows its own loading state. The Tasks screen is the exception: its header and quick add stay, and the loading state takes the Tasks' place, as its Approved page draws it.
 - **Sheet:**
   - A 45 % black scrim, and a `surface` panel at most 560 px wide.
   - Top corners at `radius.lg + space.xs`, with a grab handle in `border`.

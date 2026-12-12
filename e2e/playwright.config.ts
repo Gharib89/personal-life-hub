@@ -42,8 +42,8 @@ export default defineConfig({
   // Both resolve against this folder, where .gitignore and the CI artifact expect them.
   outputDir: 'test-results',
   forbidOnly: !!process.env.CI,
-  // Three at once, the load the suite ran at before the phone projects tripled its tests: more parallel load
-  // exposes a race in the Tasks spec, a dropped tap on a view tab or list chip (#160).
+  // Three at once. The Dashboard screenshots need a rate snapshot, which only exists once another spec advances
+  // the Clock and the live rates fetch runs; fewer workers can run them first. Remove with #176.
   workers: 3,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI

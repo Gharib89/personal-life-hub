@@ -246,6 +246,36 @@ describe('PreferencesScreen save', () => {
     );
     expect(nameInput().value).toBe('Alice');
   });
+
+  // #90: a save that wrote every field from the draft sent back the time zone as it was at the first keystroke,
+  // undoing the other device's change.
+  it("uploads only the edited field, keeping another device's change that landed meanwhile", async () => {
+    await typeName('Alice');
+    await changeRow(
+      "UPDATE preferences SET time_zone = 'Asia/Tokyo', version = 2",
+    );
+    // That change came down from the server: nothing of it is queued for upload.
+    for (
+      let tx = await db.getNextCrudTransaction();
+      tx;
+      tx = await db.getNextCrudTransaction()
+    )
+      await tx.complete();
+    await eventually(() =>
+      expect(byTestId('version')?.textContent).toBe('version 2'),
+    );
+
+    await pressSave();
+
+    await eventually(() =>
+      expect(byTestId('version')?.textContent).toBe('version 3'),
+    );
+    const tx = await db.getNextCrudTransaction();
+    expect(tx?.crud.map((e) => e.opData)).toEqual([
+      { display_name: 'Alice', version: 3 },
+    ]);
+    expect(zoneInput().value).toBe('Asia/Tokyo');
+  });
 });
 
 describe('PreferencesScreen Default Task List', () => {
