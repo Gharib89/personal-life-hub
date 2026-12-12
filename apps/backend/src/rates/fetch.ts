@@ -2,7 +2,7 @@ import type pg from 'pg';
 import type { Clock } from '../clock/clock.ts';
 import type { Jobs } from '../jobs.ts';
 import type { RatesSource } from './rates.ts';
-import { storeSnapshot } from './snapshots.ts';
+import { markSyncWindow, storeSnapshot } from './snapshots.ts';
 
 const KIND = 'rates-fetch';
 const HOUR_MS = 60 * 60 * 1000;
@@ -28,6 +28,8 @@ export async function registerRatesFetch(
     if (result.outcome === 'ok')
       await storeSnapshot(pool, result.value, now, { replace: true });
     else console.error('rates', result.reason);
+    // Every run, a failed one too, so a snapshot past the window leaves the devices on its day.
+    await markSyncWindow(pool, now);
 
     if ((await jobs.pending(KIND)) > 0) return;
     const dueAt = new Date((payload as { dueAt: string }).dueAt).getTime();

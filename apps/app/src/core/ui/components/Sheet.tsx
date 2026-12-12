@@ -6,7 +6,8 @@ import { Button } from './Button';
 import { Text } from './Text';
 
 /**
- * A panel that rises from the bottom over a scrim. Pressing the scrim or the close button calls `onClose`.
+ * A panel that rises from the bottom over a scrim. Pressing the scrim or the close button, a secondary Button at
+ * its own width on the end edge, calls `onClose`.
  * `footer` takes the close button's place, for a sheet whose own actions (such as Cancel and Done) close it.
  */
 export function Sheet({
@@ -81,9 +82,8 @@ export function Sheet({
           {footer ?? (
             <Button
               testID="sheet-close"
-              align="start"
+              align="end"
               kind="secondary"
-              block
               title={closeLabel}
               onPress={onClose}
             />

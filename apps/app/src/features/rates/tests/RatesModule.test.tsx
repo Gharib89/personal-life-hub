@@ -120,6 +120,18 @@ afterEach(async () => {
 describe('RatesModule', () => {
   it('BR-14 shows an explicit unavailable state, never a blank Module, when no rate was ever retrieved', () => {
     expect(text()).toContain('Rates unavailable');
+    expect(text()).toContain('They arrive with the daily fetch.');
+    // Rates reach a device only by sync, so there is nothing to retry.
+    expect(
+      byTestId('rates-unavailable')?.querySelector('button, [role="button"]'),
+    ).toBeNull();
+  });
+
+  it('waits for the first sync, rather than saying rates are unavailable, before the device has synced', async () => {
+    await db.execute('DELETE FROM preferences');
+    await eventually(() => expect(byTestId('rates-waiting')).not.toBeNull());
+    expect(text()).toContain('Waiting for the first sync');
+    expect(byTestId('rates-unavailable')).toBeNull();
   });
 
   it('shows each Watchlist pair in the base currency with the previous close and the retrieval time', async () => {
@@ -314,6 +326,34 @@ describe('RatesModule', () => {
     await eventually(async () =>
       expect(await watchlist()).toEqual(['EUR', 'GBP']),
     );
+  });
+
+  it('shows the empty Watchlist state, with Add to Watchlist under it, once every currency is removed', async () => {
+    await seedTwoDays();
+    await openWatchlist();
+    expect(byTestId('rates-watchlist-empty')).toBeNull();
+
+    await press('remove-USD');
+    await eventually(() => expect(byTestId('rate-USD')).toBeNull());
+    await press('remove-EUR');
+    await eventually(async () => expect(await watchlist()).toEqual([]));
+    await eventually(() =>
+      expect(byTestId('rates-watchlist-empty')).not.toBeNull(),
+    );
+    expect(text()).toContain('No currencies on your Watchlist');
+    expect(text()).toContain('Add one to see its value in EGP.');
+    expect(byTestId('rates-add')?.textContent).toBe('Choose a currency');
+  });
+
+  it('shows the label of every converter field, the result’s Into included', async () => {
+    await seedTwoDays();
+    await eventually(() => expect(byTestId('rates-into')).not.toBeNull());
+    for (const label of ['Amount', 'Currency', 'Into'])
+      expect(
+        [...screen.container.querySelectorAll('div')].some(
+          (d) => d.children.length === 0 && d.textContent === label,
+        ),
+      ).toBe(true);
   });
 });
 

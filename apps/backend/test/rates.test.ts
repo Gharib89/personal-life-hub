@@ -107,7 +107,60 @@ describe('the daily rates fetch', () => {
     await registerRatesFetch(s.jobs, s.pool, s.clock, source);
     expect(await s.jobs.pending('rates-fetch')).toBe(1);
   });
+
+  // The rates stream's own query, run against Postgres: PowerSync cannot filter on the time (no now()),
+  // so the daily run keeps in_sync_window and the stream syncs the rows it marks.
+  it('syncs only the snapshots of the last 7 UTC days, so an 8-day-old snapshot leaves every device', async () => {
+    const synced = async () =>
+      (
+        await s.pool.query<{ day: string }>(
+          `select to_char(day, 'YYYY-MM-DD') as day from (${ratesStreamQuery()}) q order by day`,
+        )
+      ).rows.map((r) => r.day);
+
+    source.script = [table(49.9)];
+    await advance('2026-12-04T00:00:00Z');
+    expect(await synced()).toEqual([
+      '2026-12-01',
+      '2026-12-02',
+      '2026-12-03',
+      '2026-12-04',
+    ]);
+
+    // On 9 December the window is 3-9 December: 1 and 2 December drop out, even on a failed run, which stores no
+    // 9 December snapshot.
+    source.script = [
+      ...['05', '06', '07', '08'].map(() => table(50)),
+      { outcome: 'unavailable', reason: 'HTTP 503' },
+    ];
+    for (const day of ['05', '06', '07', '08', '09'])
+      await advance(`2026-12-${day}T00:00:00Z`);
+    expect((await snapshots()).map((r) => r.day)).toContain('2026-12-01');
+    expect(await synced()).toEqual([
+      '2026-12-03',
+      '2026-12-04',
+      '2026-12-05',
+      '2026-12-06',
+      '2026-12-07',
+      '2026-12-08',
+    ]);
+  });
 });
+
+// The `rates` stream's query in the PowerSync sync config, which is plain SQL Postgres can run too.
+function ratesStreamQuery(): string {
+  const config = readFileSync(
+    fileURLToPath(
+      new URL('../../../powersync/sync-config.yaml', import.meta.url),
+    ),
+    'utf8',
+  );
+  const query = /\n {2}rates:\n(?: {4}.*\n)*? {4}query: (.+)\n/.exec(
+    config,
+  )?.[1];
+  if (!query) throw new Error('no rates stream query in sync-config.yaml');
+  return query;
+}
 
 // A relative module path a source imports or re-exports, statically or with import().
 const RELATIVE_IMPORT =

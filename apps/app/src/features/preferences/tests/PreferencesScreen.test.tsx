@@ -306,6 +306,40 @@ describe('PreferencesScreen Default Task List', () => {
   });
 });
 
+describe('PreferencesScreen Base currency', () => {
+  it('offers the currencies the rate table lists, by name and code, and saves the chosen one', async () => {
+    await changeRow(
+      `INSERT INTO rate_snapshots (id, day, base, rates, retrieved_at, stale_after) VALUES ('r1', '2026-12-07', 'USD', '{"USD":1,"EGP":50,"EUR":0.9}', '2026-12-07T06:00:00.000Z', '2026-12-08T08:00:00.000Z')`,
+    );
+    await eventually(() => expect(byTestId('base-currency')).not.toBeNull());
+    await act(async () => byTestId('base-currency')?.click());
+    await eventually(() =>
+      expect(inDocument('base-currency-option-EGP')?.textContent).toContain(
+        'Egyptian pound (EGP)',
+      ),
+    );
+    await act(async () => inDocument('base-currency-option-EGP')?.click());
+    // The field is full width, so it shows the name, as the Approved page draws it, not the bare code.
+    await eventually(() =>
+      expect(byTestId('base-currency')?.textContent).toContain(
+        'Egyptian pound (EGP)',
+      ),
+    );
+    await pressSave();
+
+    await eventually(async () =>
+      expect(
+        (
+          await db.get<{ base_currency: string | null }>(
+            'SELECT base_currency FROM preferences',
+          )
+        ).base_currency,
+      ).toBe('EGP'),
+    );
+    await changeRow('DELETE FROM rate_snapshots');
+  });
+});
+
 describe('PreferencesScreen language and dates', () => {
   beforeEach(async () => {
     await changeRow(

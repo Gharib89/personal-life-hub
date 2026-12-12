@@ -1,12 +1,10 @@
-import { useEffect, useState } from 'react';
 import type { ReactNode, RefObject } from 'react';
 import { Modal, Pressable, View, useWindowDimensions } from 'react-native';
 import type { HostInstance } from 'react-native';
+import { useAnchorBox } from '../lib/anchor';
 import { useDirProps, useIsRTL } from '../lib/direction';
 import { useTheme } from '../lib/theme';
 import { Text } from './Text';
-
-type Box = { x: number; y: number; width: number; height: number };
 
 /**
  * A popover under its trigger, aligned to the trigger's end edge (DESIGN.md, Menu). Pressing the scrim, or the
@@ -33,15 +31,7 @@ export function Menu({
   const rtl = useIsRTL();
   const dirProps = useDirProps();
   const { width: windowWidth } = useWindowDimensions();
-  // Null until the trigger is measured, so the panel never draws a frame at a stale or zeroed position.
-  const [box, setBox] = useState<Box | null>(null);
-  useEffect(() => {
-    if (!visible) return;
-    anchor.current?.measureInWindow((x, y, width, height) =>
-      setBox({ x, y, width, height }),
-    );
-    return () => setBox(null);
-  }, [visible, anchor]);
+  const box = useAnchorBox(anchor, visible);
   return (
     <Modal
       visible={visible}

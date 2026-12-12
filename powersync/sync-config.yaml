@@ -22,6 +22,8 @@ streams:
       - SELECT * FROM modules WHERE user_id = auth.user_id()
       - SELECT * FROM layouts WHERE user_id = auth.user_id()
       - SELECT * FROM saved_locations WHERE user_id = auth.user_id()
+  # The snapshots of the last 7 UTC days only. A stream cannot filter on the time, so the
+  # backend's daily rates fetch keeps in_sync_window (apps/backend/src/rates/snapshots.ts).
   rates:
     auto_subscribe: true
-    query: SELECT * FROM rate_snapshots
+    query: SELECT * FROM rate_snapshots WHERE in_sync_window = true

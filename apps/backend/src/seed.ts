@@ -5,7 +5,7 @@ import { provisionUser } from './account.ts';
 import { objectPath } from './attachments.ts';
 import type { Clock } from './clock/clock.ts';
 import { withTransaction } from './db.ts';
-import { storeSnapshot } from './rates/snapshots.ts';
+import { markSyncWindow, storeSnapshot } from './rates/snapshots.ts';
 import type { AttachmentStore } from './storage/store.ts';
 
 // The demo seed (spec #33, Deployment and seed data): one Cairo persona whose dates
@@ -191,6 +191,7 @@ async function seedRates(client: pg.PoolClient, clock: Clock): Promise<void> {
       { replace: false },
     );
   }
+  await markSyncWindow(client, clock.now());
 }
 
 // Folders Personal and Work holding 5 Notes: Tags across both Folders, a checklist, one pinned Note

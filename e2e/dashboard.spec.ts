@@ -134,6 +134,8 @@ async function openDashboard(
   const { email, password } = await freshAccount(request);
   await signInPage(page, email, password);
   await expect(page.getByTestId('module-rates')).toBeVisible();
+  // The stored rates arrive through sync after the card renders; until then it shows Rates unavailable.
+  await expect(page.getByTestId('rates-result')).toBeVisible();
   await fitHeight(page, width);
 }
 

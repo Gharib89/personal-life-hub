@@ -230,9 +230,11 @@ export function ModuleCard({
           )
         }
       >
+        {/* flexGrow: the body fills the card's frame, so a body that fills its parent (Rates' ScrollView) has a
+            height to fill on Android, where it otherwise collapses to nothing. */}
         <View
           pointerEvents={arranging ? 'none' : 'auto'}
-          style={{ opacity: arranging ? opacity.disabled : 1 }}
+          style={{ flexGrow: 1, opacity: arranging ? opacity.disabled : 1 }}
         >
           {definition.reads && noLocation ? (
             <SetLocationCard

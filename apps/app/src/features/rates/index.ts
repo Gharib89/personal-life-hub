@@ -1,6 +1,7 @@
 import type { ModuleSize } from '../../core/ui';
 
 export { RatesModule } from './RatesModule';
+export { useCurrencies, useCurrencyOption } from './hooks/useCurrencies';
 
 /**
  * The Rates Module's sizes in grid units (ADR 0015): its Watchlist, converter and history show one at a time
