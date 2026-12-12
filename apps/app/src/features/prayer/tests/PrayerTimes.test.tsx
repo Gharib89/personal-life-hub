@@ -366,6 +366,17 @@ describe('the Prayer Times screen on a wide window', () => {
     expect(textOf('prayer-month-title')).toBe('December 2026');
   });
 
+  it('gives the month table a header cell per column and every row a cell per header', async () => {
+    await page();
+    const table = byTestId('prayer-month-table');
+    expect(table?.querySelectorAll('[role="columnheader"]')).toHaveLength(8);
+    const rows = table?.querySelectorAll('[data-testid^="prayer-day-"]') ?? [];
+    expect(rows).toHaveLength(31);
+    rows.forEach((row) =>
+      expect(row.querySelectorAll('[role="cell"]')).toHaveLength(8),
+    );
+  });
+
   it('writes the screen in Arabic, with the prayer names and Arabic-Indic digits', async () => {
     await page({ language: 'ar' });
     expect(textOf('prayer-next-name')).toBe('العصر');

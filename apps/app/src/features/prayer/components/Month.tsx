@@ -93,18 +93,13 @@ export function MonthTable({
 }) {
   const { t, format } = useI18n();
   const { colors, space, radius } = useTheme();
+  // Today's row sits on the soft accent band, so its cells take onAccentSoft, the tone that reads on it.
   const cell = (
-    flex: number | undefined,
     text: string,
-    muted?: boolean,
+    tone: 'text' | 'textMuted' | 'onAccentSoft',
     weight?: 'medium',
   ) => (
-    <Text
-      variant="caption"
-      weight={weight}
-      tone={muted ? 'textMuted' : 'text'}
-      style={{ flex }}
-    >
+    <Text variant="caption" weight={weight} tone={tone}>
       {text}
     </Text>
   );
@@ -125,16 +120,21 @@ export function MonthTable({
           paddingHorizontal: space.xs,
         }}
       >
-        {cell(1.8, t('prayer.date'), true, 'medium')}
-        {cell(1.6, t('prayer.hijri'), true, 'medium')}
+        <View role="columnheader" style={{ flex: 1.8 }}>
+          {cell(t('prayer.date'), 'textMuted', 'medium')}
+        </View>
+        <View role="columnheader" style={{ flex: 1.6 }}>
+          {cell(t('prayer.hijri'), 'textMuted', 'medium')}
+        </View>
         {DAY_TIMES.map((p) => (
           <View key={p} role="columnheader" style={{ flex: 1 }}>
-            {cell(undefined, t(`prayer.${p}`), true, 'medium')}
+            {cell(t(`prayer.${p}`), 'textMuted', 'medium')}
           </View>
         ))}
       </View>
       {days.map((d) => {
         const isToday = d.date === today;
+        const tone = isToday ? 'onAccentSoft' : 'text';
         return (
           <View
             key={d.date}
@@ -149,30 +149,34 @@ export function MonthTable({
               backgroundColor: isToday ? colors.accentSoft : 'transparent',
             }}
           >
-            {isToday ? (
-              <View
-                style={{
-                  flex: 1.8,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: space.xs,
-                }}
-              >
-                {cell(undefined, format.weekdayDay(d.date), false, 'medium')}
+            <View
+              role="cell"
+              style={{
+                flex: 1.8,
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.xs,
+              }}
+            >
+              {cell(
+                format.weekdayDay(d.date),
+                tone,
+                isToday ? 'medium' : undefined,
+              )}
+              {isToday ? (
                 <View>
                   <Badge tone="highlight" label={t('prayer.today')} />
                 </View>
-              </View>
-            ) : (
-              cell(1.8, format.weekdayDay(d.date))
-            )}
-            {cell(1.6, format.hijriDay(d.date), true)}
+              ) : null}
+            </View>
+            <View role="cell" style={{ flex: 1.6 }}>
+              {cell(format.hijriDay(d.date), isToday ? tone : 'textMuted')}
+            </View>
             {DAY_TIMES.map((p) => (
               <View key={p} role="cell" style={{ flex: 1 }}>
                 {cell(
-                  1,
                   format.clockAt(d.times[p], zone),
-                  false,
+                  tone,
                   isToday ? 'medium' : undefined,
                 )}
               </View>

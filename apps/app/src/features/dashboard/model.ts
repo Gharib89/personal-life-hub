@@ -1,7 +1,7 @@
 import type { TranslationKey } from '../../core/i18n';
 import type { IconName, ModuleSize } from '../../core/ui';
 import type { LayoutRecord, ModuleRecord } from '../../core/sync';
-import { PRAYER_SIZES } from '../prayer/model';
+import { PRAYER_SIZES } from '../prayer/sizes';
 import { RATES_SIZES } from '../rates';
 
 export type { LayoutRecord, ModuleRecord };
