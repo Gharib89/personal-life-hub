@@ -9,7 +9,7 @@
 alter table public.rate_snapshots
   add column in_sync_window boolean not null default true;
 
--- Snapshots stored before this migration, marked from the database's clock until
--- the next daily run marks them from the Clock.
+-- Snapshots stored before this migration, marked from the newest stored day (a
+-- migration reads no system time) until the next daily run marks them from the Clock.
 update public.rate_snapshots
-set in_sync_window = day >= (now() at time zone 'UTC')::date - 6;
+set in_sync_window = day >= (select max(day) from public.rate_snapshots) - 6;
